@@ -334,6 +334,11 @@
   align-items: start;
 }
 
+/* Lines the label up with the first item when several are stacked */
+.edit-row-stacked {
+  align-items: baseline;
+}
+
 .edit-row-tags > label {
   line-height: 28px;
 }
@@ -1128,6 +1133,13 @@
 /* Relation selected links (edit mode) */
 .relation-selected-list {
   margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.relation-selected-list + .branch-input {
+  margin-top: 4px;
 }
 
 .relation-selected-item {
@@ -2293,6 +2305,19 @@
 
 .parent-link:hover {
   color: color-mix(in srgb, var(--link-color), black 15%);
+}
+
+.view-link-list {
+  grid-column: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  transform: translateY(-4px);
+}
+
+.view-link-list .parent-link {
+  transform: none;
 }
 
 /* Break editor */

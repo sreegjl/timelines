@@ -1,3 +1,5 @@
+import { getMergeParents } from "./spanLinks.js";
+
 // ─── Tokenizer ────────────────────────────────────────────────────────────────
 
 const SPECIAL = ' \t|()~"<>';
@@ -169,7 +171,7 @@ function parseDateValue(val) {
 
 // ─── Family index ─────────────────────────────────────────────────────────────
 
-const PARENT_FIELDS = ['parent', 'extendFrom', 'mergeParent'];
+const PARENT_FIELDS = ['parent', 'extendFrom'];
 
 const lowerId = (value) => String(value ?? '').toLowerCase();
 
@@ -181,6 +183,7 @@ function parentIdsOf(el) {
   if (Array.isArray(el.parents)) {
     for (const pid of el.parents) if (pid) ids.push(lowerId(pid));
   }
+  for (const pid of getMergeParents(el)) ids.push(lowerId(pid));
   return ids;
 }
 

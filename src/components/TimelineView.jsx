@@ -1053,9 +1053,10 @@ const TimelineView = forwardRef(function TimelineView({
         )
       );
       const groupSpanMergePlacement = Object.fromEntries(
-        Object.entries(globalSpanMergePlacement).filter(
-          ([childId, placement]) => spanIdsInGroup.has(childId) && spanIdsInGroup.has(placement.parentId)
-        )
+        Object.entries(globalSpanMergePlacement)
+          .filter(([childId]) => spanIdsInGroup.has(childId))
+          .map(([childId, placement]) => [childId, { parentIds: placement.parentIds.filter((id) => spanIdsInGroup.has(id)) }])
+          .filter(([, placement]) => placement.parentIds.length > 0)
       );
 
       const isBelowLine = group.belowLine === true;
@@ -1068,6 +1069,7 @@ const TimelineView = forwardRef(function TimelineView({
         SPAN_GAP,
         SPAN_VERTICAL_GAP,
         spanChildPlacement: groupSpanChildPlacement,
+        spanMergePlacement: groupSpanMergePlacement,
         timelineStart: file.start,
         timelineEnd: file.end,
         belowLine: isBelowLine,
@@ -1238,6 +1240,7 @@ const TimelineView = forwardRef(function TimelineView({
         SPAN_GAP,
         SPAN_VERTICAL_GAP,
         spanChildPlacement: group.spanChildPlacement,
+        spanMergePlacement: group.spanMergePlacement,
         timelineStart: file.start,
         timelineEnd: file.end,
         belowLine: group.belowLine,
@@ -4124,12 +4127,9 @@ const TimelineView = forwardRef(function TimelineView({
             );
           })}
           {/* Merge connectors - at the END of child spans, flipped horizontally */}
-          {!file?.hideSpanConnectors && finalSpans.map((span) => {
-            const mergePlacement = spanMergePlacement[span.id];
-            if (!mergePlacement) return null;
-
+          {!file?.hideSpanConnectors && finalSpans.flatMap((span) => (spanMergePlacement[span.id]?.parentIds ?? []).map((mergeParentId) => {
             const mergeSpanH = span.spanHeight ?? 20;
-            const mergeParent = finalSpanById.get(mergePlacement.parentId);
+            const mergeParent = finalSpanById.get(mergeParentId);
             if (!mergeParent) return null;
             if (span.width <= 0 || mergeParent.width <= 0) return null;
             const thinConnectorMode = file?.thinConnectors === true;
@@ -4188,7 +4188,7 @@ const TimelineView = forwardRef(function TimelineView({
 
             return (
               <div
-                key={`merge-connector-${span.id}`}
+                key={`merge-connector-${span.id}-${mergeParentId}`}
                 style={{
                   position: 'absolute',
                   left: `${connectorLeft}px`,
@@ -4227,7 +4227,7 @@ const TimelineView = forwardRef(function TimelineView({
                 )}
               </div>
             );
-          })}
+          }))}
         </div>
 
         <div className="group-bands-layer">

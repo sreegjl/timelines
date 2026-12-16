@@ -35,6 +35,7 @@ import {
   importTimeline,
   updateTimelineTitle,
 } from "./utils/electronApi";
+import { getMergeParents, withMergeParents, withoutMergeParents } from "./utils/spanLinks";
 import { updateElementWithNewId, generateUniqueRandomElementId, generateIdFromTitle, generateStorageUid, getStorageId, ensureUniqueElementIds } from "./utils/idUtils";
 import { applyTheme, getInitialThemeKey } from "./utils/theme";
 import { loadThemeConfig } from "./utils/themeLoader";
@@ -163,7 +164,7 @@ function App() {
     const groupIdSet = new Set(groups.map((group) => group?.id).filter(Boolean));
     const defaultGroupId = groups[0]?.id || DEFAULT_GROUP_ID;
 
-    // Migrate old parent-defined branches/forks/merges to child-defined parent/mergeParent.
+    // Migrate old parent-defined branches/forks/merges to child-defined parent/mergeParents.
     const branchParentMap = {};
     const mergeParentMap = {};
     for (const el of elements) {
@@ -176,7 +177,7 @@ function App() {
       }
       const merges = Array.isArray(el.merges) ? el.merges : [];
       for (const childId of merges) {
-        mergeParentMap[childId] = el.id;
+        (mergeParentMap[childId] ??= []).push(el.id);
       }
     }
 
@@ -208,10 +209,7 @@ function App() {
       if (!rest.parent && branchParentMap[element.id]) {
         rest.parent = branchParentMap[element.id];
       }
-      if (!rest.mergeParent && mergeParentMap[element.id]) {
-        rest.mergeParent = mergeParentMap[element.id];
-      }
-      return rest;
+      return withMergeParents(rest, [...getMergeParents(rest), ...(mergeParentMap[element.id] ?? [])]);
     });
 
     const file = { ...(data.file || {}), groups };
@@ -1319,6 +1317,7 @@ function App() {
         delete baseCopy.parent;
         delete baseCopy.extendFrom;
         delete baseCopy.mergeParent;
+        delete baseCopy.mergeParents;
       }
 
       const updatedData = {
@@ -1366,7 +1365,7 @@ function App() {
       if (approximate) converted.approxStart = true;
     } else if (toType === "event") {
       // eslint-disable-next-line no-unused-vars
-      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, mergeParent, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
+      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, mergeParent, mergeParents, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
       converted = {
         ...rest,
         type: "event",
@@ -1390,11 +1389,10 @@ function App() {
         if (el.type === "event" && el.parents?.includes(elementId)) {
           return { ...el, parents: el.parents.filter((id) => id !== elementId) };
         }
-        if (el.type === "span" && [el.parent, el.extendFrom, el.mergeParent].includes(elementId)) {
-          const cleaned = { ...el };
+        if (el.type === "span" && [el.parent, el.extendFrom, ...getMergeParents(el)].includes(elementId)) {
+          const cleaned = withoutMergeParents({ ...el }, new Set([elementId]));
           if (cleaned.parent === elementId) delete cleaned.parent;
           if (cleaned.extendFrom === elementId) delete cleaned.extendFrom;
-          if (cleaned.mergeParent === elementId) delete cleaned.mergeParent;
           return cleaned;
         }
         return el;
@@ -1424,11 +1422,10 @@ function App() {
           };
         }
 
-        if (el.type === "span" && (toDelete.has(el.parent) || toDelete.has(el.extendFrom) || toDelete.has(el.mergeParent))) {
-          const cleaned = { ...el };
+        if (el.type === "span" && (toDelete.has(el.parent) || toDelete.has(el.extendFrom) || getMergeParents(el).some((id) => toDelete.has(id)))) {
+          const cleaned = withoutMergeParents({ ...el }, toDelete);
           if (toDelete.has(cleaned.parent)) delete cleaned.parent;
           if (toDelete.has(cleaned.extendFrom)) delete cleaned.extendFrom;
-          if (toDelete.has(cleaned.mergeParent)) delete cleaned.mergeParent;
           return cleaned;
         }
 

@@ -65,6 +65,7 @@ import { isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdat
 import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
+import { getMergeParents, withMergeParents, withoutMergeParents } from "../utils/spanLinks";
 
 
 
@@ -729,17 +730,19 @@ export default function RightPanel({
     return extendFromCandidates.some((c) => c.id === selectedId);
   }, [formData?.parent, formData?.extendFrom, extendFromCandidates]);
 
+  const mergeParentIds = useMemo(() => getMergeParents(formData), [formData]);
+
   const mergeParentCandidates = useMemo(() => {
     if (!timelineData || !formData || formData.type !== "span" || !parentRange) return [];
     return timelineData.elements
-      .filter((el) => el.type === "span" && el.id !== formData.id)
+      .filter((el) => el.type === "span" && el.id !== formData.id && !mergeParentIds.includes(el.id))
       .map((span) => ({
         ...span,
         _start: getSpanNumericStart(span),
         _end: getSpanNumericEnd(span),
       }))
       .filter((span) => Number.isFinite(span._start) && Number.isFinite(span._end) && parentRange.end >= span._start && parentRange.end <= span._end);
-  }, [timelineData, formData, parentRange]);
+  }, [timelineData, formData, parentRange, mergeParentIds]);
 
   const mergeParentSuggestions = useMemo(() => {
     if (!mergeParentQuery.trim()) return mergeParentCandidates;
@@ -875,18 +878,19 @@ export default function RightPanel({
     }, 120);
   };
 
-  const setMergeParent = (spanId) => {
+  const addMergeParent = (spanId) => {
     if (!spanId) return;
-    setFormData((prev) => ({ ...prev, mergeParent: spanId }));
-    commitDraft({ ...formData, mergeParent: spanId });
+    const next = withMergeParents(formData, [...mergeParentIds, spanId]);
+    setFormData(next);
+    commitDraft(next);
     setMergeParentQuery("");
     setIsMergeParentMenuOpen(false);
   };
 
-  const clearMergeParent = () => {
-    const { mergeParent: _m, ...rest } = formData;
-    setFormData(rest);
-    commitDraft(rest);
+  const removeMergeParent = (spanId) => {
+    const next = withoutMergeParents(formData, new Set([spanId]));
+    setFormData(next);
+    commitDraft(next);
   };
 
   const handleMergeParentBlur = () => {
@@ -1357,17 +1361,22 @@ export default function RightPanel({
 
 
             {/* Merge target (spans only) */}
-            {formData.type === "span" && formData.mergeParent && (
+            {formData.type === "span" && mergeParentIds.length > 0 && (
               <div className="view-group">
                 <label>{t("fields.mergeInto", "Merge Into")}</label>
                 <div className="view-separator" />
-                <button
-                  type="button"
-                  className="parent-link"
-                  onClick={() => onSelect(formData.mergeParent)}
-                >
-                  {timelineData.elements.find(el => el.id === formData.mergeParent)?.title || formData.mergeParent}
-                </button>
+                <div className="view-link-list">
+                  {mergeParentIds.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="parent-link"
+                      onClick={() => onSelect(id)}
+                    >
+                      {timelineData.elements.find(el => el.id === id)?.title || id}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1795,20 +1804,23 @@ export default function RightPanel({
 
             {formData.type === "span" && (
               <div className="form-group">
-                <div className="edit-row">
+                <div className="edit-row edit-row-stacked">
                   <label htmlFor="mergeParent">{t("fields.mergeInto", "Merge Into")}</label>
                   <div className="edit-separator" />
                   <div className="span-relation-wrap"><div className="branch-picker">
-                    {formData.mergeParent ? (
+                    {mergeParentIds.length > 0 && (
                       <div className="relation-selected-list">
-                        <div className="relation-selected-item">
-                          <button type="button" className="relation-selected-link" onClick={() => onSelect(formData.mergeParent)}>
-                            {timelineData.elements.find((el) => el.id === formData.mergeParent)?.title || formData.mergeParent}
-                          </button>
-                          <button type="button" className="relation-selected-remove" onClick={clearMergeParent}>×</button>
-                        </div>
+                        {mergeParentIds.map((id) => (
+                          <div key={id} className="relation-selected-item">
+                            <button type="button" className="relation-selected-link" onClick={() => onSelect(id)}>
+                              {timelineData.elements.find((el) => el.id === id)?.title || id}
+                            </button>
+                            <button type="button" className="relation-selected-remove" onClick={() => removeMergeParent(id)}>×</button>
+                          </div>
+                        ))}
                       </div>
-                    ) : (
+                    )}
+                    {(mergeParentIds.length === 0 || mergeParentCandidates.length > 0) && (
                       <>
                         <input
                           id="mergeParent" type="text" value={mergeParentQuery}
@@ -1816,12 +1828,12 @@ export default function RightPanel({
                           onFocus={() => setIsMergeParentMenuOpen(true)}
                           onBlur={handleMergeParentBlur}
                           placeholder={t("rightPanel.searchSpan", "Search span...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
-                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (mergeParentSuggestions.length > 0) setMergeParent(mergeParentSuggestions[0].id); } }}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (mergeParentSuggestions.length > 0) addMergeParent(mergeParentSuggestions[0].id); } }}
                         />
                         {isMergeParentMenuOpen && mergeParentQuery.trim().length > 0 && (
                           <div className="branch-suggestions">
                             {mergeParentSuggestions.length > 0 ? mergeParentSuggestions.map((span) => (
-                              <button key={span.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); setMergeParent(span.id); }}>
+                              <button key={span.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); addMergeParent(span.id); }}>
                                 <span className="branch-suggestion-title">{span.title || span.id}</span>
                               </button>
                             )) : <div className="branch-suggestion-empty">{t("rightPanel.noMatchingSpans", "No matching spans")}</div>}

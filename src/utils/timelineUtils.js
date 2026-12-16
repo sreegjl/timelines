@@ -1,6 +1,7 @@
 import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear } from "./dateUtils";
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
+import { getMergeParents } from "./spanLinks";
 
 // English fallback used when Intl is unavailable.
 export const MONTH_LABELS = [
@@ -202,14 +203,12 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
   return placement;
 }
 
-// build child -> { parentId } for merge connections (visual only, no lane changes)
-// Each child span declares its merge target via span.mergeParent (string ID).
+// build child -> { parentIds } for merge connections; layoutSpans uses it to sit a split between its targets
 export function buildSpanMergePlacement(spans) {
   const placement = {};
   for (const span of spans) {
-    if (span.mergeParent) {
-      placement[span.id] = { parentId: span.mergeParent };
-    }
+    const parentIds = getMergeParents(span);
+    if (parentIds.length > 0) placement[span.id] = { parentIds };
   }
   return placement;
 }
@@ -228,6 +227,7 @@ export function layoutSpans({
   SPAN_GAP,
   SPAN_VERTICAL_GAP,
   spanChildPlacement,
+  spanMergePlacement = {},
   timelineStart,
   timelineEnd,
   belowLine = false,
@@ -546,6 +546,88 @@ export function layoutSpans({
   otherRoots.forEach(span => placeSpan(span));
   // Place any remaining spans that weren't reached via a root (safety net).
   spans.forEach(span => placeSpan(span));
+
+  // A span merging into several targets moves between them, so its connectors go both
+  // up and down instead of drawing over each other: into a free row if there is one,
+  // otherwise into a new row inserted there. Only spans with no branch/extend links move.
+  const rowStep = (belowLine ? 1 : -1) * (SPAN_HEIGHT + SPAN_VERTICAL_GAP);
+  const moveToLane = (span, lane) => {
+    span.top += (lane - span.lane) * rowStep;
+    span.lane = lane;
+    spanLaneById[span.id] = lane;
+  };
+  const rebuildLaneIntervals = () => {
+    spanLaneIntervals.length = 0;
+    for (const s of finalSpans) {
+      for (const lane of isThickSpan(s) ? [s.lane, s.lane + 1] : [s.lane]) {
+        (spanLaneIntervals[lane] ??= []).push({ startPx: s.left, endPx: s.left + s.width });
+      }
+    }
+  };
+  let movedForMerge = false;
+  for (const span of finalSpans) {
+    const targetLanes = (spanMergePlacement[span.id]?.parentIds ?? [])
+      .map((id) => spanLaneById[id])
+      .filter((lane) => lane !== undefined)
+      .sort((a, b) => a - b);
+    if (targetLanes.length < 2) continue;
+    if (spanChildPlacement[span.id] || parentToChildren[span.id]?.length || isThickSpan(span)) continue;
+
+    const balance = (lane) => Math.min(
+      targetLanes.filter((l) => l > lane).length,
+      targetLanes.filter((l) => l < lane).length,
+    );
+    const currentBalance = balance(span.lane);
+    const lowest = targetLanes[0];
+    const highest = targetLanes[targetLanes.length - 1];
+    const middle = (lowest + highest) / 2;
+
+    let best = null;
+    let bestBalance = currentBalance;
+    for (let lane = lowest + 1; lane < highest; lane++) {
+      const b = balance(lane);
+      if (b <= currentBalance) continue;
+      if (best !== null && (b < bestBalance || (b === bestBalance && Math.abs(lane - middle) >= Math.abs(best - middle)))) continue;
+      if (!spanFitsAllNeededLanes(lane, span, span.id)) continue;
+      best = lane;
+      bestBalance = b;
+    }
+
+    if (best !== null) {
+      moveToLane(span, best);
+    } else {
+      // Insert a row just below the upper half of the targets; everything from that row up shifts by one.
+      const half = Math.floor(targetLanes.length / 2);
+      const insertAt = targetLanes[half];
+      if (targetLanes[half - 1] >= insertAt || balance(insertAt - 0.5) <= currentBalance) continue;
+      if (finalSpans.some((s) => s !== span && isThickSpan(s) && s.lane === insertAt - 1)) continue;
+      for (const s of finalSpans) {
+        if (s !== span && s.lane >= insertAt) moveToLane(s, s.lane + 1);
+      }
+      for (const [rootId, band] of familyBands.entries()) {
+        familyBands.set(rootId, {
+          ...band,
+          minLane: band.minLane >= insertAt ? band.minLane + 1 : band.minLane,
+          maxLane: band.maxLane >= insertAt ? band.maxLane + 1 : band.maxLane,
+        });
+      }
+      moveToLane(span, insertAt);
+    }
+    const band = familyBands.get(span.id);
+    if (band) familyBands.set(span.id, { ...band, minLane: span.lane, maxLane: span.lane });
+    rebuildLaneIntervals();
+    movedForMerge = true;
+  }
+  if (movedForMerge) {
+    // Old rows may now be empty; rebuild so the shift and densify steps below drop them.
+    spanLaneEnds.length = 0;
+    finalSpans.forEach((s) => {
+      const right = s.left + s.width;
+      for (const lane of isThickSpan(s) ? [s.lane, s.lane + 1] : [s.lane]) {
+        if (spanLaneEnds[lane] === undefined || right > spanLaneEnds[lane]) spanLaneEnds[lane] = right;
+      }
+    });
+  }
 
   if (finalSpans.length > 0) {
     const minLane = Math.min(...finalSpans.map((span) => span.lane));

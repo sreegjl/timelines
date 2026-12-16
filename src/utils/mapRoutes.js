@@ -1,3 +1,5 @@
+import { getMergeParents } from "./spanLinks.js";
+
 // routes connect the dots in date order, so journeys stop looking like confetti dropped on europe
 
 export const ROUTE_MODES = ["off", "span", "lineage", "tag", "group", "all"];
@@ -172,7 +174,7 @@ function buildLineageRoutes(located, byId, legPaths) {
     if (el.type !== "span") continue;
     if (el.extendFrom) add(byId.get(el.extendFrom), el);
     if (el.parent && byId.get(el.parent)?.type === "span") add(byId.get(el.parent), el);
-    if (el.mergeParent) add(el, byId.get(el.mergeParent));
+    for (const targetId of getMergeParents(el)) add(el, byId.get(targetId));
   }
   return routes;
 }

@@ -1,6 +1,7 @@
 import { parseTimelineInput } from "./dateUtils.js";
 import { normalizeTagValue } from "./validation.js";
 import { ICON_MAP } from "../config/elementIcons.js";
+import { getMergeParents, withMergeParents } from "./spanLinks.js";
 
 // Applies a spreadsheet-style text value to one field of an element. Shared by
 // spreadsheet editing/paste and CSV import so both read cells the same way.
@@ -53,12 +54,15 @@ export function applyFieldValue(el, field, val, { elements = [], groups = [], da
     }
   } else if (field === "mergeInto") {
     const v = val.trim();
-    if (!v) delete updated.mergeParent;
-    else {
-      const match = elements.find((x) => x.id !== el.id && x.type === "span" && (x.title ?? "").toLowerCase() === v.toLowerCase());
-      if (!match) return null;
-      updated.mergeParent = match.id;
-    }
+    const findSpan = (title) => elements.find((x) => x.id !== el.id && x.type === "span" && (x.title ?? "").toLowerCase() === title.toLowerCase());
+    // A whole-value match first, so a span title that contains a comma still works
+    const whole = v ? findSpan(v) : null;
+    const titles = whole ? [] : v.split(",").map((part) => part.trim()).filter(Boolean);
+    const matches = whole ? [whole] : titles.map(findSpan);
+    if (matches.some((m) => !m)) return null;
+    const ids = [...new Set(matches.map((m) => m.id))];
+    if (ids.join("\n") === getMergeParents(el).join("\n")) return null;
+    return withMergeParents(updated, ids);
   } else if (field === "color") {
     const v = val.trim(); if (v) updated.color = v; else delete updated.color;
   } else if (field === "size") {

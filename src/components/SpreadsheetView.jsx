@@ -13,6 +13,7 @@ import { applyFieldValue } from "../utils/elementFields";
 import { ICON_MAP } from "../config/elementIcons";
 import { pickAndImportImage } from "../utils/electronApi";
 import { getElementNoteContent } from "../hooks/useNoteContents";
+import { getMergeParents } from "../utils/spanLinks";
 
 const TYPE_LABEL = { event: "Event", span: "Span", era: "Era" };
 
@@ -216,7 +217,7 @@ export default function SpreadsheetView({
   }, [elementById]);
 
   const getMergeIntoTitle = useCallback((el) => {
-    return el.mergeParent ? (elementById[el.mergeParent]?.title ?? "") : "";
+    return getMergeParents(el).map((id) => elementById[id]?.title ?? "").filter(Boolean).join(", ");
   }, [elementById]);
 
   const searchedElements = useMemo(() => {
@@ -710,11 +711,14 @@ export default function SpreadsheetView({
   const handleMergeIntoChange = (e) => {
     const val = e.target.value;
     setEditValue(val);
-    const q = val.trim().toLowerCase();
+    const parts = val.split(",");
+    const q = parts[parts.length - 1].trim().toLowerCase();
+    const already = new Set(parts.slice(0, -1).map((part) => part.trim().toLowerCase()).filter(Boolean));
     const el = elements.find((x) => x.id === editCell?.id);
     const elEnd = el ? spanEnd(el) : null;
     const matches = elements.filter((x) => {
       if (x.type !== "span" || x.id === editCell?.id) return false;
+      if (already.has((x.title ?? "").toLowerCase())) return false;
       if (!(x.title ?? "").toLowerCase().includes(q)) return false;
       if (!Number.isFinite(elEnd)) return true;
       const s = spanStart(x), en = spanEnd(x);
@@ -811,12 +815,11 @@ export default function SpreadsheetView({
   };
 
   const selectDropdownMergeInto = (targetEl) => {
-    const el = elements.find((x) => x.id === editCell?.id);
-    if (!el) return;
-    const updated = { ...el, mergeParent: targetEl.id };
-    if (JSON.stringify(el) !== JSON.stringify(updated)) onUpdate(updated);
-    setEditCell(null);
+    const parts = editValue.split(",");
+    parts[parts.length - 1] = (parts.length > 1 ? " " : "") + targetEl.title;
+    setEditValue(parts.join(",") + ", ");
     setMergeDropdown([]);
+    setTimeout(() => mergeInputRef.current?.focus(), 0);
   };
 
   const selectDropdownTag = (tag) => {
