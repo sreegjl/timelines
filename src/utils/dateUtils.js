@@ -119,6 +119,9 @@ const parseCalendarDate = (raw, fmt = activeDateFormat) => {
     const hasDay = iso[3] !== undefined;
     return buildCalendarDate(Number(iso[1]), Number(iso[2]), hasDay ? Number(iso[3]) : 1, hasDay ? "day" : "month");
   }
+  // a leading 4-digit year can only be year-first, whatever the active format
+  const ymd = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(raw);
+  if (ymd) return buildCalendarDate(Number(ymd[1]), Number(ymd[2]), Number(ymd[3]), "day");
   if (raw.includes("/")) {
     const parts = raw.split("/").map((p) => p.trim());
     if (parts.length === 2) {
@@ -132,6 +135,97 @@ const parseCalendarDate = (raw, fmt = activeDateFormat) => {
     }
   }
   return null;
+};
+
+const MONTH_NAMES = [
+  ["january", "jan"], ["february", "feb"], ["march", "mar"], ["april", "apr"],
+  ["may"], ["june", "jun"], ["july", "jul"], ["august", "aug"],
+  ["september", "sep", "sept"], ["october", "oct"], ["november", "nov"], ["december", "dec"],
+];
+const WEEKDAY_RE = /^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day|sday|nesday|rsday|urday)?$/;
+const FILLER_WORDS = new Set(["of", "the", "de", "on"]);
+const BCE_WORDS = new Set(["bc", "bce", "b.c.", "b.c.e."]);
+const CE_WORDS = new Set(["ad", "ce", "a.d.", "c.e."]);
+
+let monthLookup = null;
+// English plus the app's other UI languages, so "3 augustus 1992" and "3 de agosto de 1992" work too
+const getMonthLookup = () => {
+  if (monthLookup) return monthLookup;
+  monthLookup = new Map();
+  MONTH_NAMES.forEach((names, i) => names.forEach((n) => monthLookup.set(n, i + 1)));
+  const conflicts = new Set();
+  for (const locale of ["nl", "pt-BR"]) {
+    for (const style of ["long", "short"]) {
+      const fmt = new Intl.DateTimeFormat(locale, { month: style });
+      for (let m = 1; m <= 12; m += 1) {
+        const name = fmt.format(new Date(2000, m - 1, 15)).toLowerCase().replace(/\.$/, "");
+        const existing = monthLookup.get(name);
+        if (existing !== undefined && existing !== m) conflicts.add(name);
+        else monthLookup.set(name, m);
+      }
+    }
+  }
+  conflicts.forEach((n) => monthLookup.delete(n));
+  return monthLookup;
+};
+
+// Wikipedia-style "3 August 1992" or "August 3, 1992"; years are typed (display) years
+const parseWrittenDate = (raw) => {
+  const text = raw
+    .toLowerCase()
+    .replace(/[\u00a0\u2009\u202f]/g, " ")
+    .trim();
+
+  const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{3,4})$/.exec(text);
+  if (dotted) return { year: Number(dotted[3]), month: Number(dotted[2]), day: Number(dotted[1]) };
+
+  const tokens = text
+    .replace(/,/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((tok) => (/^[a-z]+\.$/.test(tok) ? tok.slice(0, -1) : tok));
+
+  let era = 0;
+  const nums = [];
+  const order = [];
+  let month = null;
+  const months = getMonthLookup();
+  for (const tok of tokens) {
+    if (FILLER_WORDS.has(tok) || WEEKDAY_RE.test(tok)) continue;
+    if (BCE_WORDS.has(tok)) { if (era) return null; era = -1; continue; }
+    if (CE_WORDS.has(tok)) { if (era) return null; era = 1; continue; }
+    const num = /^(\d+)(st|nd|rd|th)?$/.exec(tok);
+    if (num) { nums.push({ value: Number(num[1]), ordinal: !!num[2], digits: num[1].length }); order.push("n"); continue; }
+    if (months.has(tok)) { if (month !== null) return null; month = months.get(tok); order.push("m"); continue; }
+    return null;
+  }
+
+  if (month === null) {
+    // a lone year only counts as a written date when it carries an era marker
+    if (nums.length !== 1 || !era || nums[0].ordinal) return null;
+    return { year: era * nums[0].value };
+  }
+  if (era === -1) return null; // calendar labels can't hold BCE years
+  const shape = order.join("");
+  let day;
+  let year;
+  if (shape === "mn") [year] = nums;
+  else if (shape === "nmn" || shape === "mnn") [day, year] = nums;
+  else return null;
+  if (shape === "nmn" && nums[0].digits >= 3 && nums[1].digits <= 2) [year, day] = nums;
+  if (year.ordinal || (day && day.digits > 2)) return null;
+  // "August 31" or "3 Aug 92" could be a day or a short year, so short years need an era marker
+  if (year.digits <= 2 && !era) return null;
+  return day ? { year: year.value, month, day: day.value } : { year: year.value, month };
+};
+
+const parseWrittenInput = (raw) => {
+  const stamp = /^(\d{4}-\d{2}-\d{2})[t ]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?(z|[+-]\d{2}:?\d{2})?$/i.exec(raw.trim());
+  if (stamp) return parseCalendarDate(stamp[1]);
+  const written = parseWrittenDate(raw);
+  if (!written) return null;
+  if (written.month === undefined) return written;
+  return buildCalendarDate(written.year, written.month, written.day ?? 1, written.day === undefined ? "month" : "day");
 };
 
 const DATE_KEYWORD_RE = /^(current|current-month|current-year|today|now)$/i;
@@ -211,6 +305,13 @@ export const parseTimelineInput = (value, fmt = activeDateFormat, noYearZero = a
   const cal = parseCalendarDate(raw, fmt);
   if (cal) {
     return { value: cal.value, label: cal.label, precision: cal.precision };
+  }
+
+  const written = parseWrittenInput(raw);
+  if (written?.label) return { value: written.value, label: written.label, precision: written.precision };
+  if (written) {
+    const year = displayToAxisYear(written.year, noYearZero);
+    if (Number.isFinite(year)) return { value: year, label: null, precision: "year" };
   }
 
   const num = displayToAxisYear(Number(raw), noYearZero);

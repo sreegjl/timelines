@@ -194,3 +194,26 @@ test("noYearZero: 3 BCE to 3 CE lasts 5 years (issue #80)", async () => {
   assert.strictEqual(formatDuration(start, end), "5 yrs");
   assert.strictEqual(formatDuration(-3, 3), "6 yrs");
 });
+
+test("parseTimelineInput reads written-out dates in any order", async () => {
+  const { parseTimelineInput } = await load();
+  for (const raw of ["3 August 1992", "August 3, 1992", "Aug. 3rd 1992", "Monday, 3 August 1992",
+    "3rd of August, 1992", "1992 August 3", "3 augustus 1992", "3 de agosto de 1992",
+    "03.08.1992", "1992/08/03", "1992-08-03T10:00:00Z"]) {
+    const parsed = parseTimelineInput(raw, "MDY");
+    assert.strictEqual(parsed.label, "1992-08-03", raw);
+    assert.strictEqual(parsed.precision, "day", raw);
+  }
+  assert.strictEqual(parseTimelineInput("August 1992").label, "1992-08");
+  assert.strictEqual(parseTimelineInput("August 1992").precision, "month");
+});
+
+test("parseTimelineInput reads era-marked years and rejects ambiguous written dates", async () => {
+  const { parseTimelineInput } = await load();
+  assert.strictEqual(parseTimelineInput("44 BC", undefined, false).value, -44);
+  assert.strictEqual(parseTimelineInput("44 BC", undefined, true).value, -43);
+  assert.strictEqual(parseTimelineInput("AD 1066").value, 1066);
+  for (const raw of ["August 31", "3 Aug 92", "31 February 1992", "15 March 44 BC", "3 Agust 1992"]) {
+    assert.strictEqual(parseTimelineInput(raw).value, null, raw);
+  }
+});

@@ -1,5 +1,6 @@
 import { parseTimelineInput } from "./dateUtils.js";
 import { normalizeTagValue } from "./validation.js";
+import { parseCoordinates } from "./coordinates.js";
 import { ICON_MAP } from "../config/elementIcons.js";
 import { getMergeParents, withMergeParents } from "./spanLinks.js";
 
@@ -30,8 +31,8 @@ export function applyFieldValue(el, field, val, { elements = [], groups = [], da
     const v = val.trim();
     if (v && ICON_MAP[v]) updated.icon = v; else if (!v) delete updated.icon; else return null;
   } else if (field === "coords") {
-    const parts = val.split(",").map((s) => parseFloat(s.trim()));
-    if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) { updated.lat = parts[0]; updated.lng = parts[1]; }
+    const coords = parseCoordinates(val);
+    if (coords) { updated.lat = coords.lat; updated.lng = coords.lng; }
     else if (!val.trim()) { delete updated.lat; delete updated.lng; }
     else return null;
   } else if (field === "wiki") {

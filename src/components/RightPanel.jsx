@@ -61,6 +61,7 @@ const parseTypedTime = (raw) => {
 };
 import { formatYear, withApproxLabel, formatApproxRange, DEFAULT_APPROX_LABEL } from "../utils/timelineUtils";
 import { resolveElementFontSize, ELEMENT_FONT_SIZE_MIN, ELEMENT_FONT_SIZE_MAX } from "../utils/elementFont";
+import { parseCoordinates, parseCoordinate } from "../utils/coordinates";
 import { isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdate } from "../utils/validation";
 import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
@@ -625,6 +626,34 @@ export default function RightPanel({
     if (field === "dateInput" || field === "parents") {
       setValidationErrors([]);
     }
+  };
+
+  // A pasted "3 August 1992" is rewritten straight away in the timeline's own date format
+  const handleDatePaste = (e, field) => {
+    const input = e.currentTarget;
+    const pasted = e.clipboardData?.getData("text") ?? "";
+    const next = input.value.slice(0, input.selectionStart) + pasted + input.value.slice(input.selectionEnd);
+    const parsed = parseTimelineInput(next);
+    if (!Number.isFinite(parsed.value)) return;
+    const formatted = parsed.label ? formatEditableDateInput(parsed.value, parsed.label) : formatYearForInput(parsed.value);
+    if (formatted === next) return;
+    e.preventDefault();
+    handleChange(field, formatted);
+  };
+
+  // A pasted pair fills both boxes; a single "0°7′39″W" goes to the box its hemisphere names
+  const handleCoordPaste = (e, field) => {
+    const pasted = e.clipboardData?.getData("text") ?? "";
+    const pair = parseCoordinates(pasted);
+    if (pair) {
+      e.preventDefault();
+      setFormData((prev) => ({ ...prev, lat: pair.lat, lng: pair.lng }));
+      return;
+    }
+    const single = parseCoordinate(pasted);
+    if (!single || String(single.value) === pasted.trim()) return;
+    e.preventDefault();
+    handleChange(single.axis ?? field, single.value);
   };
 
   const getSpanNumericStart = (span) => {
@@ -1684,8 +1713,9 @@ export default function RightPanel({
                               handleChange("dateInput", e.target.value);
                             }}
                             onBlur={(e) => commitDraft({ ...formData, dateInput: e.target.value })}
+                            onPaste={(e) => handleDatePaste(e, "dateInput")}
                             className="edit-input"
-                            maxLength={20}
+                            maxLength={40}
                           />
                         </div>
                         {renderTimeChip("dateInput", "time")}
@@ -1720,8 +1750,9 @@ export default function RightPanel({
                                 handleChange("startInput", e.target.value);
                               }}
                               onBlur={(e) => commitDraft({ ...formData, startInput: e.target.value })}
+                              onPaste={(e) => handleDatePaste(e, "startInput")}
                               className="edit-input"
-                              maxLength={20}
+                              maxLength={40}
                             />
                           </div>
                           {renderTimeChip("startInput", "startTime")}
@@ -1755,8 +1786,9 @@ export default function RightPanel({
                                 handleChange("endInput", e.target.value);
                               }}
                               onBlur={(e) => commitDraft({ ...formData, endInput: e.target.value })}
+                              onPaste={(e) => handleDatePaste(e, "endInput")}
                               className="edit-input"
-                              maxLength={20}
+                              maxLength={40}
                             />
                           </div>
                           {renderTimeChip("endInput", "endTime")}
@@ -2143,6 +2175,7 @@ export default function RightPanel({
                       value={formData.lat ?? ""}
                       onChange={(e) => handleChange("lat", e.target.value === "" ? null : Number(e.target.value))}
                       onBlur={(e) => commitDraft({ ...formData, lat: e.target.value === "" ? null : Number(e.target.value) })}
+                      onPaste={(e) => handleCoordPaste(e, "lat")}
                       placeholder={t("fields.lat", "lat")}
                       step="any"
                     />
@@ -2156,6 +2189,7 @@ export default function RightPanel({
                       value={formData.lng ?? ""}
                       onChange={(e) => handleChange("lng", e.target.value === "" ? null : Number(e.target.value))}
                       onBlur={(e) => commitDraft({ ...formData, lng: e.target.value === "" ? null : Number(e.target.value) })}
+                      onPaste={(e) => handleCoordPaste(e, "lng")}
                       placeholder={t("fields.lng", "lng")}
                       step="any"
                     />
