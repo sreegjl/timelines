@@ -38,7 +38,7 @@
   "validation": {
     "eventDateInvalid": "Event date must be a number or MM/DD/YYYY.",
     "eventOutOfBounds": "Event date must be within the timeline bounds.",
-    "extendFromMismatch": "Extend From only works when the selected span ends exactly at this span's start.",
+    "extendFromMismatch": "Extend From only works when the selected span ends before or at this span's start.",
     "scaleBothRequired": "Both start and end required",
     "scaleInvalidEnd": "Invalid end date",
     "scaleInvalidStart": "Invalid start date",

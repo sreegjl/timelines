@@ -38,7 +38,7 @@
   "validation": {
     "eventDateInvalid": "De datum van de gebeurtenis moet een getal of MM/DD/YYYY zijn.",
     "eventOutOfBounds": "De datum van de gebeurtenis moet binnen de grenzen van de tijdlijn vallen.",
-    "extendFromMismatch": "Uitbreiden vanaf werkt alleen als de geselecteerde periode precies eindigt waar deze periode begint.",
+    "extendFromMismatch": "Uitbreiden vanaf werkt alleen als de geselecteerde periode eindigt voordat of waar deze periode begint.",
     "scaleBothRequired": "Zowel begin als einde zijn vereist",
     "scaleInvalidEnd": "Ongeldige einddatum",
     "scaleInvalidStart": "Ongeldige startdatum",

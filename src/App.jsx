@@ -1384,7 +1384,7 @@ function App() {
 
     setTimelineData((prevData) => {
       const elements = prevData.elements.map((original) => {
-        // Connections only join elements of one type, so a converted element loses them on both sides
+        // Only events connect, so a converted element loses its connections on both sides
         if (original.id === elementId) return withConnections(converted, []);
         const el = withoutConnections(original, new Set([elementId]));
         if (toType !== "event") return el;

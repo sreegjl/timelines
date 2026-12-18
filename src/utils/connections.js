@@ -1,9 +1,7 @@
-// A connection points from the element that stores it to the element it lists.
-// Only elements of the same type connect: event to event, span to span.
+// A connection points from the event that stores it to the event it lists. Spans don't connect:
+// branch and extend relations already link them.
 
-export const CONNECTABLE_TYPES = new Set(["event", "span"]);
-
-export const canConnect = (a, b) => !!a && !!b && a !== b && a.type === b.type && CONNECTABLE_TYPES.has(a.type);
+export const canConnect = (a, b) => !!a && !!b && a !== b && a.type === "event" && b.type === "event";
 
 export function getConnections(el) {
   return Array.isArray(el?.connections) ? el.connections.filter(Boolean) : [];
@@ -43,51 +41,12 @@ export function buildConnectionPairs(elements) {
   return pairs;
 }
 
-// successorId -> predecessorId for connected spans that do not overlap in time, so the later
-// one can share the earlier one's row. Each span follows at most one span and is followed by at most one.
-export function buildSpanFollowLinks(spans) {
-  const spanById = new Map(spans.map((s) => [s.id, s]));
-  const candidates = [];
-  for (const { fromId, toId } of buildConnectionPairs(spans)) {
-    const prev = spanById.get(fromId);
-    const next = spanById.get(toId);
-    if (!(prev.start < next.start) || !(prev.end <= next.start + 1e-9)) continue;
-    candidates.push({ prev, next });
-  }
-  // The earliest successor claims a span first, and from its options the one ending closest to it.
-  candidates.sort((a, b) => (a.next.start - b.next.start) || (b.prev.end - a.prev.end) || String(a.next.id).localeCompare(String(b.next.id)));
-  const links = {};
-  const taken = new Set();
-  for (const { prev, next } of candidates) {
-    if (links[next.id] || taken.has(prev.id)) continue;
-    links[next.id] = prev.id;
-    taken.add(prev.id);
-  }
-  return links;
-}
-
 export const ARROW_HEAD_LENGTH = 7;
 const TIP_GAP = 1;
-// Straight run before the head, so the curve is already aimed at the box when it gets there
+// Shortest straight run at each end of a line, when there is room for it
 const LEAD = 10;
 const DASH = 5;
 const DASH_GAP = 4;
-
-const bezierLength = (p0, p1, p2, p3) => {
-  let length = 0;
-  let prev = p0;
-  for (let i = 1; i <= 24; i++) {
-    const t = i / 24;
-    const u = 1 - t;
-    const point = {
-      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
-      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
-    };
-    length += Math.hypot(point.x - prev.x, point.y - prev.y);
-    prev = point;
-  }
-  return length;
-};
 
 // pathLength that makes the dashes start and end on a whole dash instead of a stray stub
 export function fitDashLength(length) {
@@ -165,41 +124,133 @@ export function routeConnection(from, to) {
   return { start: { x: fromRight, y: fromMidY }, startDir: right, tip: { x: toRight + TIP_GAP, y: toMidY }, dir: { x: -1, y: 0 }, startEdge: "right", endEdge: "right" };
 }
 
-// The line stops where the arrowhead starts; the head is drawn at `tip` pointing along `angle`.
-function pathFromRoute({ start, startDir, tip, dir }) {
-  const angle = (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
-  // The line runs 1px into the head so no seam shows between them
-  const end = { x: tip.x - dir.x * (ARROW_HEAD_LENGTH - 1), y: tip.y - dir.y * (ARROW_HEAD_LENGTH - 1) };
-  const along = (end.x - start.x) * dir.x + (end.y - start.y) * dir.y;
-  const lead = Math.min(LEAD, Math.max(0, along / 3));
-  const curveEnd = { x: end.x - dir.x * lead, y: end.y - dir.y * lead };
-  const delta = { x: curveEnd.x - start.x, y: curveEnd.y - start.y };
-  let k1;
-  let k2;
-  if (startDir.x === dir.x && startDir.y === dir.y) {
-    k1 = k2 = Math.max(12, Math.abs(delta.x * dir.x + delta.y * dir.y) / 2);
-  } else if (startDir.x === -dir.x && startDir.y === -dir.y) {
-    // a U-turn: bulge past whichever end sticks out further
-    const bulge = 20 + Math.abs(delta.y) * 0.3;
-    k1 = Math.max(0, curveEnd.x - start.x) * startDir.x + bulge;
-    k2 = Math.max(0, start.x - curveEnd.x) * startDir.x + bulge;
-  } else {
-    // a rounded corner: out along startDir, in along dir
-    k1 = 0.55 * Math.abs(delta.x * startDir.x + delta.y * startDir.y);
-    k2 = 0.55 * Math.abs(delta.x * dir.x + delta.y * dir.y);
+const CORNER = 4;
+
+function roundedPolyline(points) {
+  let d = `M ${points[0].x} ${points[0].y}`;
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const point = points[i];
+    const inLength = Math.hypot(point.x - prev.x, point.y - prev.y);
+    length += inLength;
+    const next = points[i + 1];
+    if (!next) {
+      d += ` L ${point.x} ${point.y}`;
+      continue;
+    }
+    const outLength = Math.hypot(next.x - point.x, next.y - point.y);
+    const r = Math.min(CORNER, inLength / 2, outLength / 2);
+    const a = { x: point.x - ((point.x - prev.x) / (inLength || 1)) * r, y: point.y - ((point.y - prev.y) / (inLength || 1)) * r };
+    const b = { x: point.x + ((next.x - point.x) / (outLength || 1)) * r, y: point.y + ((next.y - point.y) / (outLength || 1)) * r };
+    d += ` L ${a.x} ${a.y} Q ${point.x} ${point.y}, ${b.x} ${b.y}`;
   }
-  const c1 = { x: start.x + startDir.x * k1, y: start.y + startDir.y * k1 };
-  const c2 = { x: curveEnd.x - dir.x * k2, y: curveEnd.y - dir.y * k2 };
-  return {
-    d: `M ${start.x} ${start.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${curveEnd.x} ${curveEnd.y} L ${end.x} ${end.y}`,
-    length: bezierLength(start, c1, c2, curveEnd) + lead,
-    start,
-    tip,
-    angle,
-  };
+  return { d, length };
 }
 
-export const connectionPath = (from, to) => pathFromRoute(routeConnection(from, to));
+function segmentHitsBox(a, b, box) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const edges = [
+    [-dx, a.x - box.left], [dx, box.left + box.width - a.x],
+    [-dy, a.y - box.top], [dy, box.top + box.height - a.y],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q <= 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 >= t1) return false;
+  }
+  return true;
+}
+
+// Room kept between a diagonal and any box it passes. Straight runs only need to miss boxes,
+// since rows sit closer together than this.
+const CLEARANCE = 8;
+
+const clearOf = (obstacles) => {
+  const padded = obstacles.map((box) => ({
+    left: box.left - CLEARANCE,
+    top: box.top - CLEARANCE,
+    width: box.width + 2 * CLEARANCE,
+    height: box.height + 2 * CLEARANCE,
+  }));
+  return (points) => points.every((point, i) => {
+    if (i === 0) return true;
+    const prev = points[i - 1];
+    const diagonal = Math.abs(point.x - prev.x) > 0.5 && Math.abs(point.y - prev.y) > 0.5;
+    return !(diagonal ? padded : obstacles).some((box) => segmentHitsBox(prev, point, box));
+  });
+};
+
+function outward(preferred, lo, hi, step = 4) {
+  const values = [preferred];
+  for (let k = step; preferred - k >= lo || preferred + k <= hi; k += step) {
+    if (preferred - k >= lo) values.push(preferred - k);
+    if (preferred + k <= hi) values.push(preferred + k);
+  }
+  return values;
+}
+
+// Lines run straight, take one diagonal to change course, then run straight again, like tracks on a
+// circuit board. The diagonal sits in the middle unless that would cross another box.
+function trackPoints(start, startDir, end, dir, obstacles = []) {
+  const delta = { x: end.x - start.x, y: end.y - start.y };
+  const isClear = clearOf(obstacles);
+  const pick = (candidates) => candidates.find(isClear) ?? candidates[0];
+  if (startDir.x === dir.x && startDir.y === dir.y) {
+    const along = delta.x * dir.x + delta.y * dir.y;
+    const across = { x: delta.x * Math.abs(dir.y), y: delta.y * Math.abs(dir.x) };
+    const shift = Math.abs(across.x + across.y);
+    if (shift < 0.5) return [start, end];
+    // 45 degrees when there is room, steeper when the gap is short
+    const run = Math.min(shift, Math.max(along - 2 * LEAD, along / 3));
+    const slack = along - run;
+    const margin = Math.min(LEAD, slack / 2);
+    return pick(outward(slack / 2, margin, slack - margin).map((first) => {
+      const p1 = { x: start.x + dir.x * first, y: start.y + dir.y * first };
+      const p2 = { x: p1.x + dir.x * run + across.x, y: p1.y + dir.y * run + across.y };
+      return [start, p1, p2, end];
+    }));
+  }
+  if (startDir.x === -dir.x && startDir.y === -dir.y) {
+    const out = Math.max(0, (end.x - start.x) * startDir.x) + 16;
+    const sign = Math.sign(delta.y) || 1;
+    const bend = Math.min(8, Math.abs(delta.y) / 2);
+    const turnX = start.x + startDir.x * out;
+    return [
+      start,
+      { x: turnX - startDir.x * bend, y: start.y },
+      { x: turnX, y: start.y + sign * bend },
+      { x: turnX, y: end.y - sign * bend },
+      { x: turnX - startDir.x * bend, y: end.y },
+      end,
+    ];
+  }
+  const out = Math.abs(delta.x * startDir.x + delta.y * startDir.y);
+  const inward = Math.abs(delta.x * dir.x + delta.y * dir.y);
+  const most = Math.min(out, inward);
+  return pick(outward(most / 2, Math.min(2, most), most).map((k) => {
+    const p1 = { x: start.x + startDir.x * (out - k), y: start.y + startDir.y * (out - k) };
+    const p2 = { x: p1.x + startDir.x * k + dir.x * k, y: p1.y + startDir.y * k + dir.y * k };
+    return [start, p1, p2, end];
+  }));
+}
+
+// An arrow's line stops where its head starts; the head is drawn at `tip` pointing along `angle`.
+function pathFromRoute({ start, startDir, tip, dir }, plain = false, obstacles = []) {
+  const angle = (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
+  // The line runs 1px into the head so no seam shows between them
+  const back = plain ? -TIP_GAP : ARROW_HEAD_LENGTH - 1;
+  const end = { x: tip.x - dir.x * back, y: tip.y - dir.y * back };
+  return { ...roundedPolyline(trackPoints(start, startDir, end, dir, obstacles)), start, tip, angle };
+}
 
 // The same line drawn the other way: the head moves to the start, just outside the box it left.
 const reverseRoute = ({ start, startDir, tip, dir }) => ({
@@ -252,12 +303,12 @@ const otherOrder = (axis) => (a, b) =>
 //    height they arrive at. Two straight arrows that overlap never share a height.
 export function buildConnectionArrows(pairs, boxes) {
   const arrows = [];
-  for (const { fromId, toId, reversed } of pairs) {
+  for (const { fromId, toId, reversed, plain } of pairs) {
     const from = boxes.get(fromId);
     const to = boxes.get(toId);
     if (!from || !to) continue;
     const route = routeConnection(from, to);
-    const arrow = { fromId, toId, reversed, route, lane: null };
+    const arrow = { fromId, toId, reversed, plain: !!plain, route, lane: null };
     if (route.startEdge === "right" && route.endEdge === "left") {
       const lo = Math.max(from.top, to.top) + EDGE_PAD;
       const hi = Math.min(from.top + from.height, to.top + to.height) - EDGE_PAD;
@@ -310,7 +361,10 @@ export function buildConnectionArrows(pairs, boxes) {
   }
 
   // Laid out from earlier to later above; fromId and toId now follow the arrow's direction.
-  return arrows.map(({ fromId, toId, reversed, route }) => reversed
-    ? { fromId: toId, toId: fromId, ...pathFromRoute(reverseRoute(route)) }
-    : { fromId, toId, ...pathFromRoute(route) });
+  return arrows.map(({ fromId, toId, reversed, plain, route }) => {
+    const obstacles = [...boxes].filter(([id]) => id !== fromId && id !== toId).map(([, box]) => box);
+    return reversed
+      ? { fromId: toId, toId: fromId, plain, ...pathFromRoute(reverseRoute(route), plain, obstacles) }
+      : { fromId, toId, plain, ...pathFromRoute(route, plain, obstacles) };
+  });
 }

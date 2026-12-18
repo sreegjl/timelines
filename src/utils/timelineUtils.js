@@ -2,7 +2,6 @@ import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate,
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
 import { getMergeParents } from "./spanLinks";
-import { buildSpanFollowLinks } from "./connections";
 
 // English fallback used when Intl is unavailable.
 export const MONTH_LABELS = [
@@ -151,25 +150,19 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
   const isContiguous = (left, right) =>
     Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) < 1e-6;
 
-  // Extension links: child starts exactly when parent ends.
+  // Extension links: the child starts when its parent ends, or some time after.
   for (const span of spans) {
     if (!span.extendFrom) continue;
     const parent = spanById[span.extendFrom];
     if (!parent) continue;
-    if (!isContiguous(parent.end, span.start)) continue;
+    const touches = isContiguous(parent.end, span.start);
+    if (!touches && !(parent.end < span.start)) continue;
     placement[span.id] = {
       parentId: parent.id,
       offset: 0,
       priority: -1,
-      mode: "extend",
+      mode: touches ? "extend" : "follow",
     };
-  }
-
-  // Connected spans with a gap between them share a row, like an extension that need not touch.
-  const extendedIds = new Set(Object.values(placement).map((p) => p.parentId));
-  for (const [nextId, prevId] of Object.entries(buildSpanFollowLinks(spans))) {
-    if (placement[nextId] || spanById[nextId]?.parent || extendedIds.has(prevId)) continue;
-    placement[nextId] = { parentId: prevId, offset: 0, priority: -1, mode: "follow" };
   }
 
   // Group children by their parent

@@ -178,7 +178,7 @@ export const buildValidatedUpdate = (draft, timelineData) => {
       errors.push(`Extend From span "${draft.extendFrom}" not found.`);
     } else if (parsedStart.value !== null) {
       const parentEnd = getSpanNumericEnd(extendParent);
-      if (!Number.isFinite(parentEnd) || Math.abs(parentEnd - parsedStart.value) >= 1e-6) {
+      if (!Number.isFinite(parentEnd) || parentEnd - parsedStart.value >= 1e-6) {
         errors.push("extendFromMismatch");
       }
     }

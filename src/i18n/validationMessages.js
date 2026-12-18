@@ -12,7 +12,7 @@ export function validationMessage(code, t) {
     case "eventOutOfBounds": return t("common:validation.eventOutOfBounds", "Event date must be within the timeline bounds.");
     case "startAfterEnd": return t("common:validation.startAfterEnd", "Start must be before End.");
     case "spanOutOfRange": return t("common:validation.spanOutOfRange", "Span/Era must overlap with the timeline range.");
-    case "extendFromMismatch": return t("common:validation.extendFromMismatch", "Extend From only works when the selected span ends exactly at this span's start.");
+    case "extendFromMismatch": return t("common:validation.extendFromMismatch", "Extend From only works when the selected span ends before or at this span's start.");
     default: return code;
   }
 }

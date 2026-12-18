@@ -38,7 +38,7 @@
   "validation": {
     "eventDateInvalid": "A data do evento deve ser um número ou estar no formato MM/DD/YYYY.",
     "eventOutOfBounds": "A data do evento deve estar dentro dos limites da linha do tempo.",
-    "extendFromMismatch": "A opção \"Estender a partir de\" só funciona quando o período selecionado termina exatamente no início deste período.",
+    "extendFromMismatch": "A opção \"Estender a partir de\" só funciona quando o período selecionado termina antes ou no início deste período.",
     "scaleBothRequired": "O início e o fim são obrigatórios",
     "scaleInvalidEnd": "Data final inválida",
     "scaleInvalidStart": "Data inicial inválida",

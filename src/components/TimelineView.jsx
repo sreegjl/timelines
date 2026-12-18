@@ -1668,6 +1668,19 @@ const TimelineView = forwardRef(function TimelineView({
     return tops;
   }, [finalSpans, spanChildPlacement, finalSpanById]);
   const connectionPairs = useMemo(() => buildConnectionPairs([...finalSpans, ...finalEvents]), [finalSpans, finalEvents]);
+  const gapRelationPairs = useMemo(() => {
+    const pairs = [];
+    for (const span of finalSpans) {
+      const placement = spanChildPlacement[span.id];
+      const parent = placement && finalSpanById.get(placement.parentId);
+      if (!parent) continue;
+      if (placement.mode === "follow" || (!isSameRowMode(placement.mode) && parent.end < span.start)) {
+        pairs.push({ fromId: parent.id, toId: span.id, reversed: false, plain: true });
+      }
+    }
+    return pairs;
+  }, [finalSpans, spanChildPlacement, finalSpanById]);
+  const gapBranchIds = useMemo(() => new Set(gapRelationPairs.map((pair) => pair.toId)), [gapRelationPairs]);
   // Event boxes vary with thumbnails, font size, wrapping and theme padding, so arrows use the drawn size
   const [eventBoxSizes, setEventBoxSizes] = useState(() => new Map());
   useLayoutEffect(() => {
@@ -1683,7 +1696,7 @@ const TimelineView = forwardRef(function TimelineView({
     });
   }, [connectionPairs, finalEvents, fontReady]);
   const connectionArrows = useMemo(() => {
-    if (connectionPairs.length === 0) return [];
+    if (connectionPairs.length + gapRelationPairs.length === 0) return [];
     const boxes = new Map();
     const colors = new Map();
     for (const span of finalSpans) {
@@ -1699,12 +1712,13 @@ const TimelineView = forwardRef(function TimelineView({
       boxes.set(event.id, { left: event._x - drawn.width / 2, width: drawn.width, top: event.top, height: drawn.height, stem });
       colors.set(event.id, event.color || finalSpanById.get(event.parents?.[0])?.color);
     }
-    return buildConnectionArrows(connectionPairs, boxes).map((arrow) => ({
+    return buildConnectionArrows([...connectionPairs, ...gapRelationPairs], boxes).map((arrow) => ({
       ...arrow,
-      key: `${arrow.fromId}->${arrow.toId}`,
-      color: colors.get(arrow.fromId) || "var(--secondary-text)",
+      key: `${arrow.plain ? "relation" : "connection"}:${arrow.fromId}->${arrow.toId}`,
+      // like branch connectors, a relation line takes the child's color
+      color: colors.get(arrow.plain ? arrow.toId : arrow.fromId) || "var(--secondary-text)",
     }));
-  }, [connectionPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById]);
+  }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById]);
   const groupBandBoxes = useMemo(() => {
     return groupLayouts.map((group) => {
       if (Number.isFinite(group.extentTop) && Number.isFinite(group.extentBottom)) {
@@ -4025,7 +4039,7 @@ const TimelineView = forwardRef(function TimelineView({
             const thinConnectorMode = file?.thinConnectors === true;
             const connectorThicknessBase = thinConnectorMode ? 11 : (spanH + 1);
 
-            if (!isChild) return null;
+            if (!isChild || gapBranchIds.has(span.id)) return null;
             if (span.width <= 0) return null;
 
             // Calculate actual visual distance for connector height and offset
@@ -4308,13 +4322,15 @@ const TimelineView = forwardRef(function TimelineView({
           <svg className="connections-layer" aria-hidden="true">
             {connectionArrows.map((arrow) => (
               <g key={arrow.key} style={{ color: arrow.color }}>
-                <path className="connection-path" d={arrow.d} pathLength={fitDashLength(arrow.length)} />
-                <circle className="connection-origin" cx={arrow.start.x} cy={arrow.start.y} r="3" />
-                <path
-                  className="connection-arrowhead"
-                  d={`M 0 0 L ${-ARROW_HEAD_LENGTH} -4 L ${-ARROW_HEAD_LENGTH} 4 Z`}
-                  transform={`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle})`}
-                />
+                {arrow.plain ? <path className="connection-line" d={arrow.d} /> : <>
+                  <path className="connection-path" d={arrow.d} pathLength={fitDashLength(arrow.length)} />
+                  <circle className="connection-origin" cx={arrow.start.x} cy={arrow.start.y} r="3" />
+                  <path
+                    className="connection-arrowhead"
+                    d={`M 0 0 L ${-ARROW_HEAD_LENGTH} -4 L ${-ARROW_HEAD_LENGTH} 4 Z`}
+                    transform={`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle})`}
+                  />
+                </>}
               </g>
             ))}
           </svg>
@@ -4351,8 +4367,8 @@ const TimelineView = forwardRef(function TimelineView({
                     const hideSpanDetails = span.hideDetails === true;
                     const hideSpanName = hideSpanDetails || span.hideName === true;
                     const hideSpanYears = hideSpanDetails || span.hideYears === true;
-                    const childInset = placement && placement.mode !== "follow" ? (isExtension ? 1 : 2) : 0;
-                    const isBranchChild = !!placement && !isSameRowMode(placement.mode);
+                    const childInset = placement && placement.mode !== "follow" && !gapBranchIds.has(span.id) ? (isExtension ? 1 : 2) : 0;
+                    const isBranchChild = !!placement && !isSameRowMode(placement.mode) && !gapBranchIds.has(span.id);
                     const thinConnectorChild =
                       file?.thinConnectors === true &&
                       isBranchChild &&
@@ -4550,8 +4566,8 @@ const TimelineView = forwardRef(function TimelineView({
             const hideSpanDetails = span.hideDetails === true;
             const hideSpanName = hideSpanDetails || span.hideName === true;
             const hideSpanYears = hideSpanDetails || span.hideYears === true;
-            const childInset = placement && placement.mode !== "follow" ? (isExtension ? 1 : 2) : 0;
-            const isBranchChild = !!placement && !isSameRowMode(placement.mode);
+            const childInset = placement && placement.mode !== "follow" && !gapBranchIds.has(span.id) ? (isExtension ? 1 : 2) : 0;
+            const isBranchChild = !!placement && !isSameRowMode(placement.mode) && !gapBranchIds.has(span.id);
             const thinConnectorChild =
               file?.thinConnectors === true &&
               isBranchChild &&

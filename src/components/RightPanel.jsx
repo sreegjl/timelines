@@ -66,7 +66,7 @@ import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
 import { getMergeParents, withMergeParents, withoutMergeParents } from "../utils/spanLinks";
-import { CONNECTABLE_TYPES, canConnect, getConnections, withConnections, withoutConnections } from "../utils/connections";
+import { canConnect, getConnections, withConnections, withoutConnections } from "../utils/connections";
 
 
 
@@ -701,7 +701,7 @@ export default function RightPanel({
         _start: getSpanNumericStart(span),
         _end: getSpanNumericEnd(span),
       }))
-      .filter((span) => Number.isFinite(span._start) && Number.isFinite(span._end) && parentRange.start >= span._start && parentRange.start <= span._end);
+      .filter((span) => Number.isFinite(span._start) && Number.isFinite(span._end) && parentRange.start >= span._start);
   }, [timelineData, formData, parentRange]);
 
   const spanParentSuggestions = useMemo(() => {
@@ -722,7 +722,7 @@ export default function RightPanel({
         _start: getSpanNumericStart(span),
         _end: getSpanNumericEnd(span),
       }))
-      .filter((span) => Number.isFinite(span._end) && Math.abs(span._end - parentRange.start) < 1e-6);
+      .filter((span) => Number.isFinite(span._end) && span._end - parentRange.start < 1e-6);
   }, [timelineData, formData, parentRange]);
 
   const extendFromSuggestions = useMemo(() => {
@@ -768,12 +768,12 @@ export default function RightPanel({
   }, [timelineData, formData, ownConnectionIds]);
 
   const connectionSuggestions = useMemo(() => {
-    if (!timelineData || !formData || !CONNECTABLE_TYPES.has(formData.type)) return [];
+    if (!timelineData || formData?.type !== "event") return [];
     const needle = connectionQuery.trim().toLowerCase();
     if (!needle) return [];
     const linked = new Set([formData.id, ...ownConnectionIds, ...incomingConnectionIds]);
     return timelineData.elements
-      .filter((el) => el.type === formData.type && !linked.has(el.id))
+      .filter((el) => el.type === "event" && !linked.has(el.id))
       .filter((el) => (el.title || el.id || "").toLowerCase().includes(needle))
       .slice(0, 50);
   }, [timelineData, formData, connectionQuery, ownConnectionIds, incomingConnectionIds]);
@@ -1196,7 +1196,7 @@ export default function RightPanel({
     event: t("elementTypes.event", "Event"),
     span: t("elementTypes.span", "Span"),
   };
-  const connectionsLabel = isSpan ? t("fields.connectedSpans", "Connected Spans") : t("fields.connectedEvents", "Connected Events");
+  const connectionsLabel = t("fields.connectedEvents", "Connected Events");
   const optionalProps = [
     { key: "coordinates", icon: MapPin, group: "location", label: t("fields.coordinates", "Coordinates"), available: !!timelineData?.file?.useMaps, isSet: formData.lat != null || formData.lng != null },
     { key: "thumbnail", icon: ImageIcon, group: "appearance", label: t("fields.thumbnail", "Thumbnail"), available: isEvent, isSet: !!formData.thumbnail },
@@ -1209,7 +1209,7 @@ export default function RightPanel({
     { key: "hideDetails", icon: EyeOff, group: "visibility", label: t("fields.hideDetails", "Hide Details"), available: isSpan || isEra, isSet: formData.hideDetails === true || (formData.hideName === true && formData.hideYears === true) },
     { key: "fuzzyStart", icon: ArrowLeftToLine, group: "date", label: t("fields.fuzzyStart", "Fuzzy Start"), available: isEra, isSet: formData.fuzzyStart === true },
     { key: "fuzzyEnd", icon: ArrowRightToLine, group: "date", label: t("fields.fuzzyEnd", "Fuzzy End"), available: isEra, isSet: formData.fuzzyEnd === true },
-    { key: "elementConnections", icon: Waypoints, group: "connections", label: connectionsLabel, available: isEvent || isSpan, isSet: shownOwnConnectionIds.length + incomingConnectionIds.length > 0 },
+    { key: "elementConnections", icon: Waypoints, group: "connections", label: connectionsLabel, available: isEvent, isSet: shownOwnConnectionIds.length + incomingConnectionIds.length > 0 },
     { key: "links", icon: Link, group: "connections", label: t("links.label", "Connected Timelines"), available: true, isSet: Array.isArray(formData.links) && formData.links.length > 0 },
   ].filter((p) => p.available);
   // What clearing each optional property resets; solid is the stored default for event strokes
@@ -1478,7 +1478,7 @@ export default function RightPanel({
               </div>
             )}
 
-            {CONNECTABLE_TYPES.has(formData.type) && shownOwnConnectionIds.length + incomingConnectionIds.length > 0 && (
+            {isEvent && shownOwnConnectionIds.length + incomingConnectionIds.length > 0 && (
               <div className="view-group">
                 <label>{connectionsLabel}</label>
                 <div className="view-separator" />
@@ -1888,7 +1888,7 @@ export default function RightPanel({
                         />
                         {isSpanParentMenuOpen && spanParentQuery.trim().length > 0 && (() => {
                           const suggestions = spanRelationType === "branch" ? spanParentSuggestions : extendFromSuggestions;
-                          const emptyMsg = spanRelationType === "branch" ? t("rightPanel.noMatchingSpans", "No matching spans") : t("rightPanel.noContiguousSpans", "No contiguous spans");
+                          const emptyMsg = spanRelationType === "branch" ? t("rightPanel.noMatchingSpans", "No matching spans") : t("rightPanel.noContiguousSpans", "No spans end before this one");
                           return (
                             <div className="branch-suggestions">
                               {suggestions.length > 0 ? suggestions.map((span) => (
@@ -1958,7 +1958,7 @@ export default function RightPanel({
 
             </>)}
 
-            {CONNECTABLE_TYPES.has(formData.type) && isPropVisible("elementConnections") && (
+            {isEvent && isPropVisible("elementConnections") && (
               <div className="form-group">
                 {renderRemoveProp("elementConnections")}
                 <div className="edit-row edit-row-stacked">
@@ -1988,7 +1988,7 @@ export default function RightPanel({
                       onChange={(e) => { setConnectionQuery(e.target.value); setIsConnectionMenuOpen(true); }}
                       onFocus={() => setIsConnectionMenuOpen(true)}
                       onBlur={handleConnectionBlur}
-                      placeholder={formData.type === "span" ? t("rightPanel.searchSpan", "Search span...") : t("rightPanel.searchEvent", "Search event...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
+                      placeholder={t("rightPanel.searchEvent", "Search event...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (connectionSuggestions.length > 0) addConnection(connectionSuggestions[0].id); } }}
                     />
                     {isConnectionMenuOpen && connectionQuery.trim().length > 0 && (
@@ -1997,7 +1997,7 @@ export default function RightPanel({
                           <button key={el.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); addConnection(el.id); }}>
                             <span className="branch-suggestion-title">{el.title || el.id}</span>
                           </button>
-                        )) : <div className="branch-suggestion-empty">{formData.type === "span" ? t("rightPanel.noMatchingSpans", "No matching spans") : t("rightPanel.noMatchingEvents", "No matching events")}</div>}
+                        )) : <div className="branch-suggestion-empty">{t("rightPanel.noMatchingEvents", "No matching events")}</div>}
                       </div>
                     )}
                   </div></div>
