@@ -36,6 +36,7 @@ import {
   updateTimelineTitle,
 } from "./utils/electronApi";
 import { getMergeParents, withMergeParents, withoutMergeParents } from "./utils/spanLinks";
+import { withConnections, withoutConnections } from "./utils/connections";
 import { updateElementWithNewId, generateUniqueRandomElementId, generateIdFromTitle, generateStorageUid, getStorageId, ensureUniqueElementIds } from "./utils/idUtils";
 import { applyTheme, getInitialThemeKey } from "./utils/theme";
 import { loadThemeConfig } from "./utils/themeLoader";
@@ -1382,8 +1383,10 @@ function App() {
     }
 
     setTimelineData((prevData) => {
-      const elements = prevData.elements.map((el) => {
-        if (el.id === elementId) return converted;
+      const elements = prevData.elements.map((original) => {
+        // Connections only join elements of one type, so a converted element loses them on both sides
+        if (original.id === elementId) return withConnections(converted, []);
+        const el = withoutConnections(original, new Set([elementId]));
         if (toType !== "event") return el;
         // A span that becomes an event can no longer be a parent
         if (el.type === "event" && el.parents?.includes(elementId)) {
@@ -1414,7 +1417,8 @@ function App() {
     setTimelineData((prevData) => {
       const filteredElements = prevData.elements.filter((el) => !toDelete.has(el.id));
 
-      const cleanedElements = filteredElements.map(el => {
+      const cleanedElements = filteredElements.map((original) => {
+        const el = withoutConnections(original, toDelete);
         if (el.type === "event" && el.parents?.some((id) => toDelete.has(id))) {
           return {
             ...el,

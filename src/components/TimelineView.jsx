@@ -4,6 +4,7 @@ import { useTranslation, Trans } from "react-i18next";
 import {
   pickStep,
   buildSpanChildPlacement,
+  isSameRowMode,
   buildSpanMergePlacement,
   calcSpanBandHeight,
   layoutSpans,
@@ -27,6 +28,7 @@ import { DETAIL_MIN, DETAIL_MAX, clamp } from "../utils/sliderUtils";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import { matchesKeybind } from "../utils/keybinds";
 import { setLegPath } from "../utils/mapRoutes";
+import { ARROW_HEAD_LENGTH, buildConnectionArrows, buildConnectionPairs, fitDashLength } from "../utils/connections";
 
 const FILTER_HISTORY_KEY = "timelines-filter-query-history";
 const PLAYBACK_PREFS_KEY = "timelines-playback-prefs";
@@ -1615,7 +1617,7 @@ const TimelineView = forwardRef(function TimelineView({
     finalSpans.forEach((span) => adjacency.set(span.id, new Set()));
     finalSpans.forEach((span) => {
       const placement = spanChildPlacement[span.id];
-      if (!placement || placement.mode !== "extend") return;
+      if (!placement || !isSameRowMode(placement.mode)) return;
       const parentId = placement.parentId;
       if (!adjacency.has(parentId)) return;
       adjacency.get(span.id)?.add(parentId);
@@ -1665,6 +1667,44 @@ const TimelineView = forwardRef(function TimelineView({
 
     return tops;
   }, [finalSpans, spanChildPlacement, finalSpanById]);
+  const connectionPairs = useMemo(() => buildConnectionPairs([...finalSpans, ...finalEvents]), [finalSpans, finalEvents]);
+  // Event boxes vary with thumbnails, font size, wrapping and theme padding, so arrows use the drawn size
+  const [eventBoxSizes, setEventBoxSizes] = useState(() => new Map());
+  useLayoutEffect(() => {
+    const root = timelineRef.current;
+    if (!root || connectionPairs.length === 0) return;
+    const next = new Map();
+    root.querySelectorAll(".group-layer .event[data-id]").forEach((el) => {
+      next.set(el.dataset.id, { width: el.offsetWidth, height: el.offsetHeight });
+    });
+    setEventBoxSizes((prev) => {
+      if (prev.size === next.size && [...next].every(([id, size]) => prev.get(id)?.width === size.width && prev.get(id)?.height === size.height)) return prev;
+      return next;
+    });
+  }, [connectionPairs, finalEvents, fontReady]);
+  const connectionArrows = useMemo(() => {
+    if (connectionPairs.length === 0) return [];
+    const boxes = new Map();
+    const colors = new Map();
+    for (const span of finalSpans) {
+      if (span.width <= 0) continue;
+      boxes.set(span.id, { left: span.left, width: span.width, top: spanRenderTopById.get(span.id) ?? span.top, height: span.spanHeight ?? 20 });
+      colors.set(span.id, span.color);
+    }
+    for (const event of finalEvents) {
+      // events outside the timeline's range aren't drawn, so they have no measured size and get no arrows
+      const drawn = eventBoxSizes.get(event.id);
+      if (!drawn) continue;
+      const stem = groupLayoutById.get(event.groupId)?.belowLine ? "top" : "bottom";
+      boxes.set(event.id, { left: event._x - drawn.width / 2, width: drawn.width, top: event.top, height: drawn.height, stem });
+      colors.set(event.id, event.color || finalSpanById.get(event.parents?.[0])?.color);
+    }
+    return buildConnectionArrows(connectionPairs, boxes).map((arrow) => ({
+      ...arrow,
+      key: `${arrow.fromId}->${arrow.toId}`,
+      color: colors.get(arrow.fromId) || "var(--secondary-text)",
+    }));
+  }, [connectionPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById]);
   const groupBandBoxes = useMemo(() => {
     return groupLayouts.map((group) => {
       if (Number.isFinite(group.extentTop) && Number.isFinite(group.extentBottom)) {
@@ -3981,7 +4021,7 @@ const TimelineView = forwardRef(function TimelineView({
           {!file?.hideSpanConnectors && finalSpans.map((span) => {
             const spanH = span.spanHeight ?? 20;
             const placement = spanChildPlacement[span.id];
-            const isChild = !!placement && placement.mode !== "extend";
+            const isChild = !!placement && !isSameRowMode(placement.mode);
             const thinConnectorMode = file?.thinConnectors === true;
             const connectorThicknessBase = thinConnectorMode ? 11 : (spanH + 1);
 
@@ -4264,6 +4304,22 @@ const TimelineView = forwardRef(function TimelineView({
             })}
         </div>
 
+        {connectionArrows.length > 0 && (
+          <svg className="connections-layer" aria-hidden="true">
+            {connectionArrows.map((arrow) => (
+              <g key={arrow.key} style={{ color: arrow.color }}>
+                <path className="connection-path" d={arrow.d} pathLength={fitDashLength(arrow.length)} />
+                <circle className="connection-origin" cx={arrow.start.x} cy={arrow.start.y} r="3" />
+                <path
+                  className="connection-arrowhead"
+                  d={`M 0 0 L ${-ARROW_HEAD_LENGTH} -4 L ${-ARROW_HEAD_LENGTH} 4 Z`}
+                  transform={`translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle})`}
+                />
+              </g>
+            ))}
+          </svg>
+        )}
+
         {groupLayouts
           .filter((group) => group.visible)
           .map((group) => {
@@ -4295,8 +4351,8 @@ const TimelineView = forwardRef(function TimelineView({
                     const hideSpanDetails = span.hideDetails === true;
                     const hideSpanName = hideSpanDetails || span.hideName === true;
                     const hideSpanYears = hideSpanDetails || span.hideYears === true;
-                    const childInset = placement ? (isExtension ? 1 : 2) : 0;
-                    const isBranchChild = !!placement && placement.mode !== "extend";
+                    const childInset = placement && placement.mode !== "follow" ? (isExtension ? 1 : 2) : 0;
+                    const isBranchChild = !!placement && !isSameRowMode(placement.mode);
                     const thinConnectorChild =
                       file?.thinConnectors === true &&
                       isBranchChild &&
@@ -4494,8 +4550,8 @@ const TimelineView = forwardRef(function TimelineView({
             const hideSpanDetails = span.hideDetails === true;
             const hideSpanName = hideSpanDetails || span.hideName === true;
             const hideSpanYears = hideSpanDetails || span.hideYears === true;
-            const childInset = placement ? (isExtension ? 1 : 2) : 0;
-            const isBranchChild = !!placement && placement.mode !== "extend";
+            const childInset = placement && placement.mode !== "follow" ? (isExtension ? 1 : 2) : 0;
+            const isBranchChild = !!placement && !isSameRowMode(placement.mode);
             const thinConnectorChild =
               file?.thinConnectors === true &&
               isBranchChild &&

@@ -1172,6 +1172,26 @@
   color: color-mix(in srgb, var(--link-color), black 12%);
 }
 
+.relation-selected-direction {
+  display: flex;
+  border: none;
+  background: none;
+  color: color-mix(in srgb, var(--link-color), transparent 30%);
+  cursor: pointer;
+  padding: 0;
+  margin-right: -4px;
+}
+
+.relation-selected-direction:hover {
+  color: var(--link-color);
+}
+
+.connection-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .relation-selected-remove {
   border: none;
   background: none;

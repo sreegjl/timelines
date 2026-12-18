@@ -165,7 +165,7 @@ export default function TimelineLinksSection({ element, timelineData, isEditMode
   if (!isEditMode) {
     return (
       <div className="view-group view-group-chips">
-        <label>{t("links.label", "Connections")}</label>
+        <label>{t("links.label", "Connected Timelines")}</label>
         <div className="view-separator" />
         <div className="timeline-link-list">{links.map(renderLink)}</div>
       </div>
@@ -176,7 +176,7 @@ export default function TimelineLinksSection({ element, timelineData, isEditMode
     <div className="form-group timeline-links-editor">
       {removeButton}
       <div className="edit-row edit-row-tags edit-row-links">
-        <label>{t("links.label", "Connections")}</label>
+        <label>{t("links.label", "Connected Timelines")}</label>
         <div className="tag-edit-flow">
           {links.map(renderEditChip)}
           {!readOnly && !isAdding && (

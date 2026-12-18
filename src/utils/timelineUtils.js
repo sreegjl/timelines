@@ -2,6 +2,7 @@ import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate,
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
 import { getMergeParents } from "./spanLinks";
+import { buildSpanFollowLinks } from "./connections";
 
 // English fallback used when Intl is unavailable.
 export const MONTH_LABELS = [
@@ -137,6 +138,9 @@ export function pickStep(range) {
 }
 
 
+// "extend" spans touch their parent; "follow" spans come after a gap. Both sit on the parent's row.
+export const isSameRowMode = (mode) => mode === "extend" || mode === "follow";
+
 // build child -> { parentId, offset } from spans
 // Each child span declares its parent via span.parent (string ID).
 // Children of the same parent alternate above/below with increasing offset.
@@ -161,10 +165,17 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
     };
   }
 
+  // Connected spans with a gap between them share a row, like an extension that need not touch.
+  const extendedIds = new Set(Object.values(placement).map((p) => p.parentId));
+  for (const [nextId, prevId] of Object.entries(buildSpanFollowLinks(spans))) {
+    if (placement[nextId] || spanById[nextId]?.parent || extendedIds.has(prevId)) continue;
+    placement[nextId] = { parentId: prevId, offset: 0, priority: -1, mode: "follow" };
+  }
+
   // Group children by their parent
   const childrenByParent = {};
   for (const span of spans) {
-    if (placement[span.id]?.mode === "extend") continue;
+    if (isSameRowMode(placement[span.id]?.mode)) continue;
     if (span.parent) {
       if (!childrenByParent[span.parent]) childrenByParent[span.parent] = [];
       childrenByParent[span.parent].push(span.id);
@@ -282,7 +293,7 @@ export function layoutSpans({
       const cur = stk.pop();
       for (const childId of (parentToChildren[cur] || [])) {
         const cp = spanChildPlacement[childId];
-        if (cp?.mode === "extend") {
+        if (isSameRowMode(cp?.mode)) {
           const es = spanById[childId];
           if (!es || !spanFitsAllNeededLanes(lane, es, rootId)) return false;
           stk.push(childId);
@@ -438,7 +449,7 @@ export function layoutSpans({
     const thick = isThickSpan(span);
     const thin = isThinSpan(span);
 
-    if (placement?.mode === "extend") {
+    if (isSameRowMode(placement?.mode)) {
       const parentLane = spanLaneById[placement.parentId];
       if (parentLane !== undefined) {
         lane = parentLane;

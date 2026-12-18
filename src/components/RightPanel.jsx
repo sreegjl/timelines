@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Maximize2, Minimize2, Link, Trash2, ChevronLeft, ChevronRight, ChevronDown, Pencil, Calendar, Clock, FileText, BookOpen, ImagePlus, MapPin, RotateCcw, X, Image as ImageIcon, Shapes, MoveVertical, Minus, SquareDashed, CalendarOff, EyeOff, ArrowLeftToLine, ArrowRightToLine, CaseSensitive, Plus } from "lucide-react";
+import { Maximize2, Minimize2, Link, Waypoints, Trash2, ChevronLeft, ChevronRight, ChevronDown, Pencil, Calendar, Clock, FileText, BookOpen, ImagePlus, MapPin, RotateCcw, X, Image as ImageIcon, Shapes, MoveVertical, Minus, SquareDashed, CalendarOff, EyeOff, ArrowLeftToLine, ArrowRightToLine, ArrowLeft, ArrowRight, CaseSensitive, Plus } from "lucide-react";
 import NoteEditor from "./NoteEditor";
 import TimelineLinksSection from "./TimelineLinksSection";
 import NoteFileName from "./NoteFileName";
@@ -66,6 +66,7 @@ import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
 import { getMergeParents, withMergeParents, withoutMergeParents } from "../utils/spanLinks";
+import { CONNECTABLE_TYPES, canConnect, getConnections, withConnections, withoutConnections } from "../utils/connections";
 
 
 
@@ -180,6 +181,9 @@ export default function RightPanel({
   const [mergeParentQuery, setMergeParentQuery] = useState("");
   const [isMergeParentMenuOpen, setIsMergeParentMenuOpen] = useState(false);
   const mergeParentMenuTimeoutRef = useRef(null);
+  const [connectionQuery, setConnectionQuery] = useState("");
+  const [isConnectionMenuOpen, setIsConnectionMenuOpen] = useState(false);
+  const connectionMenuTimeoutRef = useRef(null);
   const [parentQuery, setParentQuery] = useState("");
   const [isParentMenuOpen, setIsParentMenuOpen] = useState(false);
   const parentMenuTimeoutRef = useRef(null);
@@ -488,13 +492,14 @@ export default function RightPanel({
   }, [formData, formatIsoAsEditableDate]);
 
   useEffect(() => {
-    const anyOpen = isSpanParentMenuOpen || isMergeParentMenuOpen ||
+    const anyOpen = isSpanParentMenuOpen || isMergeParentMenuOpen || isConnectionMenuOpen ||
       isParentMenuOpen || isTagMenuOpen || isSpanRelationOpen || isAddPropOpen || openSelectField;
     if (!anyOpen) return;
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
       setIsSpanParentMenuOpen(false);
       setIsMergeParentMenuOpen(false);
+      setIsConnectionMenuOpen(false);
       setIsParentMenuOpen(false);
       setIsTagMenuOpen(false);
       setIsSpanRelationOpen(false);
@@ -503,7 +508,7 @@ export default function RightPanel({
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isSpanParentMenuOpen, isMergeParentMenuOpen, isParentMenuOpen, isTagMenuOpen, isSpanRelationOpen, isAddPropOpen, openSelectField]);
+  }, [isSpanParentMenuOpen, isMergeParentMenuOpen, isConnectionMenuOpen, isParentMenuOpen, isTagMenuOpen, isSpanRelationOpen, isAddPropOpen, openSelectField]);
 
   useEffect(() => {
     if (selectedElement) {
@@ -537,6 +542,8 @@ export default function RightPanel({
           setMergeParentQuery("");
           setIsMergeParentMenuOpen(false);
           setIsParentMenuOpen(false);
+          setConnectionQuery("");
+          setIsConnectionMenuOpen(false);
           setIsTagMenuOpen(false);
         }
       }
@@ -551,6 +558,8 @@ export default function RightPanel({
       setMergeParentQuery("");
       setIsMergeParentMenuOpen(false);
       setIsParentMenuOpen(false);
+      setConnectionQuery("");
+      setIsConnectionMenuOpen(false);
       setIsTagMenuOpen(false);
     }
   }, [isEditMode]);
@@ -584,6 +593,7 @@ export default function RightPanel({
     return () => {
       if (spanParentMenuTimeoutRef.current) clearTimeout(spanParentMenuTimeoutRef.current);
       if (mergeParentMenuTimeoutRef.current) clearTimeout(mergeParentMenuTimeoutRef.current);
+      if (connectionMenuTimeoutRef.current) clearTimeout(connectionMenuTimeoutRef.current);
       if (parentMenuTimeoutRef.current) clearTimeout(parentMenuTimeoutRef.current);
       if (tagMenuTimeoutRef.current) clearTimeout(tagMenuTimeoutRef.current);
     };
@@ -744,6 +754,30 @@ export default function RightPanel({
       .filter((span) => Number.isFinite(span._start) && Number.isFinite(span._end) && parentRange.end >= span._start && parentRange.end <= span._end);
   }, [timelineData, formData, parentRange, mergeParentIds]);
 
+  const ownConnectionIds = useMemo(() => getConnections(formData), [formData]);
+  const shownOwnConnectionIds = useMemo(() => {
+    const byId = new Map((timelineData?.elements ?? []).map((el) => [el.id, el]));
+    return ownConnectionIds.filter((id) => canConnect(formData, byId.get(id)));
+  }, [timelineData, formData, ownConnectionIds]);
+  // Elements that list this one in their own connections
+  const incomingConnectionIds = useMemo(() => {
+    if (!timelineData || !formData) return [];
+    return timelineData.elements
+      .filter((el) => canConnect(formData, el) && !ownConnectionIds.includes(el.id) && getConnections(el).includes(formData.id))
+      .map((el) => el.id);
+  }, [timelineData, formData, ownConnectionIds]);
+
+  const connectionSuggestions = useMemo(() => {
+    if (!timelineData || !formData || !CONNECTABLE_TYPES.has(formData.type)) return [];
+    const needle = connectionQuery.trim().toLowerCase();
+    if (!needle) return [];
+    const linked = new Set([formData.id, ...ownConnectionIds, ...incomingConnectionIds]);
+    return timelineData.elements
+      .filter((el) => el.type === formData.type && !linked.has(el.id))
+      .filter((el) => (el.title || el.id || "").toLowerCase().includes(needle))
+      .slice(0, 50);
+  }, [timelineData, formData, connectionQuery, ownConnectionIds, incomingConnectionIds]);
+
   const mergeParentSuggestions = useMemo(() => {
     if (!mergeParentQuery.trim()) return mergeParentCandidates;
     const needle = mergeParentQuery.trim().toLowerCase();
@@ -891,6 +925,52 @@ export default function RightPanel({
     const next = withoutMergeParents(formData, new Set([spanId]));
     setFormData(next);
     commitDraft(next);
+  };
+
+  const addConnection = (id) => {
+    const next = withConnections(formData, [...ownConnectionIds, id]);
+    setFormData(next);
+    commitDraft(next);
+    setConnectionQuery("");
+    setIsConnectionMenuOpen(false);
+  };
+
+  // Incoming connections are stored on the other element, so they are removed there
+  const detachFromOthers = (ids) => {
+    for (const id of ids) {
+      const other = timelineData.elements.find((el) => el.id === id);
+      if (other && getConnections(other).includes(formData.id)) onUpdate(withoutConnections(other, new Set([formData.id])));
+    }
+  };
+
+  const removeConnection = (id) => {
+    if (ownConnectionIds.includes(id)) {
+      const next = withoutConnections(formData, new Set([id]));
+      setFormData(next);
+      commitDraft(next);
+    }
+    detachFromOthers([id]);
+  };
+
+  // The arrow points away from whichever element stores the connection, so flipping moves it
+  const flipConnection = (id) => {
+    if (ownConnectionIds.includes(id)) {
+      const next = withoutConnections(formData, new Set([id]));
+      setFormData(next);
+      commitDraft(next);
+      const other = timelineData.elements.find((el) => el.id === id);
+      if (other) onUpdate(withConnections(other, [...getConnections(other), formData.id]));
+    } else {
+      detachFromOthers([id]);
+      const next = withConnections(formData, [...ownConnectionIds, id]);
+      setFormData(next);
+      commitDraft(next);
+    }
+  };
+
+  const handleConnectionBlur = () => {
+    if (connectionMenuTimeoutRef.current) clearTimeout(connectionMenuTimeoutRef.current);
+    connectionMenuTimeoutRef.current = setTimeout(() => setIsConnectionMenuOpen(false), 120);
   };
 
   const handleMergeParentBlur = () => {
@@ -1116,6 +1196,7 @@ export default function RightPanel({
     event: t("elementTypes.event", "Event"),
     span: t("elementTypes.span", "Span"),
   };
+  const connectionsLabel = isSpan ? t("fields.connectedSpans", "Connected Spans") : t("fields.connectedEvents", "Connected Events");
   const optionalProps = [
     { key: "coordinates", icon: MapPin, group: "location", label: t("fields.coordinates", "Coordinates"), available: !!timelineData?.file?.useMaps, isSet: formData.lat != null || formData.lng != null },
     { key: "thumbnail", icon: ImageIcon, group: "appearance", label: t("fields.thumbnail", "Thumbnail"), available: isEvent, isSet: !!formData.thumbnail },
@@ -1128,7 +1209,8 @@ export default function RightPanel({
     { key: "hideDetails", icon: EyeOff, group: "visibility", label: t("fields.hideDetails", "Hide Details"), available: isSpan || isEra, isSet: formData.hideDetails === true || (formData.hideName === true && formData.hideYears === true) },
     { key: "fuzzyStart", icon: ArrowLeftToLine, group: "date", label: t("fields.fuzzyStart", "Fuzzy Start"), available: isEra, isSet: formData.fuzzyStart === true },
     { key: "fuzzyEnd", icon: ArrowRightToLine, group: "date", label: t("fields.fuzzyEnd", "Fuzzy End"), available: isEra, isSet: formData.fuzzyEnd === true },
-    { key: "links", icon: Link, group: "connections", label: t("links.label", "Connections"), available: true, isSet: Array.isArray(formData.links) && formData.links.length > 0 },
+    { key: "elementConnections", icon: Waypoints, group: "connections", label: connectionsLabel, available: isEvent || isSpan, isSet: shownOwnConnectionIds.length + incomingConnectionIds.length > 0 },
+    { key: "links", icon: Link, group: "connections", label: t("links.label", "Connected Timelines"), available: true, isSet: Array.isArray(formData.links) && formData.links.length > 0 },
   ].filter((p) => p.available);
   // What clearing each optional property resets; solid is the stored default for event strokes
   const clearPropFields = {
@@ -1144,6 +1226,7 @@ export default function RightPanel({
     fuzzyStart: { delete: ["fuzzyStart"] },
     fuzzyEnd: { delete: ["fuzzyEnd"] },
     links: { delete: ["links"] },
+    elementConnections: { delete: ["connections"] },
   };
   const removeProp = (key) => {
     const { delete: fields = [], set = {} } = clearPropFields[key] ?? {};
@@ -1151,6 +1234,7 @@ export default function RightPanel({
     fields.forEach((f) => { delete next[f]; });
     setFormData(next);
     commitDraft(next);
+    if (key === "elementConnections") detachFromOthers(incomingConnectionIds);
     setAddedProps((prev) => prev.filter((k) => k !== key));
   };
   const renderRemoveProp = (key) => (
@@ -1391,6 +1475,26 @@ export default function RightPanel({
                 >
                   {timelineData.elements.find(el => el.id === formData.extendFrom)?.title || formData.extendFrom}
                 </button>
+              </div>
+            )}
+
+            {CONNECTABLE_TYPES.has(formData.type) && shownOwnConnectionIds.length + incomingConnectionIds.length > 0 && (
+              <div className="view-group">
+                <label>{connectionsLabel}</label>
+                <div className="view-separator" />
+                <div className="view-link-list">
+                  {[...shownOwnConnectionIds, ...incomingConnectionIds].map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="parent-link connection-link"
+                      onClick={() => onSelect(id)}
+                    >
+                      {incomingConnectionIds.includes(id) ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
+                      {timelineData.elements.find(el => el.id === id)?.title || id}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1812,6 +1916,12 @@ export default function RightPanel({
                       <div className="relation-selected-list">
                         {mergeParentIds.map((id) => (
                           <div key={id} className="relation-selected-item">
+                            <button
+                              type="button" className="relation-selected-direction" onClick={() => flipConnection(id)}
+                              title={t("rightPanel.reverseConnection", "Reverse direction")} aria-label={t("rightPanel.reverseConnection", "Reverse direction")}
+                            >
+                              {incomingConnectionIds.includes(id) ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
+                            </button>
                             <button type="button" className="relation-selected-link" onClick={() => onSelect(id)}>
                               {timelineData.elements.find((el) => el.id === id)?.title || id}
                             </button>
@@ -1847,6 +1957,53 @@ export default function RightPanel({
             )}
 
             </>)}
+
+            {CONNECTABLE_TYPES.has(formData.type) && isPropVisible("elementConnections") && (
+              <div className="form-group">
+                {renderRemoveProp("elementConnections")}
+                <div className="edit-row edit-row-stacked">
+                  <label htmlFor="connections">{connectionsLabel}</label>
+                  <div className="edit-separator" />
+                  <div className="span-relation-wrap"><div className="branch-picker">
+                    {shownOwnConnectionIds.length + incomingConnectionIds.length > 0 && (
+                      <div className="relation-selected-list">
+                        {[...shownOwnConnectionIds, ...incomingConnectionIds].map((id) => (
+                          <div key={id} className="relation-selected-item">
+                            <button
+                              type="button" className="relation-selected-direction" onClick={() => flipConnection(id)}
+                              title={t("rightPanel.reverseConnection", "Reverse direction")} aria-label={t("rightPanel.reverseConnection", "Reverse direction")}
+                            >
+                              {incomingConnectionIds.includes(id) ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
+                            </button>
+                            <button type="button" className="relation-selected-link" onClick={() => onSelect(id)}>
+                              {timelineData.elements.find((el) => el.id === id)?.title || id}
+                            </button>
+                            <button type="button" className="relation-selected-remove" onClick={() => removeConnection(id)}>×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <input
+                      id="connections" type="text" value={connectionQuery}
+                      onChange={(e) => { setConnectionQuery(e.target.value); setIsConnectionMenuOpen(true); }}
+                      onFocus={() => setIsConnectionMenuOpen(true)}
+                      onBlur={handleConnectionBlur}
+                      placeholder={formData.type === "span" ? t("rightPanel.searchSpan", "Search span...") : t("rightPanel.searchEvent", "Search event...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (connectionSuggestions.length > 0) addConnection(connectionSuggestions[0].id); } }}
+                    />
+                    {isConnectionMenuOpen && connectionQuery.trim().length > 0 && (
+                      <div className="branch-suggestions">
+                        {connectionSuggestions.length > 0 ? connectionSuggestions.map((el) => (
+                          <button key={el.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); addConnection(el.id); }}>
+                            <span className="branch-suggestion-title">{el.title || el.id}</span>
+                          </button>
+                        )) : <div className="branch-suggestion-empty">{formData.type === "span" ? t("rightPanel.noMatchingSpans", "No matching spans") : t("rightPanel.noMatchingEvents", "No matching events")}</div>}
+                      </div>
+                    )}
+                  </div></div>
+                </div>
+              </div>
+            )}
 
             {/* Tags */}
             <div className="form-group">
