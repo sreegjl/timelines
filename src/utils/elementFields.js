@@ -1,5 +1,5 @@
 import { parseTimelineInput } from "./dateUtils.js";
-import { normalizeTagValue } from "./validation.js";
+import { normalizeTagValue, wikiTitleForUnnamed } from "./validation.js";
 import { parseCoordinates } from "./coordinates.js";
 import { ICON_MAP } from "../config/elementIcons.js";
 import { getMergeParents, withMergeParents } from "./spanLinks.js";
@@ -36,7 +36,12 @@ export function applyFieldValue(el, field, val, { elements = [], groups = [], da
     else if (!val.trim()) { delete updated.lat; delete updated.lng; }
     else return null;
   } else if (field === "wiki") {
-    const v = val.trim(); if (v) updated.wikiUrl = v; else delete updated.wikiUrl;
+    const v = val.trim();
+    if (v) {
+      updated.wikiUrl = v;
+      const wikiTitle = wikiTitleForUnnamed(el.title, v);
+      if (wikiTitle) updated.title = wikiTitle;
+    } else delete updated.wikiUrl;
   } else if (field === "group") {
     const v = val.trim();
     if (v) { const match = groups.find((g) => g.title.toLowerCase() === v.toLowerCase()); if (match) updated.groupId = match.id; else return null; }

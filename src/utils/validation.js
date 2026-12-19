@@ -54,6 +54,15 @@ export const parseMediaWikiUrl = (url) => {
   }
 };
 
+const PLACEHOLDER_TITLES = new Set(["New Event", "New Span", "New Era"]);
+
+export const wikiTitleForUnnamed = (currentTitle, url) => {
+  const current = (currentTitle ?? "").trim();
+  if (current && !PLACEHOLDER_TITLES.has(current)) return null;
+  const title = parseMediaWikiUrl(url)?.title.replace(/_/g, " ").trim();
+  return title ? title.slice(0, 200) : null;
+};
+
 // --- Title sanitization (SettingsModal) ---
 
 export const sanitizeTitle = (value) =>

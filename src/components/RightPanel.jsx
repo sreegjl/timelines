@@ -62,7 +62,7 @@ const parseTypedTime = (raw) => {
 import { formatYear, withApproxLabel, formatApproxRange, DEFAULT_APPROX_LABEL } from "../utils/timelineUtils";
 import { resolveElementFontSize, ELEMENT_FONT_SIZE_MIN, ELEMENT_FONT_SIZE_MAX } from "../utils/elementFont";
 import { parseCoordinates, parseCoordinate } from "../utils/coordinates";
-import { isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdate } from "../utils/validation";
+import { isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdate, wikiTitleForUnnamed } from "../utils/validation";
 import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
@@ -1145,6 +1145,8 @@ export default function RightPanel({
     const next = { ...formData };
     if (newUrl) {
       next.wikiUrl = newUrl;
+      const wikiTitle = wikiTitleForUnnamed(formData.title, newUrl);
+      if (wikiTitle) next.title = wikiTitle;
     } else {
       delete next.wikiUrl;
       setIsWikiAdding(false);
