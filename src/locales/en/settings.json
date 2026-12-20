@@ -63,6 +63,10 @@
     }
   },
   "appearance": {
+    "curvedConnections": {
+      "description": "Draw connection arrows and span gap lines as curves instead of straight lines with a diagonal.",
+      "label": "Curved Connection Lines"
+    },
     "eventFontSize": {
       "description": "Control the text size inside event boxes ({{size}}px{{suffix}}).",
       "label": "Event Font Size"

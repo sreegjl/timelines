@@ -95,6 +95,19 @@ test("the diagonal moves along so it doesn't cross another box", async () => {
   assert.ok(corners[1] >= 360, line.d);
 });
 
+test("curved connections draw a bezier between the same ends", async () => {
+  const { buildConnectionArrows } = await load();
+  const boxes = new Map([
+    ["a", { left: 0, width: 100, top: 40, height: 20 }],
+    ["b", { left: 200, width: 100, top: 0, height: 20 }],
+  ]);
+  const pair = [{ fromId: "a", toId: "b", reversed: false }];
+  const [track] = buildConnectionArrows(pair, boxes);
+  const [curve] = buildConnectionArrows(pair, boxes, { curved: true });
+  assert.ok(!track.d.includes(" C ") && curve.d.includes(" C "), curve.d);
+  assert.deepStrictEqual([curve.start, curve.tip], [track.start, track.tip]);
+});
+
 test("connection paths go side to side when apart", async () => {
   const side = await arrowBetween({ left: 0, width: 100, top: 0, height: 20 }, { left: 200, width: 100, top: 40, height: 20 });
   assert.deepStrictEqual([side.start, side.tip, side.angle], [{ x: 100, y: 10 }, { x: 199, y: 50 }, 0]);

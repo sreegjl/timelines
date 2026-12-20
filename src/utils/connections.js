@@ -243,13 +243,58 @@ function trackPoints(start, startDir, end, dir, obstacles = []) {
   }));
 }
 
+const bezierLength = (p0, p1, p2, p3) => {
+  let length = 0;
+  let prev = p0;
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24;
+    const u = 1 - t;
+    const point = {
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
+    };
+    length += Math.hypot(point.x - prev.x, point.y - prev.y);
+    prev = point;
+  }
+  return length;
+};
+
+// The curved alternative to trackPoints, for timelines set to curved connections
+function curvePath(start, startDir, end, dir) {
+  const along = (end.x - start.x) * dir.x + (end.y - start.y) * dir.y;
+  // Straight run at the end, so the curve is already aimed at the box when it gets there
+  const lead = Math.min(LEAD, Math.max(0, along / 3));
+  const curveEnd = { x: end.x - dir.x * lead, y: end.y - dir.y * lead };
+  const delta = { x: curveEnd.x - start.x, y: curveEnd.y - start.y };
+  let k1;
+  let k2;
+  if (startDir.x === dir.x && startDir.y === dir.y) {
+    k1 = k2 = Math.max(12, Math.abs(delta.x * dir.x + delta.y * dir.y) / 2);
+  } else if (startDir.x === -dir.x && startDir.y === -dir.y) {
+    // a U-turn: bulge past whichever end sticks out further
+    const bulge = 20 + Math.abs(delta.y) * 0.3;
+    k1 = Math.max(0, curveEnd.x - start.x) * startDir.x + bulge;
+    k2 = Math.max(0, start.x - curveEnd.x) * startDir.x + bulge;
+  } else {
+    k1 = 0.55 * Math.abs(delta.x * startDir.x + delta.y * startDir.y);
+    k2 = 0.55 * Math.abs(delta.x * dir.x + delta.y * dir.y);
+  }
+  const c1 = { x: start.x + startDir.x * k1, y: start.y + startDir.y * k1 };
+  const c2 = { x: curveEnd.x - dir.x * k2, y: curveEnd.y - dir.y * k2 };
+  return {
+    d: `M ${start.x} ${start.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${curveEnd.x} ${curveEnd.y} L ${end.x} ${end.y}`,
+    length: bezierLength(start, c1, c2, curveEnd) + lead,
+  };
+}
+
 // An arrow's line stops where its head starts; the head is drawn at `tip` pointing along `angle`.
-function pathFromRoute({ start, startDir, tip, dir }, plain = false, obstacles = []) {
+function pathFromRoute({ start, startDir, tip, dir }, { plain = false, obstacles = [], curved = false } = {}) {
   const angle = (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
   // The line runs 1px into the head so no seam shows between them
   const back = plain ? -TIP_GAP : ARROW_HEAD_LENGTH - 1;
   const end = { x: tip.x - dir.x * back, y: tip.y - dir.y * back };
-  return { ...roundedPolyline(trackPoints(start, startDir, end, dir, obstacles)), start, tip, angle };
+  const path = curved ? curvePath(start, startDir, end, dir) : roundedPolyline(trackPoints(start, startDir, end, dir, obstacles));
+  return { ...path, start, tip, angle };
 }
 
 // The same line drawn the other way: the head moves to the start, just outside the box it left.
@@ -301,7 +346,7 @@ const otherOrder = (axis) => (a, b) =>
 //    or goes to, so they don't cross on the way in.
 //  - Side-to-side arrows between boxes that share some height are dead straight: they leave at the
 //    height they arrive at. Two straight arrows that overlap never share a height.
-export function buildConnectionArrows(pairs, boxes) {
+export function buildConnectionArrows(pairs, boxes, { curved = false } = {}) {
   const arrows = [];
   for (const { fromId, toId, reversed, plain } of pairs) {
     const from = boxes.get(fromId);
@@ -362,9 +407,10 @@ export function buildConnectionArrows(pairs, boxes) {
 
   // Laid out from earlier to later above; fromId and toId now follow the arrow's direction.
   return arrows.map(({ fromId, toId, reversed, plain, route }) => {
-    const obstacles = [...boxes].filter(([id]) => id !== fromId && id !== toId).map(([, box]) => box);
+    const obstacles = curved ? [] : [...boxes].filter(([id]) => id !== fromId && id !== toId).map(([, box]) => box);
+    const options = { plain, obstacles, curved };
     return reversed
-      ? { fromId: toId, toId: fromId, plain, ...pathFromRoute(reverseRoute(route), plain, obstacles) }
-      : { fromId, toId, plain, ...pathFromRoute(route, plain, obstacles) };
+      ? { fromId: toId, toId: fromId, plain, ...pathFromRoute(reverseRoute(route), options) }
+      : { fromId, toId, plain, ...pathFromRoute(route, options) };
   });
 }

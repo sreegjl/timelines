@@ -63,6 +63,10 @@
     }
   },
   "appearance": {
+    "curvedConnections": {
+      "description": "",
+      "label": ""
+    },
     "eventFontSize": {
       "description": "Controla o tamanho do texto nas caixas de eventos ({{size}}px{{suffix}}).",
       "label": "Tamanho da fonte dos eventos"

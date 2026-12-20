@@ -63,6 +63,10 @@
     }
   },
   "appearance": {
+    "curvedConnections": {
+      "description": "",
+      "label": ""
+    },
     "eventFontSize": {
       "description": "Contrôle la taille du texte à l'intérieur des boîtes d'événements ({{size}}px{{suffix}}).",
       "label": "Taille de police des événements"

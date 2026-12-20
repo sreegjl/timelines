@@ -105,6 +105,7 @@ export default function SettingsModal({
   const [eventWidth, setEventWidth] = useState(150);
   const [eventFontSize, setEventFontSize] = useState(10);
   const [thinConnectors, setThinConnectors] = useState(false);
+  const [curvedConnections, setCurvedConnections] = useState(false);
   const [hideSpanConnectors, setHideSpanConnectors] = useState(false);
   const [eventLinesToGroupBottom, setEventLinesToGroupBottom] = useState(false);
   const [hideDecimals, setHideDecimals] = useState(false);
@@ -169,6 +170,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
     hideDecimals,
@@ -355,6 +357,7 @@ export default function SettingsModal({
         setEventWidth(rawWidth ?? 150);
         setEventFontSize(rawFontSize ?? 10);
         setThinConnectors(Boolean(timelineData.file.thinConnectors));
+        setCurvedConnections(Boolean(timelineData.file.curvedConnections));
         setHideSpanConnectors(Boolean(timelineData.file.hideSpanConnectors));
         setEventLinesToGroupBottom(Boolean(timelineData.file.eventLinesToGroupBottom));
         setHideDecimals(Boolean(timelineData.file.hideDecimals));
@@ -520,6 +523,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
     hideDecimals,
@@ -1191,6 +1195,24 @@ export default function SettingsModal({
                       type="checkbox"
                       checked={thinConnectors}
                       onChange={(e) => setThinConnectors(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Curved Connections */}
+              <div className="settings-row">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("appearance.curvedConnections.label", "Curved Connection Lines")}</div>
+                  <div className="settings-row-description">{t("appearance.curvedConnections.description", "Draw connection arrows and span gap lines as curves instead of straight lines with a diagonal.")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={curvedConnections}
+                      onChange={(e) => setCurvedConnections(e.target.checked)}
                     />
                     <span className="settings-toggle-slider"></span>
                   </label>

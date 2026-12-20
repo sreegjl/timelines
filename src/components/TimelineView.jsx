@@ -1713,13 +1713,13 @@ const TimelineView = forwardRef(function TimelineView({
       boxes.set(event.id, { left: event._x - drawn.width / 2, width: drawn.width, top: event.top, height: drawn.height, stem });
       colors.set(event.id, event.color || finalSpanById.get(event.parents?.[0])?.color);
     }
-    return buildConnectionArrows([...connectionPairs, ...gapRelationPairs], boxes).map((arrow) => ({
+    return buildConnectionArrows([...connectionPairs, ...gapRelationPairs], boxes, { curved: file?.curvedConnections === true }).map((arrow) => ({
       ...arrow,
       key: `${arrow.plain ? "relation" : "connection"}:${arrow.fromId}->${arrow.toId}`,
       // like branch connectors, a relation line takes the child's color
       color: colors.get(arrow.plain ? arrow.toId : arrow.fromId) || "var(--secondary-text)",
     }));
-  }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById]);
+  }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById, file?.curvedConnections]);
   const groupBandBoxes = useMemo(() => {
     return groupLayouts.map((group) => {
       if (Number.isFinite(group.extentTop) && Number.isFinite(group.extentBottom)) {
