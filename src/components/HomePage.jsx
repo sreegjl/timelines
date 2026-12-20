@@ -241,7 +241,7 @@ import "../styles/02-homepage.css";
 import "../styles/07-modals-menus.css";
 import themeConfig from "../config/theme.json";
 import { loadThemeConfig, themeOptionLabel } from "../utils/themeLoader";
-import { DEFAULT_KEYBINDS, cloneDefaultKeybinds, saveKeybinds } from "../utils/keybinds";
+import { DEFAULT_KEYBINDS, cloneDefaultKeybinds, modifierKeyNames, saveKeybinds } from "../utils/keybinds";
 import MarketplaceModal from "./MarketplaceModal";
 import useEscapeKey from "../hooks/useEscapeKey";
 
@@ -306,6 +306,8 @@ export default function HomePage({
   onStartMaximizedChange,
   disableThumbnails = false,
   onDisableThumbnailsChange,
+  zoomStretchesTime = false,
+  onZoomStretchesTimeChange,
   onRefreshThemes,
   openSettingsSignal = 0,
   onAppSettingsClosed,
@@ -2453,6 +2455,25 @@ export default function HomePage({
 
                 {settingsSection === "hotkeys" && (
                   <>
+                    <div className="settings-row">
+                      <div className="settings-row-left">
+                        <div className="settings-row-label">{t("hotkeys.zoomStretchesTime.label", "Zoom Stretches Time")}</div>
+                        <div className="settings-row-description">
+                          {t("hotkeys.zoomStretchesTime.description", "In the timeline view, {{mod}}+Scroll and pinch stretch time instead of magnifying, so text stays readable. {{alt}}+Scroll magnifies instead.", modifierKeyNames())}
+                        </div>
+                      </div>
+                      <div className="settings-row-right">
+                        <label className="settings-toggle">
+                          <input
+                            type="checkbox"
+                            checked={zoomStretchesTime}
+                            onChange={(e) => onZoomStretchesTimeChange?.(e.target.checked)}
+                          />
+                          <span className="settings-toggle-slider"></span>
+                        </label>
+                      </div>
+                    </div>
+
                     {Object.entries(keybinds).map(([id, { label, keys }]) => (
                       <div className="settings-row" key={id}>
                         <div className="settings-row-left">

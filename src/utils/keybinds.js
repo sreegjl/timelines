@@ -32,6 +32,11 @@ export function cloneDefaultKeybinds() {
   );
 }
 
+export function modifierKeyNames() {
+  const isMac = navigator.platform.includes("Mac");
+  return { mod: isMac ? "Cmd" : "Ctrl", alt: isMac ? "Option" : "Alt" };
+}
+
 export function matchesKeybind(event, bind) {
   if (!bind?.keys?.length) return false;
   const keys = bind.keys.map((key) => key.toLowerCase());

@@ -198,7 +198,7 @@
       "systemDefault": "System default"
     },
     "length": {
-      "description": "Higher values can fit more events with less overlap.",
+      "description": "Higher values can fit more events with less overlap. {{alt}}+Scroll on the timeline changes it too, and App Settings > Hotkeys can move that to {{mod}}+Scroll.",
       "label": "Timeline Length"
     },
     "logScale": {
@@ -296,7 +296,11 @@
     "viewCalendar": "Calendar View",
     "viewMap": "Map View",
     "viewSpreadsheet": "Spreadsheet View",
-    "viewTimeline": "Timeline View"
+    "viewTimeline": "Timeline View",
+    "zoomStretchesTime": {
+      "description": "In the timeline view, {{mod}}+Scroll and pinch stretch time instead of magnifying, so text stays readable. {{alt}}+Scroll magnifies instead.",
+      "label": "Zoom Stretches Time"
+    }
   },
   "maps": {
     "dateFilter": {

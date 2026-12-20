@@ -515,6 +515,7 @@ const TimelineView = forwardRef(function TimelineView({
   suppressFocusSelect = false,
   tagColors = {},
   keybinds = {},
+  zoomStretchesTime = false,
   onSetViewMode,
   onDetailLevelChange,
   onPatchFile,
@@ -543,7 +544,7 @@ const TimelineView = forwardRef(function TimelineView({
   const prevCalculatedHeightRef = useRef(null);
   const isPanningRef = useRef(false);
   const lastPanPositionRef = useRef({ x: 0, y: 0 });
-  // Live Ctrl+Shift+Scroll detail level, committed to the file once scrolling stops
+  // Live Alt+Scroll detail level, committed to the file once scrolling stops
   const [detailOverride, setDetailOverride] = useState(null);
   const detailOverrideRef = useRef(null);
   const committedDetailRef = useRef(1);
@@ -1947,11 +1948,9 @@ const TimelineView = forwardRef(function TimelineView({
     }
   };
 
-  const panTimelineFromWheelRef = useRef(null);
-  const zoomTimelineFromWheelRef = useRef(null);
-  // Stable wrappers so MapView (and its WheelShortcutHandler effect) never re-run due to new function refs
-  const stablePanTimelineFromWheel = useCallback((...args) => panTimelineFromWheelRef.current?.(...args), []);
-  const stableZoomTimelineFromWheel = useCallback((...args) => zoomTimelineFromWheelRef.current?.(...args), []);
+  const modifierWheelRef = useRef(null);
+  // Stable so the memoized MapView doesn't re-render on every TimelineView render
+  const stableModifierWheel = useCallback((e) => modifierWheelRef.current(e), []);
 
   const panTimelineFromWheel = ({ deltaX = 0, deltaY = 0, shiftKey = false }) => {
     const container = containerRef.current;
@@ -2028,8 +2027,6 @@ const TimelineView = forwardRef(function TimelineView({
     };
     zoomMomentumRafRef.current = requestAnimationFrame(tick);
   };
-  panTimelineFromWheelRef.current = panTimelineFromWheel;
-  zoomTimelineFromWheelRef.current = zoomTimelineFromWheel;
 
   committedDetailRef.current = timelineData.file?.detailLevel ?? 1;
 
@@ -2069,8 +2066,24 @@ const TimelineView = forwardRef(function TimelineView({
       }, 500);
     });
   };
-  const scaleTimelineHorizontallyFromWheelRef = useRef(null);
-  scaleTimelineHorizontallyFromWheelRef.current = scaleTimelineHorizontallyFromWheel;
+
+  // Alt+wheel stretches time and Ctrl/Cmd+wheel (pinch included) magnifies; the app setting swaps the two.
+  // Ctrl/Cmd+Shift+wheel pans, so the timeline can still be scrolled from over its map.
+  const handleModifierWheel = (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod && !e.altKey) return false;
+    // Shift+wheel arrives as deltaX in Chromium, so fall back to it
+    const delta = e.shiftKey ? e.deltaY || e.deltaX : e.deltaY;
+    if (mod && e.shiftKey) {
+      panTimelineFromWheel({ deltaX: e.deltaX, deltaY: e.deltaY });
+    } else if (e.altKey !== zoomStretchesTime) {
+      scaleTimelineHorizontallyFromWheel({ delta, clientX: e.clientX });
+    } else {
+      zoomTimelineFromWheel({ deltaY: delta, clientX: e.clientX, clientY: e.clientY });
+    }
+    return true;
+  };
+  modifierWheelRef.current = handleModifierWheel;
 
   useEffect(() => () => {
     clearTimeout(detailCommitTimerRef.current);
@@ -2598,55 +2611,18 @@ const TimelineView = forwardRef(function TimelineView({
         return;
       }
 
-      // Shift+wheel arrives as deltaX in Chromium, so fall back to it
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
-        e.preventDefault();
-        e.stopPropagation();
-        scaleTimelineHorizontallyFromWheelRef.current?.({
-          delta: e.deltaY || e.deltaX,
-          clientX: e.clientX,
-        });
-        return;
-      }
-
-      const insideLeaflet = e.target.closest(MAP_SURFACE_SELECTOR);
-      if (insideLeaflet) {
-        if (e.altKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          panTimelineFromWheel({
-            deltaX: e.deltaX,
-            deltaY: e.deltaY,
-            shiftKey: e.shiftKey,
-          });
-        } else if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          zoomTimelineFromWheel({
-            deltaY: e.deltaY,
-            clientX: e.clientX,
-            clientY: e.clientY,
-          });
-        }
-        return;
-      }
-
-      if (!(e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        panTimelineFromWheel({
-          deltaX: e.deltaX,
-          deltaY: e.deltaY,
-          shiftKey: e.shiftKey,
-        });
-        return;
-      }
+      // MapView handles wheels over the map and forwards modifier ones here itself
+      if (e.target.closest(MAP_SURFACE_SELECTOR)) return;
 
       e.preventDefault();
-      e.stopPropagation();
-      zoomTimelineFromWheel({
+      if (modifierWheelRef.current?.(e)) {
+        e.stopPropagation();
+        return;
+      }
+      panTimelineFromWheel({
+        deltaX: e.deltaX,
         deltaY: e.deltaY,
-        clientX: e.clientX,
-        clientY: e.clientY,
+        shiftKey: e.shiftKey,
       });
     };
 
@@ -5055,8 +5031,7 @@ const TimelineView = forwardRef(function TimelineView({
             elements={mapElements}
             onSelect={onSelect}
             onOpenContextMenu={handleMapContextMenu}
-            onAltWheelPan={stablePanTimelineFromWheel}
-            onCtrlWheelZoom={stableZoomTimelineFromWheel}
+            onModifierWheel={stableModifierWheel}
             viewportYear={deferredMapViewportYear}
             selectedId={selectedId}
             fileConfig={file}

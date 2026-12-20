@@ -294,6 +294,7 @@ function App() {
   const [hardwareAcceleration, setHardwareAcceleration] = useState(true);
   const [startMaximized, setStartMaximized] = useState(false);
   const [disableThumbnails, setDisableThumbnails] = useState(false);
+  const [zoomStretchesTime, setZoomStretchesTime] = useState(false);
   const [keybinds, setKeybinds] = useState(() => cloneDefaultKeybinds());
   const [availableFonts, setAvailableFonts] = useState([]);
   const [activeTags, setActiveTags] = useState([]);
@@ -1585,7 +1586,7 @@ function App() {
     });
   }, [enqueuePersist, saveCurrentTimeline]);
 
-  // Ctrl+Shift+Scroll commit; bypasses handleUpdateTimeline's rename path
+  // Alt+Scroll stretch commit; bypasses handleUpdateTimeline's rename path
   const handleDetailLevelChange = useCallback((detailLevel) => {
     setTimelineData((prevData) => {
       if (!prevData?.file) return prevData;
@@ -2171,6 +2172,7 @@ function App() {
       setStartMaximized(settings?.startMaximized === true);
       setDisableThumbnails(settings?.disableThumbnails === true);
       disableThumbnailsRef.current = settings?.disableThumbnails === true;
+      setZoomStretchesTime(settings?.zoomStretchesTime === true);
       setKeybinds(savedKeybinds);
     };
 
@@ -2406,6 +2408,11 @@ function App() {
     setDisableThumbnails(next);
     disableThumbnailsRef.current = next;
     await saveAppSettings({ disableThumbnails: next });
+  };
+
+  const handleZoomStretchesTimeChange = async (next) => {
+    setZoomStretchesTime(next);
+    await saveAppSettings({ zoomStretchesTime: next });
   };
 
   // Timelines left in the old folder would seem to vanish, so offer to move them
@@ -2850,6 +2857,8 @@ function App() {
             onStartMaximizedChange={handleStartMaximizedChange}
             disableThumbnails={disableThumbnails}
             onDisableThumbnailsChange={handleDisableThumbnailsChange}
+            zoomStretchesTime={zoomStretchesTime}
+            onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
             onRefreshThemes={refreshUserThemes}
             openSettingsSignal={homeSettingsSignal}
             onAppSettingsClosed={handleAppSettingsClosedFromHome}
@@ -3092,6 +3101,7 @@ function App() {
               onCoordinatePicked={handleCoordinatePicked}
               tagColors={timelineData.file?.tagColors || {}}
               keybinds={keybinds}
+              zoomStretchesTime={zoomStretchesTime}
               viewMode={viewMode}
               onSetViewMode={setViewMode}
               viewSwitcher={inViewSwitcher}
@@ -3158,6 +3168,8 @@ function App() {
           onStartMaximizedChange={handleStartMaximizedChange}
           disableThumbnails={disableThumbnails}
           onDisableThumbnailsChange={handleDisableThumbnailsChange}
+          zoomStretchesTime={zoomStretchesTime}
+          onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
           onRefreshThemes={refreshUserThemes}
           openSettingsSignal={homeSettingsSignal}
           onAppSettingsClosed={handleAppSettingsClosedFromHome}

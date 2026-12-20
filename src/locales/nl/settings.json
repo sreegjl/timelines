@@ -198,7 +198,7 @@
       "systemDefault": "Systeemstandaard"
     },
     "length": {
-      "description": "Hogere waarden bieden ruimte voor meer gebeurtenissen met minder overlap.",
+      "description": "Hogere waarden bieden ruimte voor meer gebeurtenissen met minder overlap. {{alt}}+scrollen op de tijdlijn past dit ook aan, en via App-instellingen > Sneltoetsen kun je dat naar {{mod}}+scrollen verplaatsen.",
       "label": "Tijdlijnlengte"
     },
     "logScale": {
@@ -296,7 +296,11 @@
     "viewCalendar": "Kalenderweergave",
     "viewMap": "Kaartweergave",
     "viewSpreadsheet": "Spreadsheetweergave",
-    "viewTimeline": "Tijdlijnweergave"
+    "viewTimeline": "Tijdlijnweergave",
+    "zoomStretchesTime": {
+      "description": "In de tijdlijnweergave rekken {{mod}}+scrollen en knijpen de tijd uit in plaats van te vergroten, zodat tekst leesbaar blijft. {{alt}}+scrollen vergroot dan.",
+      "label": "Zoomen rekt de tijd uit"
+    }
   },
   "maps": {
     "dateFilter": {

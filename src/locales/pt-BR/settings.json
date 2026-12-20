@@ -200,7 +200,7 @@
       "systemDefault": "Padrão do sistema"
     },
     "length": {
-      "description": "Valores maiores permitem incluir mais eventos com menos sobreposição.",
+      "description": "Valores maiores permitem incluir mais eventos com menos sobreposição. {{alt}}+rolagem na linha do tempo também altera isso, e em Configurações do aplicativo > Atalhos você pode passar isso para {{mod}}+rolagem.",
       "label": "Comprimento da linha do tempo"
     },
     "logScale": {
@@ -298,7 +298,11 @@
     "viewCalendar": "Visualização do calendário",
     "viewMap": "Visualização do mapa",
     "viewSpreadsheet": "Visualização de planilha",
-    "viewTimeline": "Visualização da linha do tempo"
+    "viewTimeline": "Visualização da linha do tempo",
+    "zoomStretchesTime": {
+      "description": "Na visualização da linha do tempo, {{mod}}+rolagem e o gesto de pinça esticam o tempo em vez de ampliar, mantendo o texto legível. {{alt}}+rolagem amplia.",
+      "label": "Zoom estica o tempo"
+    }
   },
   "maps": {
     "dateFilter": {

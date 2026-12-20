@@ -215,8 +215,7 @@ export default memo(forwardRef(function MapView({
   elements = [],
   onSelect,
   onOpenContextMenu,
-  onAltWheelPan,
-  onCtrlWheelZoom,
+  onModifierWheel,
   viewportYear,
   selectedId,
   fileConfig,
@@ -240,7 +239,7 @@ export default memo(forwardRef(function MapView({
 
   // callbacks live in a ref so the map listeners never go stale and never need re-wiring
   const handlersRef = useRef({});
-  handlersRef.current = { onSelect, onOpenContextMenu, onAltWheelPan, onCtrlWheelZoom, onPickCoordinate, pickMode, fileConfig, globe, canEditRoutes };
+  handlersRef.current = { onSelect, onOpenContextMenu, onModifierWheel, onPickCoordinate, pickMode, fileConfig, globe, canEditRoutes };
 
   const spanById = useMemo(() => {
     const map = new Map();
@@ -362,14 +361,9 @@ export default memo(forwardRef(function MapView({
 
     const handleWheel = (e) => {
       const h = handlersRef.current;
-      if (e.altKey && h.onAltWheelPan) {
+      if (h.onModifierWheel?.(e)) {
         e.preventDefault();
         e.stopPropagation();
-        h.onAltWheelPan({ deltaX: e.deltaX, deltaY: e.deltaY, shiftKey: e.shiftKey });
-      } else if ((e.ctrlKey || e.metaKey) && h.onCtrlWheelZoom) {
-        e.preventDefault();
-        e.stopPropagation();
-        h.onCtrlWheelZoom({ deltaY: e.deltaY, clientX: e.clientX, clientY: e.clientY });
       }
     };
     container.addEventListener("wheel", handleWheel, { passive: false, capture: true });

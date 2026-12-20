@@ -11,6 +11,7 @@ import { validationMessage } from "../i18n/validationMessages";
 import { themeOptionLabel } from "../utils/themeLoader";
 import { DEFAULT_APPROX_LABEL } from "../utils/timelineUtils";
 import useEscapeKey from "../hooks/useEscapeKey";
+import { modifierKeyNames } from "../utils/keybinds";
 import "../styles/07-modals-menus.css";
 
 const MAP_MARKER_OPTIONS = [
@@ -750,7 +751,7 @@ export default function SettingsModal({
           <div className="settings-row">
             <div className="settings-row-left">
               <div className="settings-row-label">{t("general.length.label", "Timeline Length")}</div>
-              <div className="settings-row-description">{t("general.length.description", "Higher values can fit more events with less overlap.")}</div>
+              <div className="settings-row-description">{t("general.length.description", "Higher values can fit more events with less overlap. {{alt}}+Scroll on the timeline changes it too, and App Settings > Hotkeys can move that to {{mod}}+Scroll.", modifierKeyNames())}</div>
             </div>
             <div className="settings-row-right">
               <div className="settings-slider-wrap">
