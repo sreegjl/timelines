@@ -51,9 +51,15 @@ jobs:
       - run: npm run build
 
       - name: Package
-        run: npx --no-install electron-builder ${{ matrix.args }} --publish never
+        shell: bash
+        run: |
+          # electron-builder reads an empty CSC_LINK as a path, so drop signing variables whose secret isn't set
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then unset "$name"; fi
+          done
+          npx --no-install electron-builder ${{ matrix.args }} --publish never
         env:
-          # Signing stays off until these secrets exist; empty values are ignored.
+          # Signing stays off until these secrets exist
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' }}
           CSC_LINK: ${{ matrix.name == 'macos' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ matrix.name == 'macos' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
