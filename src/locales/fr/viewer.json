@@ -1,0 +1,18 @@
+{
+  "errors": {
+    "dropReadFailed": "Impossible de lire le fichier déposé.",
+    "githubFailed": "Impossible de charger depuis GitHub : {{message}}",
+    "linkNotTimeline": "Le lien doit pointer vers un fichier .timeline.",
+    "notGithubLink": "Cela ne ressemble pas à un lien de fichier GitHub.",
+    "readFailed": "Impossible de lire la chronologie : {{message}}",
+    "unsupportedFile": "Type de fichier non pris en charge — déposez un fichier .timeline."
+  },
+  "landing": {
+    "browse": "Parcourir les fichiers…",
+    "githubPlaceholder": "Collez un lien GitHub vers un fichier .timeline",
+    "load": "Charger",
+    "or": "ou",
+    "subtitle": "Déposez un fichier <1>.timeline</1> n'importe où sur cette page pour le visualiser. Rien n'est envoyé — le fichier reste dans votre navigateur.",
+    "title": "Visualiseur Timelines"
+  }
+}

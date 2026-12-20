@@ -148,13 +148,13 @@ const BCE_WORDS = new Set(["bc", "bce", "b.c.", "b.c.e."]);
 const CE_WORDS = new Set(["ad", "ce", "a.d.", "c.e."]);
 
 let monthLookup = null;
-// English plus the app's other UI languages, so "3 augustus 1992" and "3 de agosto de 1992" work too
+// English plus the app's other UI languages, so "3 augustus 1992", "3 de agosto de 1992" and "3 août 1992" work too
 const getMonthLookup = () => {
   if (monthLookup) return monthLookup;
   monthLookup = new Map();
   MONTH_NAMES.forEach((names, i) => names.forEach((n) => monthLookup.set(n, i + 1)));
   const conflicts = new Set();
-  for (const locale of ["nl", "pt-BR"]) {
+  for (const locale of ["nl", "pt-BR", "fr"]) {
     for (const style of ["long", "short"]) {
       const fmt = new Intl.DateTimeFormat(locale, { month: style });
       for (let m = 1; m <= 12; m += 1) {

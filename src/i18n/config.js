@@ -7,6 +7,7 @@ export const SUPPORTED_LOCALES = [
   { code: "en", nativeName: "English" },
   { code: "pt-BR", nativeName: "Português (Brasil)" },
   { code: "nl", nativeName: "Nederlands" },
+  { code: "fr", nativeName: "Français" },
 ];
 
 // The viewer shares components with the app, so their strings live in common/timeline.

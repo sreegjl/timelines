@@ -1,0 +1,448 @@
+{
+  "advanced": {
+    "autoHideEmptyGroups": {
+      "description": "Masquer de la chronologie les groupes ne contenant ni événements ni intervalles, afin qu'ils ne prennent aucune place au lieu d'afficher une bande vide.",
+      "label": "Masquer automatiquement les groupes vides"
+    },
+    "branchOrdering": {
+      "description": "Choisissez si les branches qui commencent plus tard restent plus proches du parent.",
+      "label": "Ordre des branches",
+      "laterFirst": "Les départs tardifs plus proches",
+      "original": "Suivre l'ordre de la liste des branches"
+    },
+    "dateFormat": {
+      "description": "Comment les dates (mois et jour) sont affichées et saisies dans tous les panneaux, lorsque la vue calendrier est activée.",
+      "label": "Format de date"
+    },
+    "disableGroups": {
+      "description": "Aplatir tous les éléments en un seul groupe et masquer les bandes de groupes.",
+      "label": "Désactiver les groupes"
+    },
+    "eventLinesToGroup": {
+      "description": "Ancrer les lignes d'événements sans parent à leur bande de groupe plutôt qu'à la chronologie principale.",
+      "label": "Relier les lignes d'événements au groupe"
+    },
+    "hideDecimals": {
+      "description": "Arrondir les années affichées à des nombres entiers.",
+      "label": "Masquer les décimales"
+    },
+    "hideSpanConnectors": {
+      "description": "Masquer les connecteurs de branche et de fusion entre les intervalles. Les données sont conservées — les réactiver les restaurera.",
+      "label": "Masquer les connecteurs d'intervalles"
+    },
+    "keepSelection": {
+      "description": "Garder sélectionné le dernier élément sélectionné lors d'un clic sur l'arrière-plan de la chronologie.",
+      "label": "Conserver la sélection"
+    },
+    "leftPanel": "Panneau de gauche",
+    "maps": {
+      "description": "Permet d'ajouter des coordonnées aux événements, ères et intervalles pour les afficher sur une carte.",
+      "label": "Vue carte"
+    },
+    "showPopularTags": {
+      "description": "Afficher en haut du panneau de gauche une rangée des étiquettes les plus utilisées pour filtrer rapidement.",
+      "label": "Afficher les étiquettes populaires"
+    },
+    "spreadsheet": {
+      "description": "Active une vue tableur pour modifier les éléments en masse.",
+      "label": "Vue tableur"
+    },
+    "timeFormat": {
+      "description": "Comment l'heure de la journée est affichée et saisie, lorsqu'elle est définie sur un événement, un intervalle ou une ère.",
+      "label": "Format de l'heure"
+    },
+    "timelineView": "Vue chronologie",
+    "useCalendar": {
+      "description": "Active les dates avec mois et jour sur les graduations et les éléments, et permet de les visualiser sur un calendrier.",
+      "label": "Vue calendrier"
+    },
+    "views": "Vues",
+    "wiki": {
+      "description": "Permet de joindre des articles MediaWiki aux éléments de la chronologie.",
+      "label": "Intégration wiki"
+    }
+  },
+  "appearance": {
+    "eventFontSize": {
+      "description": "Contrôle la taille du texte à l'intérieur des boîtes d'événements ({{size}}px{{suffix}}).",
+      "label": "Taille de police des événements"
+    },
+    "eventSize": {
+      "description": "Contrôle la taille des boîtes d'événements ({{size}}px{{suffix}}).",
+      "label": "Taille des événements"
+    },
+    "fixedEventHeight": {
+      "description": "Verrouille tous les événements à une hauteur d'une seule ligne, en tronquant les titres longs avec des points de suspension.",
+      "label": "Hauteur d'événement fixe"
+    },
+    "font": {
+      "default": "Par défaut (police de l'application)",
+      "description": "Choisissez une police pour cette chronologie.",
+      "label": "Police"
+    },
+    "secondaryBg": {
+      "description": "Utiliser pour la zone de la chronologie la même couleur d'arrière-plan que les panneaux latéraux.",
+      "label": "Arrière-plan secondaire de la chronologie"
+    },
+    "showDurations": {
+      "description": "Afficher la durée de chaque intervalle et ère à côté de sa plage de dates.",
+      "label": "Afficher les durées"
+    },
+    "showElapsed": {
+      "description": "",
+      "label": ""
+    },
+    "showGrid": {
+      "description": "Afficher de discrètes lignes de grille verticales alignées sur les graduations.",
+      "label": "Afficher la grille"
+    },
+    "spanColorEvents": {
+      "description": "Teinter l'arrière-plan des événements selon la couleur de leur intervalle parent.",
+      "label": "Colorer les événements selon l'intervalle parent"
+    },
+    "theme": {
+      "default": "Par défaut (thème de l'application)",
+      "description": "Choisissez un thème de couleurs pour la chronologie.",
+      "label": "Thème"
+    },
+    "themeMigration": {
+      "pending_one": "{{count}} thème utilise un ancien format. Tout mettre à jour ?",
+      "pending_many": "{{count}} thèmes utilisent un ancien format. Tout mettre à jour ?",
+      "pending_other": "{{count}} thèmes utilisent un ancien format. Tout mettre à jour ?",
+      "updateAll": "Tout mettre à jour",
+      "updated_one": "{{count}} thème mis à jour.",
+      "updated_many": "{{count}} thèmes mis à jour.",
+      "updated_other": "{{count}} thèmes mis à jour.",
+      "updating": "Mise à jour..."
+    },
+    "thinConnectors": {
+      "description": "Utiliser des connecteurs d'intervalles fins avec des extrémités arrondies.",
+      "label": "Connecteurs fins"
+    },
+    "todayMarker": {
+      "description": "Afficher une ligne verticale à la date du jour.",
+      "label": "Marqueur d'aujourd'hui"
+    }
+  },
+  "appSettings": {
+    "description": "Ouvrir les paramètres globaux des thèmes et des fichiers.",
+    "label": "Paramètres de l'application",
+    "open": "Ouvrir les paramètres de l'application"
+  },
+  "appSettingsTitle": "PARAMÈTRES DE L'APPLICATION",
+  "close": "Fermer les paramètres",
+  "errors": {
+    "endInvalid": "Le point de fin doit être un nombre ou MM/JJ/AAAA.",
+    "nameAlphanumeric": "Le nom de la chronologie doit inclure au moins une lettre ou un chiffre.",
+    "nameRequired": "Le nom de la chronologie est requis.",
+    "startAfterEnd": "Le point de début doit être inférieur au point de fin.",
+    "startInvalid": "Le point de début doit être un nombre ou MM/JJ/AAAA."
+  },
+  "files": {
+    "assetsFolder": "Dossier des ressources",
+    "choose": "Choisir...",
+    "notesFolder": "Dossier des notes",
+    "timelineFolder": "Dossier des chronologies",
+    "useDefault": "Utiliser le défaut"
+  },
+  "folderTree": {
+    "collapse": "Réduire",
+    "expand": "Développer",
+    "home": "Accueil"
+  },
+  "general": {
+    "appFont": {
+      "default": "Par défaut (thème)",
+      "description": "Définit la police de l'interface. Ajoutez des polices personnalisées dans le dossier des polices.",
+      "label": "Police de l'application",
+      "missing": "{{font}} (manquante)",
+      "openFolder": "Ouvrir le dossier des polices"
+    },
+    "appFontSize": {
+      "aria": "Taille de police de l'application",
+      "description": "Contrôle la taille de police de base de l'interface.",
+      "label": "Taille de police de l'application"
+    },
+    "approxDate": {
+      "description": "Préfixe des éléments marqués comme approximatifs (p. ex. c., ca., circa).",
+      "label": "Date approximative"
+    },
+    "appTheme": {
+      "description": "Utilisé comme thème par défaut des chronologies.",
+      "label": "Thème de l'application",
+      "openFolder": "Ouvrir le dossier des thèmes"
+    },
+    "disableThumbnails": {
+      "description": "Masquer les aperçus des chronologies sur les cartes et ne pas les capturer en quittant une chronologie.",
+      "label": "Désactiver les miniatures"
+    },
+    "documentation": {
+      "description": "Guides, astuces et références des fonctionnalités.",
+      "label": "Documentation",
+      "open": "Ouvrir la documentation"
+    },
+    "durationUnit": {
+      "description": "Nom d'une unité de la chronologie dans les durées (p. ex. Ma sur une chronologie MYA). Utilisé tel que saisi, aucun pluriel n'est ajouté.",
+      "label": "Unité de durée",
+      "placeholder": "ans"
+    },
+    "end": {
+      "description": "La dernière année/date affichée sur la chronologie.",
+      "label": "Point de fin"
+    },
+    "hardwareAcceleration": {
+      "description": "À désactiver en cas de problèmes d'affichage. Nécessite un redémarrage.",
+      "label": "Accélération matérielle"
+    },
+    "language": {
+      "description": "Langue utilisée pour l'interface de l'application. Les formats de date et d'heure sont définis par chronologie et ne sont pas affectés.",
+      "label": "Langue",
+      "systemDefault": "Défaut du système"
+    },
+    "length": {
+      "description": "",
+      "label": "Longueur de la chronologie"
+    },
+    "logScale": {
+      "description": "Contrôle l'intensité de la courbe logarithmique. Des valeurs plus élevées compressent davantage la période récente.",
+      "label": "Facteur d'échelle logarithmique"
+    },
+    "name": {
+      "description": "Votre fichier sera enregistré sous : {{filename}}.timeline",
+      "label": "Nom de la chronologie",
+      "placeholder": "Saisissez le nom de la chronologie"
+    },
+    "negativeEra": {
+      "description": "Libellé facultatif pour les années négatives (p. ex. av. J.-C.).",
+      "label": "Ère négative",
+      "placeholder": "p. ex. av. J.-C."
+    },
+    "noYearZero": {
+      "description": "Compter les années de façon historique, 1 av. J.-C. étant suivi directement de 1 apr. J.-C., afin que les durées à travers cette limite soient correctes. Les dates existantes conservent leurs libellés ; tout ce qui se trouve à l'année 0 passe à 1 av. J.-C.",
+      "label": "Pas d'année zéro"
+    },
+    "positiveEra": {
+      "description": "Libellé facultatif pour les années positives (p. ex. apr. J.-C.).",
+      "label": "Ère positive",
+      "placeholder": "p. ex. apr. J.-C."
+    },
+    "scaleSections": {
+      "add": "Ajouter une section",
+      "description": "Comprimer ou étirer des périodes de temps.",
+      "end": "Fin",
+      "label": "Sections d'échelle",
+      "remove": "Supprimer la section d'échelle",
+      "scale": "Échelle",
+      "showBreak": "Afficher le marqueur de rupture d'axe",
+      "start": "Début",
+      "toggleBreak": "Activer/désactiver le marqueur de rupture d'axe"
+    },
+    "scaleType": {
+      "default": "Par défaut",
+      "description": "Comment le temps est réparti le long de l'axe de la chronologie.",
+      "label": "Type d'échelle",
+      "logarithmic": "Échelle logarithmique"
+    },
+    "start": {
+      "description": "La première année/date affichée sur la chronologie.",
+      "label": "Point de début"
+    },
+    "startMaximized": {
+      "description": "Lancer l'application dans une fenêtre agrandie.",
+      "label": "Démarrer l'application agrandie"
+    },
+    "tickDensity": {
+      "description": "Contrôle le nombre de graduations affichées sur l'axe de la chronologie.",
+      "label": "Densité des graduations"
+    },
+    "translations": {
+      "checking": "",
+      "checkNow": "",
+      "description": "",
+      "failed": "",
+      "label": "",
+      "openFolder": "",
+      "updated": "",
+      "upToDate": ""
+    },
+    "version": {
+      "available": "Une nouvelle mise à jour est disponible. Souhaitez-vous la télécharger ?",
+      "checkFailed": "Échec de la vérification des mises à jour",
+      "downloadLatest": "Télécharger la dernière version",
+      "downloadUpdate": "Télécharger la mise à jour",
+      "label": "Version {{version}}",
+      "notNow": "Pas maintenant",
+      "readyToInstall": "Prêt à installer",
+      "upToDate": "La dernière version est installée.",
+      "whatsNew": "Découvrez les nouveautés de la <1>v{{version}}</1>."
+    }
+  },
+  "hotkeys": {
+    "delete": "Supprimer",
+    "newEra": "Nouvelle ère",
+    "newEvent": "Nouvel événement",
+    "newSpan": "Nouvel intervalle",
+    "play": "Lecture / Pause",
+    "playFaster": "Lecture plus rapide",
+    "playLoop": "Lecture en boucle",
+    "playReverse": "Lecture inversée",
+    "playSlower": "Lecture plus lente",
+    "pressKey": "Appuyez sur une touche…",
+    "redo": "Rétablir",
+    "search": "Rechercher",
+    "selectNext": "Sélectionner le suivant",
+    "selectPrevious": "Sélectionner le précédent",
+    "selectTypeDown": "Sélectionner le type suivant",
+    "selectTypeUp": "Sélectionner le type précédent",
+    "undo": "Annuler",
+    "viewCalendar": "Vue calendrier",
+    "viewMap": "Vue carte",
+    "viewSpreadsheet": "Vue tableur",
+    "viewTimeline": "Vue chronologie",
+    "zoomStretchesTime": {
+      "description": "",
+      "label": ""
+    }
+  },
+  "maps": {
+    "dateFilter": {
+      "active": "Actifs à la date",
+      "all": "Tous les éléments",
+      "description": "Quels marqueurs de carte afficher pour la date de la barre de défilement.",
+      "label": "Date de la barre de défilement",
+      "upTo": "Jusqu'à la date"
+    },
+    "eraMarker": {
+      "description": "Choisissez le style de marqueur utilisé pour les ères dans la vue carte.",
+      "label": "Marqueur d'ère"
+    },
+    "eventMarker": {
+      "description": "Choisissez le style de marqueur utilisé pour les événements dans la vue carte.",
+      "label": "Marqueur d'événement"
+    },
+    "globe": {
+      "label": "Globe"
+    },
+    "globeFarSide": {
+      "description": "Afficher faiblement, à travers le globe, les marqueurs situés de l'autre côté. Désactivez pour les masquer.",
+      "label": "Afficher les marqueurs de la face cachée"
+    },
+    "globeGlow": {
+      "description": "Afficher autour du globe une lueur de la couleur des liens du thème.",
+      "label": "Lueur atmosphérique"
+    },
+    "globeStars": {
+      "description": "Afficher un fond étoilé sombre derrière le globe au lieu de l'arrière-plan du thème.",
+      "label": "Arrière-plan étoilé"
+    },
+    "markers": {
+      "circle": "Cercle",
+      "diamond": "Losange",
+      "pin": "Épingle",
+      "square": "Carré",
+      "triangle": "Triangle"
+    },
+    "routeArrows": {
+      "description": "Afficher le long des itinéraires des flèches indiquant leur direction.",
+      "label": "Flèches d'itinéraire"
+    },
+    "routes": {
+      "all": "Tout, dans l'ordre",
+      "description": "Relier les éléments localisés par des lignes dans l'ordre des dates. Idéal pour les voyages, les campagnes et les très longues marches.",
+      "group": "Par groupe",
+      "label": "Itinéraires",
+      "lineage": "Par lignée (prolonge, branche, fusionne)",
+      "off": "Désactivé",
+      "span": "Par intervalle parent",
+      "tag": "Par étiquette"
+    },
+    "spanMarker": {
+      "description": "Choisissez le style de marqueur utilisé pour les intervalles dans la vue carte.",
+      "label": "Marqueur d'intervalle"
+    },
+    "tileUrl": "URL des tuiles",
+    "tileUrlDescription": "URL de tuiles de carte personnalisée. Utilisez {z}, {x}, {y} comme espaces réservés. Laissez vide pour utiliser OpenStreetMap."
+  },
+  "sections": {
+    "advanced": "Avancé",
+    "appearance": "Apparence",
+    "dates": "Dates",
+    "files": "Fichiers",
+    "general": "Général",
+    "hotkeys": "Raccourcis clavier",
+    "maps": "Cartes",
+    "sync": "Synchronisation (expérimental)"
+  },
+  "sync": {
+    "autoSync": {
+      "description": "Synchroniser automatiquement les modifications après l'intervalle d'inactivité choisi.",
+      "label": "Synchronisation automatique"
+    },
+    "badges": {
+      "conflict": "Conflit",
+      "neverSync": "Ne jamais synchroniser"
+    },
+    "behavior": "Comportement de synchronisation",
+    "branch": "Branche",
+    "branchPlaceholder": "main",
+    "confirmDeleteMirror": "Supprimer aussi le clone miroir local ? Appuyez sur OK pour le supprimer, ou sur Annuler pour le conserver.",
+    "confirmDisconnect": "Déconnecter la synchronisation Git de cet appareil ?",
+    "confirmRebuildMirror": "Reconstruire le miroir local ? Cela supprime le clone miroir et réexporte votre bibliothèque. Vos chronologies ne sont pas affectées.",
+    "confirmRestoreVersion": "Restaurer cette version comme copie dans votre bibliothèque ?",
+    "desktopOnly": "La synchronisation Git n'est disponible que dans l'application de bureau.",
+    "detail": {
+      "authExpired": "Le jeton enregistré ne fonctionne plus. Collez un jeton de remplacement ci-dessous pour reprendre la synchronisation.",
+      "dirty": "Des modifications locales sont en attente pour la prochaine synchronisation.",
+      "disconnected": "Connectez un dépôt Git pour garder cette bibliothèque synchronisée entre vos appareils.",
+      "error": "La dernière tentative de synchronisation a échoué. Consultez l'erreur ci-dessous et réessayez.",
+      "offline": "Le dépôt distant est actuellement injoignable. Les modifications restent locales jusqu'au retour de la connexion.",
+      "syncing": "Une synchronisation est en cours. Les modifications locales et distantes seront réconciliées automatiquement."
+    },
+    "disconnect": "Déconnecter",
+    "generateReadme": {
+      "description": "Écrire dans le dépôt un README listant vos chronologies et les liens du visualiseur. Désactivez pour que le dépôt ne contienne que des fichiers. Un README que vous avez écrit vous-même n'est jamais modifié.",
+      "label": "Générer le README"
+    },
+    "label": "Synchronisation Git",
+    "machineLabel": {
+      "description": "Identifie cet appareil dans les messages de commit et les copies de conflit.",
+      "label": "Nom de la machine",
+      "placeholder": "nom de la machine"
+    },
+    "mirror": "Miroir",
+    "noHistory": "Aucun historique synchronisé trouvé pour cette chronologie.",
+    "noLocalTimelines": "Aucune chronologie locale trouvée.",
+    "openRemote": "Ouvrir le dépôt distant",
+    "repository": "Dépôt",
+    "repositoryOptions": "Options du dépôt",
+    "repositoryUrl": "URL du dépôt",
+    "share": {
+      "copied": "Copié",
+      "copyLink": "Copier le lien",
+      "exactLink": "Lien exact de la dernière version synchronisée",
+      "githubOnly": "Les liens du visualiseur ne fonctionnent actuellement que pour les dépôts GitHub et nécessitent que le dépôt soit public.",
+      "latestLink": "Lien de la dernière version de la branche",
+      "noViewerLink": "Ce dépôt distant ne correspond pas encore à un lien de visualiseur GitHub.",
+      "pending": "Cette chronologie a des modifications locales ou des commits non poussés. Synchronisez avant de partager si vous voulez que la dernière version soit en ligne.",
+      "syncAndCopy": "Synchroniser et copier"
+    },
+    "status": "État",
+    "steps": {
+      "connect": {
+        "text": "Saisissez l'URL de clonage HTTPS du dépôt, la branche et le jeton. Connectez chaque appareil au même dépôt distant pour garder les bibliothèques alignées.",
+        "title": "Connecter le dépôt distant"
+      },
+      "create": {
+        "text": "Créez un dépôt vide sur GitHub. C'est là que vivra votre bibliothèque synchronisée.",
+        "title": "Créer un dépôt"
+      },
+      "token": {
+        "text": "Créez un jeton d'accès personnel pouvant lire et écrire dans ce dépôt. Les jetons à granularité fine limités à ce seul dépôt sont recommandés ; il est stocké localement avec un chiffrement du système lorsque c'est possible.",
+        "title": "Générer un jeton d'accès"
+      }
+    },
+    "syncedTimelines": "Chronologies synchronisées",
+    "token": "Jeton d'accès personnel"
+  },
+  "title": "PARAMÈTRES"
+}

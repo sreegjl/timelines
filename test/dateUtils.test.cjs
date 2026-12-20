@@ -198,7 +198,7 @@ test("noYearZero: 3 BCE to 3 CE lasts 5 years (issue #80)", async () => {
 test("parseTimelineInput reads written-out dates in any order", async () => {
   const { parseTimelineInput } = await load();
   for (const raw of ["3 August 1992", "August 3, 1992", "Aug. 3rd 1992", "Monday, 3 August 1992",
-    "3rd of August, 1992", "1992 August 3", "3 augustus 1992", "3 de agosto de 1992",
+    "3rd of August, 1992", "1992 August 3", "3 augustus 1992", "3 de agosto de 1992", "3 août 1992",
     "03.08.1992", "1992/08/03", "1992-08-03T10:00:00Z"]) {
     const parsed = parseTimelineInput(raw, "MDY");
     assert.strictEqual(parsed.label, "1992-08-03", raw);

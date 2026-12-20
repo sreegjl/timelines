@@ -1,0 +1,486 @@
+{
+  "alreadyInLibrary": {
+    "importCopy": "Importer comme copie",
+    "message": "Ce fichier ressemble à « {{title}} », une chronologie déjà présente dans votre bibliothèque. Vous pouvez ouvrir votre chronologie existante, ou importer ce fichier comme copie distincte à côté de l'existante.",
+    "openExisting": "Ouvrir l'existante",
+    "title": "DÉJÀ DANS LA BIBLIOTHÈQUE"
+  },
+  "brand": "Timelines",
+  "clearSearch": "Effacer la recherche",
+  "confirmRestart": "Un redémarrage est nécessaire pour appliquer la modification de l'accélération matérielle. Redémarrer maintenant ?",
+  "counts": {
+    "empty": "Vide",
+    "eras_one": "{{count}} ère",
+    "eras_many": "{{count}} ères",
+    "eras_other": "{{count}} ères",
+    "events_one": "{{count}} événement",
+    "events_many": "{{count}} événements",
+    "events_other": "{{count}} événements",
+    "spans_one": "{{count}} intervalle",
+    "spans_many": "{{count}} intervalles",
+    "spans_other": "{{count}} intervalles"
+  },
+  "deleteDialog": {
+    "alsoDeleteImages": "Supprimer aussi les images de cette chronologie",
+    "alsoDeleteNotes": "Supprimer aussi les notes de cette chronologie",
+    "closeAria": "Fermer la boîte de dialogue de suppression",
+    "title": "SUPPRIMER LA CHRONOLOGIE"
+  },
+  "deleteElement": {
+    "alsoDeleteImages_one": "Supprimer aussi le fichier image",
+    "alsoDeleteImages_many": "Supprimer aussi les fichiers image",
+    "alsoDeleteImages_other": "Supprimer aussi les fichiers image",
+    "alsoDeleteNotes_one": "Supprimer aussi le fichier de note lié",
+    "alsoDeleteNotes_many": "Supprimer aussi les fichiers de notes liés",
+    "alsoDeleteNotes_other": "Supprimer aussi les fichiers de notes liés",
+    "closeAria": "Fermer la boîte de dialogue de suppression",
+    "confirmPlural_one": "Voulez-vous vraiment supprimer ces {{count}} éléments ? Cette action est irréversible.",
+    "confirmPlural_many": "Voulez-vous vraiment supprimer ces {{count}} éléments ? Cette action est irréversible.",
+    "confirmPlural_other": "Voulez-vous vraiment supprimer ces {{count}} éléments ? Cette action est irréversible.",
+    "confirmSingular": "Voulez-vous vraiment supprimer « {{title}} » ? Cette action est irréversible.",
+    "titlePlural_one": "SUPPRIMER {{count}} ÉLÉMENTS",
+    "titlePlural_many": "SUPPRIMER {{count}} ÉLÉMENTS",
+    "titlePlural_other": "SUPPRIMER {{count}} ÉLÉMENTS",
+    "titleSingular": "SUPPRIMER {{type}}"
+  },
+  "deleteFolder": {
+    "empty": " sera définitivement supprimé.",
+    "withTimelines_one": " contient {{count}} chronologie. Cette action est irréversible.",
+    "withTimelines_many": " contient {{count}} chronologies. Cette action est irréversible.",
+    "withTimelines_other": " contient {{count}} chronologies. Cette action est irréversible."
+  },
+  "diskReload": {
+    "message": "La chronologie a été modifiée sur le disque."
+  },
+  "dropToImport": "Déposez un fichier .timeline ou .csv pour l'importer",
+  "editedAgo": "Modifié {{when}}",
+  "exportPng": {
+    "background": {
+      "default": "Par défaut",
+      "description": "Choisissez la couleur d'arrière-plan de l'export.",
+      "label": "Arrière-plan",
+      "secondary": "Secondaire",
+      "tertiary": "Tertiaire",
+      "transparent": "Transparent"
+    },
+    "export": "Exporter",
+    "exporting": "Exportation...",
+    "exportingPercent": "Exportation {{percent}} %",
+    "generatingPreview": "Génération de l'aperçu...",
+    "height": "Hauteur",
+    "preparing": "Préparation de l'export...",
+    "previewAlt": "Aperçu de l'export",
+    "previewPlaceholder": "L'aperçu apparaîtra ici",
+    "range": {
+      "description": "{{start}} à {{end}} (sur {{min}} à {{max}})",
+      "endAria": "Année de fin de l'export",
+      "label": "Plage de la chronologie",
+      "startAria": "Année de début de l'export"
+    },
+    "resolution": {
+      "description": "Les résolutions plus élevées conviennent mieux à l'impression.",
+      "label": "Résolution"
+    },
+    "resolutions": {
+      "4k": "4K (3840 × 2160)",
+      "a4": "A4 300 DPI (3508 × 2480)",
+      "current": "Chronologie",
+      "custom": "Personnalisée",
+      "hd": "1080p (1920 × 1080)",
+      "letter": "Lettre 300 DPI (3300 × 2550)",
+      "poster": "Affiche 36×24\" (10800 × 7200)"
+    },
+    "scale": {
+      "description": "Espacement entre les années pour cet export ({{level}}x). Votre chronologie n'est pas modifiée.",
+      "label": "Échelle de la chronologie"
+    },
+    "title": "EXPORTER EN PNG",
+    "titlePosition": {
+      "bottomCenter": "En bas au centre",
+      "bottomLeft": "En bas à gauche",
+      "bottomRight": "En bas à droite",
+      "description": "Où placer le titre sur l'export.",
+      "label": "Position du titre",
+      "topCenter": "En haut au centre",
+      "topLeft": "En haut à gauche",
+      "topRight": "En haut à droite"
+    },
+    "titleStyle": {
+      "description": "Choisissez ce qui apparaît dans le filigrane.",
+      "label": "Style du titre",
+      "logoOnly": "Logo uniquement",
+      "titleLogo": "Titre et logo",
+      "titleOnly": "Titre uniquement"
+    },
+    "titleText": {
+      "description": "Texte personnalisé utilisé uniquement pour cet export.",
+      "label": "Texte du titre",
+      "placeholder": "Saisissez le titre de l'export"
+    },
+    "watermark": {
+      "description": "Superposer le titre de la chronologie sur l'export.",
+      "label": "Filigrane du titre",
+      "unavailable": "Disponible pour les résolutions d'export fixes."
+    },
+    "width": "Largeur"
+  },
+  "exportVideo": {
+    "background": {
+      "default": "Par défaut",
+      "description": "Choisissez la couleur d'arrière-plan de l'export.",
+      "label": "Arrière-plan",
+      "secondary": "Secondaire",
+      "tertiary": "Tertiaire"
+    },
+    "duration": {
+      "description": "Durée de l'animation de défilement.",
+      "label": "Durée",
+      "placeholder": "Secondes"
+    },
+    "durations": {
+      "5": "5 secondes",
+      "10": "10 secondes",
+      "15": "15 secondes",
+      "30": "30 secondes",
+      "custom": "Personnalisée"
+    },
+    "errors": {
+      "unsupported": "{{width}} × {{height}} à {{fps}} i/s n'est pas pris en charge par l'encodeur vidéo de cet appareil. Essayez une taille plus petite ou une fréquence d'images plus basse."
+    },
+    "export": "Exporter",
+    "exporting": "Exportation...",
+    "exportingPercent": "Exportation {{percent}} %",
+    "fps": {
+      "24": "24 i/s",
+      "30": "30 i/s",
+      "60": "60 i/s"
+    },
+    "frameRate": {
+      "description": "Des valeurs plus élevées produisent une vidéo plus fluide.",
+      "label": "Fréquence d'images"
+    },
+    "generatingPreview": "Génération de l'aperçu...",
+    "height": "Hauteur",
+    "previewAlt": "Aperçu de l'export",
+    "previewPlaceholder": "L'aperçu apparaîtra ici",
+    "range": {
+      "description": "{{start}} à {{end}} (sur {{min}} à {{max}})",
+      "endAria": "Année de fin de l'export",
+      "label": "Plage de la chronologie",
+      "startAria": "Année de début de l'export"
+    },
+    "resolution": {
+      "description": "Dimensions de la vidéo de sortie.",
+      "label": "Résolution"
+    },
+    "resolutions": {
+      "4k": "4K (3840 × 2160)",
+      "custom": "Personnalisée",
+      "hd": "1080p (1920 × 1080)"
+    },
+    "title": "EXPORTER LA VIDÉO",
+    "titlePosition": {
+      "bottomCenter": "En bas au centre",
+      "bottomLeft": "En bas à gauche",
+      "bottomRight": "En bas à droite",
+      "description": "Où placer le titre sur l'export.",
+      "label": "Position du titre",
+      "topCenter": "En haut au centre",
+      "topLeft": "En haut à gauche",
+      "topRight": "En haut à droite"
+    },
+    "titleStyle": {
+      "description": "Choisissez ce qui apparaît dans le filigrane.",
+      "label": "Style du titre",
+      "logoOnly": "Logo uniquement",
+      "titleLogo": "Titre et logo",
+      "titleOnly": "Titre uniquement"
+    },
+    "titleText": {
+      "description": "Texte personnalisé utilisé uniquement pour cet export.",
+      "label": "Texte du titre",
+      "placeholder": "Saisissez le titre de l'export"
+    },
+    "watermark": {
+      "description": "Superposer le titre de la chronologie sur la vidéo.",
+      "label": "Filigrane du titre"
+    },
+    "width": "Largeur",
+    "zoom": {
+      "fit": "Ajuster à la hauteur complète de la chronologie.",
+      "label": "Zoom",
+      "zoomedOut": "{{zoom}}x — dézoomé, davantage de contexte visible."
+    }
+  },
+  "folderNamePlaceholder": "Nom du dossier",
+  "home": {
+    "empty": {
+      "description": "Créez une nouvelle chronologie, ou importez un fichier .timeline ou .csv depuis la barre latérale.",
+      "folder": "Ce dossier ne contient encore aucune chronologie.",
+      "guide": "Nouveau ici ? Lisez le guide",
+      "noSearchMatches": "Aucune chronologie ne correspond à cette recherche.",
+      "recent": "Rien n'a été modifié au cours des 7 derniers jours.",
+      "root": "Aucune chronologie à la racine pour le moment.",
+      "title": "Aucune chronologie"
+    },
+    "searchResults": "Résultats de la recherche",
+    "total": "{{total}} au total"
+  },
+  "import": "Importer",
+  "importCsv": {
+    "columns": {
+      "csvColumn": "Colonne CSV",
+      "description": "Choisissez ce que devient chaque colonne. Un titre et une date sont requis. Les lignes avec une date de fin deviennent des intervalles, les autres deviennent des événements.",
+      "example": "Exemple",
+      "ignore": "Ne pas importer",
+      "importAs": "Importer comme",
+      "label": "Colonnes",
+      "unnamed": "(sans nom)"
+    },
+    "create": "Créer la chronologie",
+    "dateFormat": {
+      "description": "Comment lire les dates comme 03/04/2024. Les années seules et les dates AAAA-MM-JJ sont toujours reconnues.",
+      "dmy": "Jour / Mois / Année",
+      "label": "Ordre des dates",
+      "mdy": "Mois / Jour / Année"
+    },
+    "empty": "Ce fichier ne contient aucune ligne à importer.",
+    "errors": {
+      "nothingToImport": "Aucune ligne ne peut être importée. Associez une colonne de titre et une colonne de date."
+    },
+    "missingDate": "Choisissez la colonne contenant la date ou la date de début.",
+    "missingTitle": "Choisissez la colonne contenant le titre.",
+    "preview": {
+      "label": "Aperçu",
+      "skipped_one": "{{count}} ligne sera ignorée :",
+      "skipped_many": "{{count}} lignes seront ignorées :",
+      "skipped_other": "{{count}} lignes seront ignorées :",
+      "skippedRow": "ligne {{row}} ({{reason}})",
+      "summary_one": "{{count}} élément ({{events}} événements, {{spans}} intervalles, {{eras}} ères)",
+      "summary_many": "{{count}} éléments ({{events}} événements, {{spans}} intervalles, {{eras}} ères)",
+      "summary_other": "{{count}} éléments ({{events}} événements, {{spans}} intervalles, {{eras}} ères)"
+    },
+    "skipReason": {
+      "noDate": "aucune date lisible",
+      "noTitle": "aucun titre"
+    },
+    "title": "IMPORTER UN CSV"
+  },
+  "importHint": "Importer un fichier .timeline, .json ou .csv dans votre bibliothèque",
+  "library": "Bibliothèque",
+  "links": {
+    "elementMissing": "Cet élément n'existe plus",
+    "timelineMissing": "Chronologie liée introuvable dans votre bibliothèque"
+  },
+  "loadingTimelines": "Chargement des chronologies...",
+  "marketplace": {
+    "bulkActions": "Actions groupées sur les thèmes",
+    "close": "Fermer la boutique",
+    "deleteTheme": "Supprimer le thème",
+    "disable": "Désactiver",
+    "download": "Télécharger",
+    "downloadAll": "Tout télécharger",
+    "downloading": "Téléchargement...",
+    "enable": "Activer",
+    "enabled": "Activé",
+    "errors": {
+      "delete": "Échec de la suppression du thème.",
+      "download": "Échec du téléchargement du thème.",
+      "load": "Échec du chargement des thèmes de la boutique."
+    },
+    "import": {
+      "subtitle": "Déposez ou cliquez pour ajouter un .json",
+      "title": "Importer un thème"
+    },
+    "loading": "Chargement des thèmes...",
+    "noMatches": "Aucun thème ne correspond",
+    "openFolder": "Ouvrir le dossier des thèmes",
+    "origins": {
+      "all": "Tous",
+      "builtIn": "Intégrés",
+      "local": "Locaux",
+      "marketplace": "Boutique"
+    },
+    "removeAll": "Tout retirer",
+    "searchAria": "Rechercher des thèmes dans la boutique",
+    "searchPlaceholder": "Rechercher des thèmes...",
+    "tabs": {
+      "installed": "Installés",
+      "local": "Locaux",
+      "marketplace": "Boutique"
+    },
+    "title": "Boutique",
+    "types": {
+      "all": "Tous",
+      "dark": "Sombres",
+      "light": "Clairs"
+    }
+  },
+  "menu": {
+    "moveToFolder": "Déplacer vers un dossier",
+    "openRepoSettings": "Ouvrir les paramètres du dépôt",
+    "shareViewerLink": "Partager le lien du visualiseur",
+    "versionHistory": "Historique des versions"
+  },
+  "moveTimelines": {
+    "changeTitle": "CHANGER LE DOSSIER DES CHRONOLOGIES ?",
+    "cloudWarning": "Ce dossier semble être synchronisé par un autre service, comme Dropbox ou iCloud. L'utiliser avec la synchronisation Git peut créer des chronologies en conflit ou en double entre appareils ; il est préférable d'utiliser l'un ou l'autre.",
+    "failed": "Impossible de déplacer les chronologies : {{error}}",
+    "from": "De : {{path}}",
+    "gitSyncHint": "Synchronisation Git : les chronologies laissées dans l'ancien dossier cessent d'être synchronisées depuis cet ordinateur. Elles restent dans votre dépôt et sur vos autres appareils.",
+    "message_one": "Votre dossier actuel contient {{count}} chronologie. La déplacer, avec ses notes et ses images, vers le nouveau dossier ?",
+    "message_many": "Votre dossier actuel contient {{count}} chronologies. Les déplacer, avec leurs notes et leurs images, vers le nouveau dossier ?",
+    "message_other": "Votre dossier actuel contient {{count}} chronologies. Les déplacer, avec leurs notes et leurs images, vers le nouveau dossier ?",
+    "move": "Déplacer les chronologies",
+    "moved_one": "{{count}} chronologie déplacée",
+    "moved_many": "{{count}} chronologies déplacées",
+    "moved_other": "{{count}} chronologies déplacées",
+    "moving": "Déplacement...",
+    "nested": "Le nouveau dossier se trouve à l'intérieur du dossier actuel (ou le contient), les chronologies ne peuvent donc pas y être déplacées. Vous pouvez tout de même changer de dossier sans déplacer.",
+    "skippedMessage_one": "{{count}} fichier existait déjà dans le nouveau dossier, il a donc été laissé dans l'ancien :",
+    "skippedMessage_many": "{{count}} fichiers existaient déjà dans le nouveau dossier, ils ont donc été laissés dans l'ancien :",
+    "skippedMessage_other": "{{count}} fichiers existaient déjà dans le nouveau dossier, ils ont donc été laissés dans l'ancien :",
+    "skippedTitle": "DÉPLACEMENT TERMINÉ",
+    "stayHint": "Si vous ne les déplacez pas, elles restent dans l'ancien dossier et n'apparaîtront pas dans votre bibliothèque tant que vous n'y serez pas revenu. Rien n'est écrasé dans le nouveau dossier.",
+    "switchFailed": "Impossible de changer de dossier : {{error}}",
+    "switchOnly": "Changer sans déplacer",
+    "title": "DÉPLACER LES CHRONOLOGIES ?",
+    "to": "Vers : {{path}}",
+    "useFolder": "Utiliser ce dossier"
+  },
+  "nav": {
+    "backup": "Sauvegarde",
+    "createFolder": "Créer un dossier",
+    "folders": "Dossiers",
+    "home": "Accueil",
+    "marketplace": "Boutique",
+    "noFolders": "Aucun dossier pour le moment",
+    "recent": "Récents",
+    "settings": "Paramètres"
+  },
+  "newTimeline": {
+    "end": {
+      "description": "La dernière année/date affichée sur la chronologie.",
+      "label": "Point de fin"
+    },
+    "errors": {
+      "endInvalid": "Le point de fin doit être un nombre ou MM/JJ/AAAA.",
+      "nameAlphanumeric": "Le nom de la chronologie doit contenir au moins une lettre ou un chiffre.",
+      "nameRequired": "Veuillez saisir un nom de chronologie.",
+      "startAfterEnd": "Le point de début doit être inférieur au point de fin.",
+      "startInvalid": "Le point de début doit être un nombre ou MM/JJ/AAAA."
+    },
+    "length": {
+      "description": "Des valeurs plus élevées permettent d'ajouter plus d'événements entre les années.",
+      "label": "Longueur de la chronologie"
+    },
+    "maps": {
+      "description": "Permet d'ajouter des coordonnées aux événements, ères et intervalles pour les afficher sur une carte.",
+      "label": "Vue carte"
+    },
+    "name": {
+      "description": "Votre fichier sera enregistré sous : {{filename}}.timeline",
+      "label": "Nom de la chronologie",
+      "placeholder": "Saisissez le nom de la chronologie"
+    },
+    "note": "Ces options peuvent être modifiées plus tard dans les paramètres de la chronologie.",
+    "spreadsheet": {
+      "description": "Active une vue tableur pour modifier les éléments en masse.",
+      "label": "Vue tableur"
+    },
+    "start": {
+      "description": "La première année/date affichée sur la chronologie.",
+      "label": "Point de début"
+    },
+    "title": "NOUVELLE CHRONOLOGIE",
+    "wiki": {
+      "description": "Permet de joindre des articles MediaWiki aux éléments de la chronologie.",
+      "label": "Intégration wiki"
+    }
+  },
+  "newTimelineButton": "Nouvelle chronologie",
+  "noEditsYet": "Aucune modification pour le moment",
+  "noEditsYetLower": "aucune modification pour le moment",
+  "searchAria": "Rechercher des chronologies",
+  "searchPlaceholder": "Rechercher des chronologies...",
+  "skipped": {
+    "exportMessage_one": "Package exporté, mais {{count}} fichier référencé est introuvable et a été ignoré :",
+    "exportMessage_many": "Package exporté, mais {{count}} fichiers référencés sont introuvables et ont été ignorés :",
+    "exportMessage_other": "Package exporté, mais {{count}} fichiers référencés sont introuvables et ont été ignorés :",
+    "exportTitle": "EXPORT TERMINÉ",
+    "importMessage_one": "Importé, mais {{count}} fichier inclus n'a pas pu être écrit :",
+    "importMessage_many": "Importé, mais {{count}} fichiers inclus n'ont pas pu être écrits :",
+    "importMessage_other": "Importé, mais {{count}} fichiers inclus n'ont pas pu être écrits :",
+    "importTitle": "IMPORT TERMINÉ"
+  },
+  "sortBy": "Trier par",
+  "sortHeaders": {
+    "eras": "Ères",
+    "events": "Événements",
+    "folder": "Emplacement",
+    "modified": "Modifié",
+    "name": "Nom",
+    "spans": "Intervalles"
+  },
+  "sortSummary": "Tri : {{field}}, {{direction}}",
+  "storagePrompt": {
+    "changeLater": "Vous pouvez le modifier à tout moment dans Paramètres → Fichiers.",
+    "choose": "Choisir...",
+    "chooseDescription": "Choisissez un dossier dans Documents, ou un dossier que vous sauvegardez déjà.",
+    "chooseTitle": "Choisir un dossier",
+    "defaultDescription": "Conservé dans le dossier de données de l'application. Un bon choix si vous voulez simplement essayer.",
+    "defaultTitle": "Utiliser le dossier par défaut",
+    "learnMore": "En savoir plus",
+    "subtitle": "Vos chronologies sont enregistrées automatiquement sous forme de fichiers sur votre ordinateur. Choisissez où les placer.",
+    "useDefault": "Utiliser le défaut",
+    "welcome": "Bienvenue dans Timelines Studio"
+  },
+  "sync": {
+    "lastSynced": "dernière synchronisation {{when}}",
+    "notSyncedYet": "Pas encore synchronisé",
+    "syncedAgo": "Synchronisé {{when}}"
+  },
+  "time": {
+    "daysAgo_one": "il y a {{count}} jour",
+    "daysAgo_many": "il y a {{count}} jours",
+    "daysAgo_other": "il y a {{count}} jours",
+    "today": "aujourd'hui",
+    "weeksAgo_one": "il y a {{count}} semaine",
+    "weeksAgo_many": "il y a {{count}} semaines",
+    "weeksAgo_other": "il y a {{count}} semaines",
+    "yesterday": "hier"
+  },
+  "titleBar": {
+    "back": "Retour",
+    "backHint": "Revenir à l'endroit d'où vous avez suivi le lien",
+    "backTo": "Retour à {{title}}",
+    "hidePanel": "Masquer le panneau",
+    "hideSidebar": "Masquer la barre latérale",
+    "lockPanel": "Verrouiller le panneau",
+    "maximize": "Agrandir",
+    "minimize": "Réduire",
+    "showPanel": "Afficher le panneau",
+    "showSidebar": "Afficher la barre latérale",
+    "unlockPanel": "Déverrouiller le panneau"
+  },
+  "toasts": {
+    "colorApplied_one": "Couleur appliquée à {{count}} élément",
+    "colorApplied_many": "Couleur appliquée à {{count}} éléments",
+    "colorApplied_other": "Couleur appliquée à {{count}} éléments",
+    "exportingPackage": "Exportation du package...",
+    "jsonSaved": "Export JSON enregistré",
+    "packageFailed": "Échec de l'export du package : {{error}}",
+    "packageSaved": "Export du package enregistré",
+    "pngFailed": "Échec de l'export PNG : {{error}}",
+    "pngSaved": "Export PNG enregistré",
+    "screenshotSaved": "Capture d'écran enregistrée",
+    "videoFailed": "Échec de l'export vidéo : {{error}}",
+    "videoSaved": "Export vidéo enregistré"
+  },
+  "view": {
+    "grid": "Grille",
+    "gridAria": "Vue en grille",
+    "list": "Liste",
+    "listAria": "Vue en liste"
+  }
+}

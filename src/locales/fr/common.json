@@ -1,0 +1,51 @@
+{
+  "actions": {
+    "add": "Ajouter",
+    "cancel": "Annuler",
+    "change": "Modifier",
+    "clear": "Effacer",
+    "close": "Fermer",
+    "create": "Créer",
+    "delete": "Supprimer",
+    "dismiss": "Ignorer",
+    "duplicate": "Dupliquer",
+    "edit": "Modifier",
+    "exit": "Quitter",
+    "expand": "Développer",
+    "moreOptions": "Plus d'options",
+    "ok": "OK",
+    "open": "Ouvrir",
+    "reload": "Recharger",
+    "remove": "Retirer",
+    "rename": "Renommer",
+    "replace": "Remplacer",
+    "resetToDefault": "Rétablir par défaut",
+    "save": "Enregistrer"
+  },
+  "errorBoundary": {
+    "crashed": "{{name}} a planté",
+    "reload": "Recharger le panneau"
+  },
+  "loading": "Chargement…",
+  "panels": {
+    "calendar": "Calendrier",
+    "map": "Carte",
+    "rightPanel": "Panneau de droite",
+    "sidebar": "Barre latérale",
+    "spreadsheet": "Tableur",
+    "timeline": "Chronologie"
+  },
+  "validation": {
+    "eventDateInvalid": "La date de l'événement doit être un nombre ou MM/JJ/AAAA.",
+    "eventOutOfBounds": "La date de l'événement doit se situer dans les limites de la chronologie.",
+    "extendFromMismatch": "« Prolonger depuis » ne fonctionne que si l'intervalle sélectionné se termine exactement au début de cet intervalle.",
+    "scaleBothRequired": "Début et fin requis",
+    "scaleInvalidEnd": "Date de fin invalide",
+    "scaleInvalidStart": "Date de début invalide",
+    "scaleMustDiffer": "Le début et la fin doivent être différents",
+    "scaleOutOfRange": "L'échelle doit être comprise entre 0 et 2",
+    "spanOutOfRange": "L'intervalle/ère doit chevaucher la plage de la chronologie.",
+    "startAfterEnd": "Le début doit précéder la fin.",
+    "startEndInvalid": "Le début et la fin doivent être des nombres ou MM/JJ/AAAA."
+  }
+}

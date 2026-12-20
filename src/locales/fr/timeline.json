@@ -1,0 +1,477 @@
+{
+  "calendar": {
+    "addHint": "Double-cliquez pour ajouter un événement, faites glisser sur plusieurs jours pour ajouter un intervalle",
+    "backToMonth": "Retour au mois",
+    "empty": "Rien de daté pour le moment. Double-cliquez sur un jour pour ajouter un événement.",
+    "month": "Mois",
+    "more": "+{{n}} de plus",
+    "nextMonth": "Mois suivant",
+    "nextYear": "Année suivante",
+    "previousMonth": "Mois précédent",
+    "previousYear": "Année précédente",
+    "range": "Plage du calendrier",
+    "showYear": "Afficher toute l'année",
+    "today": "Aujourd'hui",
+    "year": "Année"
+  },
+  "colorPicker": {
+    "addFavorite": "Ajouter aux favoris",
+    "favorites": "Favoris",
+    "favoritesFull": "Les favoris sont pleins",
+    "hex": "Couleur hexadécimale",
+    "hue": "Teinte",
+    "inTimeline": "Dans cette chronologie",
+    "removeFromFavorites": "Retirer des favoris",
+    "saturationBrightness": "Saturation et luminosité",
+    "theme": "Thème"
+  },
+  "colorStatus": {
+    "custom": "Personnalisée",
+    "default": "Par défaut",
+    "inherited": "Héritée"
+  },
+  "columns": {
+    "approxEnd": "Fin approx.",
+    "approxStart": "Début approx.",
+    "borderStyle": "Style de bordure",
+    "color": "Couleur",
+    "coords": "Coordonnées",
+    "date": "Date / Début",
+    "description": "Description",
+    "end": "Fin",
+    "group": "Groupe",
+    "hideDetails": "Masquer les détails",
+    "hideYear": "Masquer la date",
+    "icon": "Icône",
+    "lineStyle": "Style de ligne",
+    "mergeInto": "Fusionner dans",
+    "note": "Note",
+    "parent": "Parent",
+    "parentType": "Type de parent",
+    "size": "Taille",
+    "sources": "Sources",
+    "tags": "Étiquettes",
+    "thumbnail": "Miniature",
+    "thumbnailStyle": "Style de miniature",
+    "title": "Titre",
+    "type": "Type",
+    "wiki": "Wiki"
+  },
+  "contextMenu": {
+    "addEra": "Ajouter une ère",
+    "addEvent": "Ajouter un événement",
+    "addSpan": "Ajouter un intervalle",
+    "clearFocus": "Effacer la mise au point",
+    "convertToEvent": "Convertir en événement",
+    "convertToSpan": "Convertir en intervalle",
+    "delete": "Supprimer {{type}}",
+    "downloadJson": "Télécharger le .json",
+    "duplicate": "Dupliquer {{type}}",
+    "edit": "Modifier {{type}}",
+    "focusHint": "Maj+clic sur un intervalle pour le faire sans le menu",
+    "focusSpan": "Cibler l'intervalle et ses enfants"
+  },
+  "elementTypes": {
+    "era": "Ère",
+    "event": "Événement",
+    "span": "Intervalle"
+  },
+  "exportProgress": {
+    "compositing": "Composition de l'image...",
+    "encoding": "Encodage du PNG...",
+    "preparing": "Préparation de l'export...",
+    "rendering": "Rendu de la chronologie...",
+    "saved": "Enregistré"
+  },
+  "fields": {
+    "addTag": "ajouter une étiquette...",
+    "approximate": "Approximatif",
+    "approximateEnd": "Fin approximative",
+    "approximateStart": "Début approximatif",
+    "borderStyle": "Style de bordure",
+    "color": "Couleur",
+    "colorLower": "couleur",
+    "connectedEvents": "",
+    "coordinates": "Coordonnées",
+    "date": "Date",
+    "dateLower": "date",
+    "description": "Description",
+    "descriptionPlaceholder": "Courte description...",
+    "duration": "Durée",
+    "endDate": "Date de fin",
+    "extendFrom": "Prolonger depuis",
+    "fontSize": "Taille de police",
+    "fuzzyEnd": "Fin floue",
+    "fuzzyStart": "Début flou",
+    "group": "Groupe",
+    "hideDate": "Masquer la date",
+    "hideDetails": "Masquer les détails",
+    "icon": "Icône",
+    "labelLower": "libellé",
+    "lat": "lat",
+    "lineStyle": "Style de ligne",
+    "lng": "lng",
+    "mergeInto": "Fusionner dans",
+    "name": "Nom",
+    "parent": "Parent",
+    "pickCoordinates": "Choisir les coordonnées sur la carte",
+    "size": "Taille",
+    "sizeLower": "taille",
+    "startDate": "Date de début",
+    "tags": "Étiquettes",
+    "thumbnail": "Miniature",
+    "time": "Heure",
+    "timeSince": ""
+  },
+  "filters": {
+    "addDateFilter": "Ajouter un filtre de date",
+    "close": "Fermer les filtres",
+    "datePlaceholder": "année / date",
+    "exclude": "Exclure (~)",
+    "expand": "Ouvrir les filtres dans un panneau plus grand",
+    "hideTag": "Masquer l'étiquette",
+    "include": "Inclure (retirer ~)",
+    "labels": {
+      "date": "DATE",
+      "query": "REQUÊTE",
+      "tags": "ÉTIQUETTES",
+      "tagsHint": "CLIC POUR FILTRER · MAJ+CLIC POUR INTERROGER",
+      "type": "TYPE"
+    },
+    "noActiveFilter": "Aucun filtre actif",
+    "placeholder": "Filtrer les éléments…",
+    "placeholderShort": "Filtrer…",
+    "remove": "Retirer le filtre",
+    "removeFromHistory": "Retirer de l'historique",
+    "removeLabel": "Retirer le libellé",
+    "shownCount_one": "<0>{{count}}</0> affiché",
+    "shownCount_many": "<0>{{count}}</0> affichés",
+    "shownCount_other": "<0>{{count}}</0> affichés",
+    "showTag": "Afficher l'étiquette",
+    "syntax": "syntaxe",
+    "syntaxHelp": "Aide sur la syntaxe des filtres",
+    "tagCount_one": "{{count}} étiquette",
+    "tagCount_many": "{{count}} étiquettes",
+    "tagCount_other": "{{count}} étiquettes",
+    "tagHint": "{{action}} · Maj+clic pour {{queryAction}} la requête",
+    "toggleAndOr": "Basculer ET / OU",
+    "useAsLabel": "Utiliser comme libellé"
+  },
+  "iconCategories": {
+    "arts": "Arts, médias et jeux",
+    "events": "Événements et jalons",
+    "food": "Alimentation, santé et commerce",
+    "military": "Armée et politique",
+    "nature": "Nature et animaux",
+    "people": "Personnes et émotions",
+    "places": "Lieux",
+    "religion": "Religion et culture",
+    "science": "Sciences, technologie et éducation",
+    "symbols": "Symboles",
+    "time": "Temps",
+    "tools": "Outils et communication",
+    "transport": "Transports"
+  },
+  "iconPicker": {
+    "add": "Ajouter une icône",
+    "current": "Icône : {{name}}",
+    "noMatches": "Aucune icône ne correspond",
+    "none": "Aucune icône",
+    "search": "Rechercher des icônes..."
+  },
+  "lineStyles": {
+    "dashed": "Tirets",
+    "dotted": "Pointillés",
+    "none": "Aucun",
+    "solid": "Continu"
+  },
+  "links": {
+    "add": "Ajouter une connexion",
+    "elementField": "Élément",
+    "goTo": "Aller à {{label}}",
+    "label": "Connexions",
+    "loading": "Chargement…",
+    "missingHint": "Cette chronologie n'est plus dans votre bibliothèque",
+    "missingTimeline": "Chronologie manquante",
+    "pickElement": "Choisir un élément…",
+    "pickTimeline": "Choisir une chronologie…",
+    "remove": "Supprimer la connexion vers {{label}}",
+    "thisTimeline": "Cette chronologie",
+    "timelineField": "Chronologie",
+    "wholeTimeline": "Chronologie entière"
+  },
+  "map": {
+    "autoRotate": "Rotation automatique",
+    "mode": "Style de carte",
+    "routeDone": "",
+    "routeEditor": "",
+    "routeEditorHint": "",
+    "routeGhostHint": "",
+    "routeHandleHint": "",
+    "routeStraighten": "",
+    "unavailable": "La carte nécessite WebGL, qui n'est pas disponible ici"
+  },
+  "mapPick": {
+    "escToCancel": "Échap pour annuler"
+  },
+  "noteEditor": {
+    "bold": "Gras",
+    "confirmDelete": "Supprimer cette note ? Cette action est irréversible.",
+    "delete": "Supprimer la note",
+    "embed": "Intégrer une image ou une vidéo",
+    "heading1": "Titre 1",
+    "heading2": "Titre 2",
+    "heading3": "Titre 3",
+    "highlight": "Surligner",
+    "insertLocalImage": "Insérer une image locale",
+    "italic": "Italique",
+    "label": "Note",
+    "link": "Lien",
+    "loading": "Chargement de la note...",
+    "mode": {
+      "label": "Mode de l'éditeur",
+      "live": "Direct",
+      "liveHint": "La mise en forme s'affiche telle quelle ; le markdown apparaît là où vous modifiez",
+      "source": "Source",
+      "sourceHint": "Markdown brut"
+    },
+    "placeholder": "Écrivez votre note...",
+    "strikethrough": "Barré",
+    "underline": "Souligné",
+    "unlink": "Dissocier la note",
+    "wordCount_one": "{{count}} mot",
+    "wordCount_many": "{{count}} mots",
+    "wordCount_other": "{{count}} mots"
+  },
+  "noteFile": {
+    "errors": {
+      "exists": "Une note portant ce nom existe déjà.",
+      "failed": "Échec du renommage.",
+      "invalidName": "Ce nom ne peut pas servir de nom de fichier.",
+      "locked": "Cette note ne peut pas être renommée d'ici.",
+      "noTimeline": "Aucune chronologie ouverte."
+    },
+    "newName": "Nouveau nom du fichier de note",
+    "rename": "Renommer le fichier de note",
+    "save": "Enregistrer le nom"
+  },
+  "openSource": "Ouvrir la source",
+  "options": {
+    "inherit": "Hériter"
+  },
+  "playback": {
+    "direction": "Sens",
+    "faster": "Plus rapide",
+    "forward": "Avant",
+    "loop": "Boucle",
+    "options": "Options de lecture",
+    "playReverse": "Lire en sens inverse",
+    "reverse": "Inverse",
+    "slower": "Plus lent",
+    "speed": "Vitesse",
+    "switchDirection": "Changer de sens"
+  },
+  "rightPanel": {
+    "addProperty": "Ajouter une propriété",
+    "approxToggleHint": "préfixe la date affichée avec « {{marker}} »",
+    "attach": {
+      "note": "Note",
+      "noteHint": "Rédigez une note markdown, ou liez-en une existante",
+      "sourceHint": "Citer un livre, un article ou un lien",
+      "sources": "Sources",
+      "wiki": "Wiki"
+    },
+    "branchFrom": "Brancher depuis",
+    "closePanel": "Fermer le panneau",
+    "dateOptions": {
+      "aria": "Ouvrir les options de date",
+      "title": "Choisir une date, ou insérer une date dynamique"
+    },
+    "dropImage": "Déposez une image ou cliquez pour téléverser",
+    "dropToSetThumbnail": "Déposez pour définir la miniature",
+    "dynamicDates": {
+      "thisMonth": "Ce mois-ci",
+      "thisYear": "Cette année",
+      "today": "Aujourd'hui"
+    },
+    "extendFrom": "Prolonger depuis",
+    "fontSizeHint": "En pixels",
+    "fontSizeLarger": "Plus grand",
+    "fontSizeSmaller": "Plus petit",
+    "maximizePanel": "Agrandir le panneau",
+    "noContiguousSpans": "Aucun intervalle contigu",
+    "noMatchingEvents": "",
+    "noMatchingSpans": "Aucun intervalle correspondant",
+    "noMatchingTimes": "Aucune heure correspondante",
+    "noSelection": "Aucune sélection",
+    "pasteImageUrl": "Coller l'URL de l'image",
+    "propertyGroups": {
+      "appearance": "Apparence",
+      "connections": "Liés",
+      "date": "Date",
+      "location": "Emplacement",
+      "visibility": "Visibilité"
+    },
+    "removeBreak": "Supprimer la rupture",
+    "removeProperty": "Supprimer la propriété",
+    "restorePanel": "Restaurer le panneau",
+    "reverseConnection": "",
+    "revertInherited": "Revenir à la valeur héritée",
+    "searchEvent": "",
+    "searchSpan": "Rechercher un intervalle...",
+    "switchToOverview": "Passer à l'aperçu",
+    "timePlaceholder": "p. ex. 15:30",
+    "uploadImage": "Téléverser une image"
+  },
+  "search": {
+    "hitCount": "{{n}} résultats",
+    "inNotes": "Dans les notes",
+    "noResults": "Aucun résultat pour « {{query}} »",
+    "placeholderWithNotes": "Rechercher des intervalles, événements, ères, notes…"
+  },
+  "sidebar": {
+    "applyColor": "Appliquer la couleur aux éléments",
+    "collapse": "Réduire",
+    "collapseSidebar": "Réduire la barre latérale",
+    "downloadJson": "Télécharger le .json (données uniquement)",
+    "downloadJsonHint": "Données de la chronologie uniquement ; les images et les notes restent sur cet ordinateur",
+    "downloadPng": "Télécharger le .png",
+    "expandSidebar": "Développer la barre latérale",
+    "exportPackage": "Exporter en .timeline (images et notes)",
+    "exportPackageHint": "Un fichier partageable regroupant la chronologie avec ses images et ses notes",
+    "exportVideo": "Exporter la vidéo",
+    "groups": {
+      "add": "Ajouter un groupe",
+      "all": "Tous les groupes",
+      "color": "Couleur du groupe",
+      "noMatches": "Aucun groupe correspondant",
+      "none": "Aucun groupe trouvé"
+    },
+    "newTimeline": "Nouvelle chronologie",
+    "noTimelines": "Aucune chronologie trouvée",
+    "openTimeline": "Ouvrir la chronologie",
+    "other": "AUTRES",
+    "search": {
+      "elements": "Rechercher des intervalles, événements, ères...",
+      "groups": "Rechercher des groupes...",
+      "tags": "Rechercher des étiquettes..."
+    },
+    "sections": {
+      "eras": "Ères",
+      "events": "Événements",
+      "spans": "Intervalles"
+    },
+    "sort": {
+      "ascending": "Croissant",
+      "date": "Date",
+      "descending": "Décroissant",
+      "elements": "Éléments",
+      "groupBy": "Regrouper par",
+      "groupDefault": "Par défaut",
+      "groupEras": "Ères",
+      "groupSpans": "Intervalles",
+      "label": "Tri",
+      "name": "Nom",
+      "nestSubEras": "Imbriquer les sous-ères",
+      "sortBy": "Trier par"
+    },
+    "tabs": {
+      "groups": "Groupes",
+      "groupsAria": "Onglet Groupes",
+      "tags": "Étiquettes",
+      "tagsAria": "Onglet Étiquettes",
+      "timeline": "Chronologie",
+      "timelineAria": "Onglet Chronologie"
+    },
+    "tags": {
+      "all": "Toutes",
+      "allTags": "Toutes les étiquettes",
+      "noMatches": "Aucune étiquette correspondante",
+      "none": "Aucune étiquette trouvée",
+      "setColor": "Définir la couleur de l'étiquette",
+      "showAll": "Tout afficher"
+    },
+    "timelineDivider": "Chronologie"
+  },
+  "sizes": {
+    "extraThick": "Très épais",
+    "normal": "Normal",
+    "thick": "Épais",
+    "thin": "Fin"
+  },
+  "sources": {
+    "add": "Ajouter une source",
+    "feature": "Définir comme lien principal",
+    "fields": {
+      "description": "Description (facultatif)",
+      "descriptionPlaceholder": "Auteur, année, notes…",
+      "title": "Titre",
+      "titlePlaceholder": "Titre de la source",
+      "url": "URL (facultatif)"
+    },
+    "heading": "Sources",
+    "unfeature": "Retirer le lien principal"
+  },
+  "spreadsheet": {
+    "exportCsv": "Séparé par des virgules",
+    "exportJson": "Données structurées",
+    "fields": "Champs",
+    "groupName": "Nom du groupe",
+    "iconKey": "clé d'icône",
+    "imageUrl": "Collez l'URL ou le chemin de l'image",
+    "noteFilename": "nomdefichier.md",
+    "searchExisting": "Rechercher dans l'existant…"
+  },
+  "thumbnailFit": {
+    "fill": "Remplir",
+    "fit": "Ajuster",
+    "label": "Ajustement de la miniature"
+  },
+  "thumbnailStyles": {
+    "banner": "Bannière en haut",
+    "circleFill": "Remplissage circulaire",
+    "squareFill": "Remplissage carré",
+    "strip": "Bande à gauche"
+  },
+  "timeSince": {
+    "ago": "",
+    "future": "",
+    "today": ""
+  },
+  "toolbar": {
+    "backToFiles": "Retour aux fichiers",
+    "calendarView": "Vue calendrier",
+    "export": "Exporter",
+    "filter": "Filtrer",
+    "flatMap": "Carte plate",
+    "globe": "Globe",
+    "mapView": "Vue carte",
+    "new": "Nouveau",
+    "searchPlaceholder": "Rechercher…",
+    "settings": "Paramètres",
+    "spreadsheetView": "Vue tableur",
+    "timelineSettings": "Paramètres de la chronologie",
+    "timelineView": "Vue chronologie",
+    "zoomIn": "Zoom avant",
+    "zoomInTooltip": "Zoom avant (+)",
+    "zoomOut": "Zoom arrière",
+    "zoomOutTooltip": "Zoom arrière (-)"
+  },
+  "untitledElement": "(sans titre)",
+  "wiki": {
+    "add": {
+      "subtitle": "Lier un article ou une section MediaWiki"
+    },
+    "errors": {
+      "enterValidUrl": "Saisissez une URL MediaWiki valide (p. ex. https://fr.wikipedia.org/wiki/Grèce_antique)",
+      "invalidUrl": "URL de wiki invalide"
+    },
+    "heading": "Wiki",
+    "loading": "Chargement de l'article du wiki...",
+    "openArticle": "Ouvrir l'article",
+    "openInBrowser": "Ouvrir dans le navigateur",
+    "reload": "Recharger l'article",
+    "urlLabel": "URL",
+    "urlPlaceholder": "https://fr.wikipedia.org/wiki/… ou …/wiki/Page#Section"
+  }
+}
