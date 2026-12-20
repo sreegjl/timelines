@@ -193,7 +193,7 @@
       "label": "Hardwareversnelling"
     },
     "language": {
-      "description": "Taal van de app-interface. Datum- en tijdnotaties worden per tijdlijn ingesteld en worden hierdoor niet beïnvloed.",
+      "description": "Taal van de app-interface.",
       "label": "Taal",
       "systemDefault": "Systeemstandaard"
     },
@@ -252,6 +252,16 @@
     "tickDensity": {
       "description": "Bepaal hoeveel streepjes er op de as van de tijdlijn verschijnen.",
       "label": "Streepjesdichtheid"
+    },
+    "translations": {
+      "checking": "",
+      "checkNow": "",
+      "description": "",
+      "failed": "",
+      "label": "",
+      "openFolder": "",
+      "updated": "",
+      "upToDate": ""
     },
     "version": {
       "available": "Er is een nieuwe update beschikbaar. Wil je die downloaden?",

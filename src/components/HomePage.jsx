@@ -4,8 +4,8 @@ import { createFolder, listFolders, moveTimeline, renameFolder, updateTimelineTi
 import { generateIdFromTitle, generateStorageUid } from "../utils/idUtils.js";
 import { getAppSettings, saveAppSettings } from "../utils/appSettings.js";
 import { useTranslation, Trans } from "react-i18next";
-import { changeLocale } from "../i18n";
-import { SUPPORTED_LOCALES } from "../i18n/config";
+import { changeLocale, reloadExternalTranslations } from "../i18n";
+import { getAvailableLocales } from "../i18n/config";
 
 function MovePicker({ folders, currentFolder, onConfirm, onCancel }) {
   const { t } = useTranslation(["app", "common"]);
@@ -370,6 +370,7 @@ export default function HomePage({
   }), [t]);
   // Empty string means "follow the system", which is the stored absence of a language key.
   const [language, setLanguage] = useState("");
+  const [translationStatus, setTranslationStatus] = useState(null);
   const [updateStatus, setUpdateStatus] = useState(null); // null | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error' | 'dev'
   const [themeMigrationStatus, setThemeMigrationStatus] = useState(null); // null | 'migrating' | { count }
   const [gitSyncStatus, setGitSyncStatus] = useState(null);
@@ -430,6 +431,34 @@ export default function HomePage({
     setLanguage(nextLanguage);
     await saveAppSettings({ language: nextLanguage });
     await changeLocale(nextLanguage || navigator.language);
+  };
+
+  const handleCheckTranslations = async () => {
+    setTranslationStatus({ state: "checking" });
+    const result = await window.electron?.updateTranslations?.({ force: true });
+    // Also picks up edits in the translations folder, even when offline.
+    await reloadExternalTranslations(language);
+    if (!result?.success) {
+      setTranslationStatus({ state: "error", message: result?.error || "" });
+      return;
+    }
+    setTranslationStatus({ state: result.updated?.length ? "updated" : "upToDate", locales: result.updated || [] });
+  };
+
+  const translationStatusText = () => {
+    const locales = (translationStatus?.locales || []).join(", ");
+    switch (translationStatus?.state) {
+      case "checking":
+        return t("general.translations.checking", "Checking for translation updates…");
+      case "updated":
+        return t("general.translations.updated", "Updated translations: {{locales}}.", { locales });
+      case "upToDate":
+        return t("general.translations.upToDate", "Translations are up to date.");
+      case "error":
+        return t("general.translations.failed", "Could not update translations. {{message}}", { message: translationStatus.message });
+      default:
+        return null;
+    }
   };
 
   const applySort = (field, dir) => {
@@ -2303,12 +2332,12 @@ export default function HomePage({
                     </div>
 
                     {/* Hidden until a second language ships. */}
-                    {SUPPORTED_LOCALES.length > 1 && (
+                    {getAvailableLocales().length > 1 && (
                     <div className="settings-row">
                       <div className="settings-row-left">
                         <div className="settings-row-label">{t("general.language.label", "Language")}</div>
                         <div className="settings-row-description">
-                          {t("general.language.description", "Language used for the app interface. Date and time formats are set per timeline and are not affected by this.")}
+                          {t("general.language.description", "Language of the app interface.")}
                         </div>
                       </div>
                       <div className="settings-row-right">
@@ -2318,12 +2347,47 @@ export default function HomePage({
                           onChange={(e) => handleLanguageChange(e.target.value)}
                         >
                           <option value="">{t("general.language.systemDefault", "System default")}</option>
-                          {SUPPORTED_LOCALES.map((locale) => (
+                          {getAvailableLocales().map((locale) => (
                             <option key={locale.code} value={locale.code}>
                               {locale.nativeName}
                             </option>
                           ))}
                         </select>
+                      </div>
+                    </div>
+                    )}
+
+                    {window.electron?.updateTranslations && (
+                    <div className="settings-row">
+                      <div className="settings-row-left">
+                        <div className="settings-row-label">{t("general.translations.label", "Translations")}</div>
+                        <div className="settings-row-description">
+                          {t("general.translations.description", "Gets translation fixes between app releases.")}
+                          {translationStatusText() && <div>{translationStatusText()}</div>}
+                        </div>
+                      </div>
+                      <div className="settings-row-right">
+                        <div className="settings-folder settings-folder-column">
+                          <div className="settings-select-row">
+                            <button
+                              className="settings-select-icon-button"
+                              type="button"
+                              onClick={() => window.electron?.openTranslationsFolder?.()}
+                              aria-label={t("general.translations.openFolder", "Open translations folder")}
+                              title={t("general.translations.openFolder", "Open translations folder")}
+                            >
+                              <Folder className="settings-select-icon" size={18} />
+                            </button>
+                            <button
+                              className="settings-folder-button"
+                              type="button"
+                              disabled={translationStatus?.state === "checking"}
+                              onClick={handleCheckTranslations}
+                            >
+                              {t("general.translations.checkNow", "Check for Updates")}
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                     )}

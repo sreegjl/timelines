@@ -1,3 +1,5 @@
+import { LOCALE_CODE_PATTERN, nativeLanguageName } from "./overrides.js";
+
 export const FALLBACK_LOCALE = "en";
 
 // Locales the app ships. nativeName is what the language picker shows.
@@ -12,7 +14,19 @@ export const SUPPORTED_LOCALES = [
 export const APP_NAMESPACES = ["common", "app", "settings", "timeline"];
 export const VIEWER_NAMESPACES = ["common", "timeline", "viewer"];
 
-export const isSupportedLocale = (code) => SUPPORTED_LOCALES.some((l) => l.code === code);
+// Locales found only in the translations folder or a downloaded update, not in the bundle.
+const externalLocales = [];
+
+export const registerExternalLocales = (codes) => {
+  for (const code of codes) {
+    if (!LOCALE_CODE_PATTERN.test(code) || code === FALLBACK_LOCALE || isSupportedLocale(code)) continue;
+    externalLocales.push({ code, nativeName: nativeLanguageName(code) });
+  }
+};
+
+export const getAvailableLocales = () => [...SUPPORTED_LOCALES, ...externalLocales];
+
+export const isSupportedLocale = (code) => getAvailableLocales().some((l) => l.code === code);
 
 // "pt-BR" exact, else "pt-PT" falls back to a shipped "pt", else English.
 export const resolveLocale = (requested) => {
@@ -20,6 +34,6 @@ export const resolveLocale = (requested) => {
   if (isSupportedLocale(requested)) return requested;
   const base = requested.split("-")[0];
   if (isSupportedLocale(base)) return base;
-  const sibling = SUPPORTED_LOCALES.find((l) => l.code.split("-")[0] === base);
+  const sibling = getAvailableLocales().find((l) => l.code.split("-")[0] === base);
   return sibling ? sibling.code : FALLBACK_LOCALE;
 };

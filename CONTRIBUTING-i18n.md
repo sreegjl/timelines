@@ -1,7 +1,8 @@
 # Translating Timelines
 
-Thanks for helping translate Timelines. This guide covers adding a new language and
-the conventions the codebase follows.
+Thanks for helping translate Timelines. This guide covers adding a new language, testing
+a translation without building the app, how translations reach users, and the conventions
+the codebase follows.
 
 ## Adding a language
 
@@ -22,6 +23,46 @@ the conventions the codebase follows.
 **You can translate incrementally.** An empty string falls back to English for that
 one key, so a half-finished translation is safe to ship. There is no need to complete
 a namespace before opening a pull request.
+
+## Testing without building the app
+
+You can also try a translation in an installed copy of Timelines, with no Node setup:
+
+1. In App Settings > General, click the folder icon next to *Translations*.
+2. Put your files there as `<code>/<namespace>.json`, for example `de/app.json`. The
+   layout matches `src/locales/`, so copying a locale folder from the repository works.
+3. Click **Check for Updates** in the same row, which also reloads the folder. A language
+   the app does not ship yet shows up in the language picker, named in that language.
+
+Files in this folder override both the built-in translations and downloaded updates, key
+by key. Empty strings are ignored, so a partial file never hides an existing translation.
+English cannot be overridden here, because the English catalogs are generated from the
+code. Remember to delete your files from the folder once your pull request is released, or
+they will keep overriding later corrections.
+
+## How translations reach users
+
+Translations ship with every release, but users do not have to wait for one. Once a day at
+startup, the app downloads the catalogs from the `main` branch on GitHub, and
+**Check for Updates** in the *Translations* setting does the same on demand. Downloaded
+copies are stored in the app's data folder, and the built-in catalogs stay underneath them,
+so the app works offline.
+
+So once your pull request is merged into `main`, users on the current release get your
+work within a day.
+
+**Compatibility is checked string by string, not by version number.** The app downloads
+`main`'s English catalogs along with the translations, and uses a downloaded string only if
+its English text on `main` is identical to the English in the installed release. A key that
+was renamed, removed or reworded since that release is skipped, and the user keeps the
+translation their version shipped with. Plural forms English lacks, such as `_many`, are
+used when every English form of that plural matches. As a result:
+
+- Fixing a typo or improving a translation reaches every version whose English matches.
+- Translating a string that was added after a release does nothing for that release, since
+  the release cannot show the string anyway. It reaches users when they update the app.
+- When a code change rewords an English default, existing translations of that key stop
+  applying to newer releases until someone updates them. Older releases keep using them.
 
 ## The namespaces
 

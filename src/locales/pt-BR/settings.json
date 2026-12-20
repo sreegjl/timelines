@@ -195,7 +195,7 @@
       "label": "Aceleração de hardware"
     },
     "language": {
-      "description": "Idioma da interface do aplicativo. Os formatos de data e hora são definidos por linha do tempo e não são afetados por esta opção.",
+      "description": "Idioma da interface do aplicativo.",
       "label": "Idioma",
       "systemDefault": "Padrão do sistema"
     },
@@ -254,6 +254,16 @@
     "tickDensity": {
       "description": "Controla quantas marcações aparecem no eixo da linha do tempo.",
       "label": "Densidade de marcações"
+    },
+    "translations": {
+      "checking": "",
+      "checkNow": "",
+      "description": "",
+      "failed": "",
+      "label": "",
+      "openFolder": "",
+      "updated": "",
+      "upToDate": ""
     },
     "version": {
       "available": "Uma nova atualização está disponível. Deseja baixá-la?",

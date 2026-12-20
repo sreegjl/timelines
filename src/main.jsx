@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.jsx'
-import { initI18n, detectLocale } from './i18n'
+import { initI18n, detectLocale, reloadExternalTranslations } from './i18n'
 import { APP_NAMESPACES } from './i18n/config'
 import { getAppSettings } from './utils/appSettings'
 
@@ -20,6 +20,13 @@ async function bootstrap() {
       <App />
     </StrictMode>,
   )
+  checkTranslationUpdates(saved)
+}
+
+// Runs after first paint so a slow network never delays startup.
+async function checkTranslationUpdates(saved) {
+  const result = await window.electron?.updateTranslations?.({ maxAgeMs: 24 * 60 * 60 * 1000 })
+  if (result?.success && result.updated?.length) await reloadExternalTranslations(saved)
 }
 
 bootstrap()

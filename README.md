@@ -134,7 +134,7 @@ Timelines Studio is a free, open-source app for creating customizable, interacti
 
 ## Translations
 
-The interface is translatable. Locale files live in `src/locales/<code>/` as plain JSON, and a language picker sits in App Settings under General, with English as the fallback. See [CONTRIBUTING-i18n.md](CONTRIBUTING-i18n.md) to add a language.
+The interface is translatable. Locale files live in `src/locales/<code>/` as plain JSON, and a language picker sits in App Settings under General, with English as the fallback. Translation fixes merged on GitHub can be downloaded from the same settings page without waiting for an app release. See [CONTRIBUTING-i18n.md](CONTRIBUTING-i18n.md) to add a language or test a translation in the installed app.
 
 ## Installing
 

@@ -7,6 +7,7 @@ const http = require('http');
 const { autoUpdater } = require('electron-updater');
 const { isZipBuffer, readPackage, buildPackage, strToU8 } = require('./timelinePackage.cjs');
 const { createEngine } = require('./gitSync.cjs');
+const { createTranslationStore } = require('./translations.cjs');
 const DEFAULT_THEME_KEY = 'parchment';
 
 // Force sRGB color profile to prevent washed-out appearance in screenshots/screenshare on HDR displays
@@ -38,6 +39,8 @@ const appSettingsPath = () => path.join(app.getPath('userData'), 'app-settings.j
 const defaultTimelinesDir = () => path.join(app.getPath('userData'), 'timelines');
 const userThemesDir = () => path.join(app.getPath('userData'), 'themes');
 const defaultFontsDir = () => path.join(app.getPath('userData'), 'fonts');
+const userTranslationsDir = () => path.join(app.getPath('userData'), 'translations');
+const downloadedTranslationsDir = () => path.join(app.getPath('userData'), 'translations-downloaded');
 const gitSyncRepoDir = () => path.join(app.getPath('userData'), 'git-sync-repo');
 const gitSyncStatePath = () => path.join(app.getPath('userData'), 'git-sync-state.json');
 const gitSyncCredsPath = () => path.join(app.getPath('userData'), 'git-sync-credentials.json');
@@ -2087,6 +2090,53 @@ ipcMain.handle('open-themes-folder', async () => {
     return { success: true, path: dir };
   } catch (error) {
     console.error('Error opening themes folder:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+let translationStore = null;
+const getTranslationStore = () => {
+  translationStore ||= createTranslationStore({
+    localDir: userTranslationsDir(),
+    downloadedDir: downloadedTranslationsDir(),
+    fetch: (url, options) => net.fetch(url, options),
+    userAgent: `Timelines/${app.getVersion?.() || 'dev'} (+https://github.com/sreegjl/timelines)`,
+  });
+  return translationStore;
+};
+
+ipcMain.handle('list-external-translations', async () => {
+  try {
+    return await getTranslationStore().list();
+  } catch (error) {
+    console.error('Error listing translations:', error);
+    return { local: [], downloaded: [] };
+  }
+});
+
+ipcMain.handle('read-external-translations', async (event, payload) => {
+  try {
+    return await getTranslationStore().read(payload || {});
+  } catch (error) {
+    console.error('Error reading translations:', error);
+    return {};
+  }
+});
+
+ipcMain.handle('update-translations', async (event, payload) => {
+  const force = payload?.force === true;
+  const maxAgeMs = Math.max(0, Number(payload?.maxAgeMs) || 0);
+  return getTranslationStore().update({ force, maxAgeMs });
+});
+
+ipcMain.handle('open-translations-folder', async () => {
+  try {
+    const dir = userTranslationsDir();
+    await fs.mkdir(dir, { recursive: true });
+    await shell.openPath(dir);
+    return { success: true, path: dir };
+  } catch (error) {
+    console.error('Error opening translations folder:', error);
     return { success: false, error: error.message };
   }
 });

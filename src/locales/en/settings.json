@@ -193,7 +193,7 @@
       "label": "Hardware Acceleration"
     },
     "language": {
-      "description": "Language used for the app interface. Date and time formats are set per timeline and are not affected by this.",
+      "description": "Language of the app interface.",
       "label": "Language",
       "systemDefault": "System default"
     },
@@ -252,6 +252,16 @@
     "tickDensity": {
       "description": "Control how many tick marks appear on the timeline axis.",
       "label": "Tick Density"
+    },
+    "translations": {
+      "checking": "Checking for translation updates…",
+      "checkNow": "Check for Updates",
+      "description": "Gets translation fixes between app releases.",
+      "failed": "Could not update translations. {{message}}",
+      "label": "Translations",
+      "openFolder": "Open translations folder",
+      "updated": "Updated translations: {{locales}}.",
+      "upToDate": "Translations are up to date."
     },
     "version": {
       "available": "A new update is available. Would you like to download it?",
