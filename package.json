@@ -44,8 +44,10 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
+      "artifactName": "Timelines-${version}-macOS-${arch}.${ext}",
       "icon": "public/favicon/icon.icns"
     },
     "linux": {
