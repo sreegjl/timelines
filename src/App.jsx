@@ -1257,13 +1257,17 @@ function App() {
 
     const isFree = (s, e) => !topLevelEras.some((era) => s < era.end && e > era.start);
 
+    const useCalendar = timelineData.file.useCalendar === true;
+    const snapStart = useCalendar ? snapToDayGrid : Math.ceil;
+    const snapEnd = useCalendar ? snapToDayGrid : (v) => v;
+
     // Try placing after each existing top-level era, then at timeline start
     const candidates = [tlStart, ...topLevelEras.map((era) => era.end)];
     let start = tlStart;
     let end = clamp(tlStart + duration, tlStart, tlEnd);
     for (const candidate of candidates) {
-      const s = clamp(candidate, tlStart, tlEnd);
-      const e = clamp(s + duration, tlStart, tlEnd);
+      const s = clamp(snapStart(candidate), tlStart, tlEnd);
+      const e = clamp(snapEnd(s + duration), tlStart, tlEnd);
       if (e > s && isFree(s, e)) {
         start = s;
         end = e;
