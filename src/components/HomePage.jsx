@@ -1494,15 +1494,20 @@ export default function HomePage({
     const label = sortHeaderLabels(t)[field];
     const active = sortField === field;
     const caretDir = active ? sortDir : (DEFAULT_SORT_DIR[field] || "asc");
+	const sortDirText = sortDir === "asc" ? t("app:sortAscending", "ascending") : t("app:sortDescending", "descending");
+    const sortLabel = active
+      ? t("app:sortedByField", "Sorted by \"{{field}}\", {{direction}}. Click to reverse.", {
+          field: label,
+          direction: sortDirText
+        })
+      : t("app:sortByField", "Sort by \"{{field}}\"", { field: label });
     return (
       <button
         type="button"
         className={`home-list-header-btn ${cellClass}${active ? " is-active" : ""}`}
         onClick={() => handleSortHeader(field)}
-        title={`Sort by ${label.toLowerCase()}`}
-        aria-label={active
-          ? `Sorted by ${label.toLowerCase()}, ${sortDir === "asc" ? "ascending" : "descending"}. Click to reverse.`
-          : `Sort by ${label.toLowerCase()}`}
+        title={sortLabel}
+        aria-label={sortLabel}
       >
         <span className="home-list-header-text">{label}</span>
         {/* Always rendered so the label never shifts */}
@@ -1785,12 +1790,12 @@ export default function HomePage({
                       <div className="home-sort-menu timeline-context-menu" role="menu">
                         <div className="home-sort-menu-header">{t("app:sortBy", "Sort by")}</div>
                         {[
-                          ["name", "Name"],
-                          ...(showFolderMeta ? [["folder", "Location"]] : []),
-                          ["events", "Events"],
-                          ["spans", "Spans"],
-                          ["eras", "Eras"],
-                          ["modified", "Modified"],
+                          ["name", t("app:sortHeaders.name", "Name")],
+                          ...(showFolderMeta ? [["folder", t("app:sortHeaders.folder", "Location")]] : []),
+                          ["events", t("app:sortHeaders.events", "Events")],
+                          ["spans", t("app:sortHeaders.spans", "Spans")],
+                          ["eras", t("app:sortHeaders.eras", "Eras")],
+                          ["modified", t("app:sortHeaders.modified", "Modified")],
                         ].map(([field, label]) => (
                           <button
                             key={field}
@@ -1807,7 +1812,7 @@ export default function HomePage({
                           </button>
                         ))}
                         <div className="home-sort-divider" />
-                        {[["asc", "Ascending"], ["desc", "Descending"]].map(([dir, label]) => (
+                        {[["asc", t("app:sortAscending", "ascending")], ["desc", t("app:sortDescending", "descending")]].map(([dir, label]) => (
                           <button
                             key={dir}
                             className="context-menu-item"
@@ -2141,7 +2146,9 @@ export default function HomePage({
                                   disabled={updateStatus === 'checking'}
                                   onClick={() => window.electron?.checkForUpdates?.()}
                                 >
-                                  {updateStatus === 'checking' ? 'Checking…' : 'Check for Updates'}
+                                  {updateStatus === 'checking'
+                                    ? t("general.version.checking", "Checking…")
+                                    : t("general.version.checkForUpdates", "Check for Updates")}
                                 </button>
                               )
                             ) : updateStatus === 'downloaded' ? (
@@ -2150,7 +2157,7 @@ export default function HomePage({
                                 type="button"
                                 onClick={() => window.electron?.installUpdate?.()}
                               >
-                                Restart & Install
+                                {t("general.version.restartAndInstall", "Restart & Install")}
                               </button>
                             ) : updateStatus === 'available' ? (
                               <>
@@ -2176,7 +2183,11 @@ export default function HomePage({
                                 disabled={updateStatus === 'checking' || updateStatus === 'downloading'}
                                 onClick={() => window.electron?.checkForUpdates?.()}
                               >
-                                {updateStatus === 'checking' ? 'Checking…' : updateStatus === 'downloading' ? `Downloading…` : 'Check for Updates'}
+                                {updateStatus === 'checking'
+                                  ? t("general.version.checking", "Checking…")
+                                  : updateStatus === 'downloading'
+                                    ? t("general.version.downloading", "Downloading…")
+                                    : t("general.version.checkForUpdates", "Check for Updates")}
                               </button>
                             )}
                           </div>
@@ -2541,7 +2552,7 @@ export default function HomePage({
                               <div className="git-sync-intro-text">
                                 <div className="git-sync-intro-title">{t("sync.label", "Git Sync")}</div>
                                 <div className="git-sync-intro-desc">
-                                  Sync this library across devices using your own Git repository. Follow the steps below to connect one.
+                                  {t("sync.setupDescription", "Sync this library across devices using your own Git repository. Follow the steps below to connect one.")}
                                 </div>
                               </div>
                             </div>
@@ -2610,7 +2621,7 @@ export default function HomePage({
                                         disabled={!gitSyncRemoteUrl.trim() || !gitSyncPat.trim() || gitSyncBusy === "connect"}
                                         onClick={handleConnectGitSyncRepo}
                                       >
-                                        {gitSyncBusy === "connect" ? "Connecting..." : "Connect Repo"}
+                                        {gitSyncBusy === "connect" ? t("sync.connecting", "Connecting…") : t("sync.connectRepo", "Connect Repo")}
                                       </button>
                                     </div>
                                   </div>
@@ -2625,8 +2636,8 @@ export default function HomePage({
                                 <div className="git-sync-intro-title">{t("sync.label", "Git Sync")}</div>
                                 <div className="git-sync-intro-desc">
                                   {gitSyncStatus.repo.owner && gitSyncStatus.repo.repo
-                                    ? `Connected to ${gitSyncStatus.repo.owner}/${gitSyncStatus.repo.repo}.`
-                                    : "Connected to your remote repository."}
+                                    ? t("sync.connectedOwnerRepo", "Connected to {{repoOwner}}/{{repo}}.", { repoOwner: gitSyncStatus.repo.owner, repo: gitSyncStatus.repo.repo})
+                                    : t("sync.connectedRemote", "Connected to your remote repository.")}
                                 </div>
                               </div>
                             </div>
@@ -2645,7 +2656,7 @@ export default function HomePage({
                                       disabled={!gitSyncStatus?.repo || gitSyncStatus?.state === "auth-expired" || gitSyncBusy === "sync-now"}
                                       onClick={handleGitSyncNow}
                                     >
-                                      {gitSyncBusy === "sync-now" ? "Syncing..." : "Sync Now"}
+                                      {gitSyncBusy === "sync-now" ? t("sync.syncing", "Syncing") : t("sync.syncNow", "Sync Now")}
                                     </button>
                                   </div>
                                 </div>
@@ -2685,8 +2696,8 @@ export default function HomePage({
                                 <div className="settings-row-label">{t("sync.token", "Personal Access Token")}</div>
                                 <div className="settings-row-description">
                                   {gitSyncStatus?.state === "auth-expired"
-                                    ? "The saved token no longer works. Paste a replacement to resume sync."
-                                    : "Rotate the saved token without reconnecting the repo."}
+                                    ? t("sync.authExpired", "The saved token no longer works. Paste a replacement to resume sync.")
+                                    : t("sync.rotateToken", "Rotate the saved token without reconnecting the repo.")}
                                 </div>
                               </div>
                               <div className="settings-row-right">
@@ -2770,7 +2781,7 @@ export default function HomePage({
                               <div className="settings-row-left">
                                 <div className="settings-row-label">{t("sync.syncedTimelines", "Synced Timelines")}</div>
                                 <div className="settings-row-description">
-                                  Unchecking a timeline or folder adds it to the shared exclusion list stored in this repo. Other devices stop syncing it after they pull the change.
+                                  {t("sync.excludeSyncDescription", "Unchecking a timeline or folder adds it to the shared exclusion list stored in this repo. Other devices stop syncing it after they pull the change.")}
                                 </div>
                               </div>
                               <div className="settings-row-right">
@@ -2809,7 +2820,7 @@ export default function HomePage({
                               <div className="settings-row-left">
                                 <div className="settings-row-label">{t("sync.mirror", "Mirror")}</div>
                                 <div className="settings-row-description">
-                                  Timelines keeps a local clone of the repo{gitSyncMirrorBytes == null ? "" : ` (${formatMirrorBytes(gitSyncMirrorBytes)})`}. Rebuild it if history grows large or the mirror looks out of sync; your library is never touched.
+                                  {t("sync.mirrorDescription", "Timelines keeps a local clone of the repo{{MirrorBytes}}. Rebuild it if history grows large or the mirror looks out of sync; your library is never touched.", { mirrorBytes: gitSyncMirrorBytes == null ? "" : ` (${formatMirrorBytes(gitSyncMirrorBytes)})`})}
                                 </div>
                               </div>
                               <div className="settings-row-right">
@@ -2821,7 +2832,7 @@ export default function HomePage({
                                       disabled={gitSyncBusy === "rebuild" || gitSyncStatus?.state === "syncing"}
                                       onClick={handleGitSyncRebuild}
                                     >
-                                      {gitSyncBusy === "rebuild" ? "Rebuilding..." : "Rebuild Mirror"}
+                                      {gitSyncBusy === "rebuild" ? t("sync.rebuilding", "Rebuilding…") : t("sync.rebuildMirror", "Rebuild Mirror")}
                                     </button>
                                   </div>
                                 </div>
@@ -2855,12 +2866,12 @@ export default function HomePage({
                         <div className="settings-row-label">{t("files.timelineFolder", "Timeline Folder")}</div>
                         <div
                           className="settings-path-pill settings-path-pill-clickable"
-                          title={timelineStorageDir || "Default app storage"}
+                          title={timelineStorageDir || t("files.defaultStorage", "Default app storage")}
                           onClick={() => onOpenTimelinesFolder?.()}
                         >
                           <Folder className="settings-path-icon" size={14} />
                           <span className="settings-path-text">
-                            {timelineStorageDir || "Default app storage"}
+                            {timelineStorageDir || t("files.defaultStorage", "Default app storage")}
                           </span>
                         </div>
                         {timelinePathIssue && (
@@ -2893,12 +2904,12 @@ export default function HomePage({
                         <div className="settings-row-label">{t("files.notesFolder", "Notes Folder")}</div>
                         <div
                           className="settings-path-pill settings-path-pill-clickable"
-                          title={notesStorageDir || "Default app storage"}
+                          title={notesStorageDir || t("files.defaultStorage", "Default app storage")}
                           onClick={() => onOpenNotesFolder?.()}
                         >
                           <Folder className="settings-path-icon" size={14} />
                           <span className="settings-path-text">
-                            {notesStorageDir || "Default app storage"}
+                            {notesStorageDir || t("files.defaultStorage", "Default app storage")}
                           </span>
                         </div>
                         {notesPathIssue && (
@@ -2932,12 +2943,12 @@ export default function HomePage({
                         <div className="settings-row-label">{t("files.assetsFolder", "Assets Folder")}</div>
                         <div
                           className="settings-path-pill settings-path-pill-clickable"
-                          title={assetsStorageDir || "Default app storage"}
+                          title={assetsStorageDir || t("files.defaultStorage", "Default app storage")}
                           onClick={() => onOpenAssetsFolder?.()}
                         >
                           <Folder className="settings-path-icon" size={14} />
                           <span className="settings-path-text">
-                            {assetsStorageDir || "Default app storage"}
+                            {assetsStorageDir || t("files.defaultStorage", "Default app storage")}
                           </span>
                         </div>
                       </div>
@@ -2993,8 +3004,7 @@ export default function HomePage({
 
             <div className="confirm-content">
               <p className="confirm-text">
-                Are you sure you want to delete "{deleteDialogFile.name}"? This cannot be
-                undone.
+                {t("app:deleteDialog.confirmText" , "Are you sure you want to delete \"{{fileName}}\"? This cannot be undone.", { fileName: deleteDialogFile.name })}
               </p>
               <label className="confirm-checkbox">
                 <input
@@ -3049,7 +3059,7 @@ export default function HomePage({
             onClick={() => handleMenuAction(() => openTimelineFile(contextMenu.file))}
           >
             <File size={16} />
-            <span>{contextMenu.file.isPackage ? 'Import' : 'Open'}</span>
+            <span>{contextMenu.file.isPackage ? t("common:actions.import", "Import") : t("common:actions.open", "Open")}</span>
           </button>
 
           {!contextMenu.file.isPackage && gitSyncConnected && (
@@ -3120,7 +3130,7 @@ export default function HomePage({
           <div className="folder-modal git-sync-modal" onClick={(e) => e.stopPropagation()}>
             <div className="git-sync-modal-title">Share {gitSyncShareDialog.file?.name}</div>
             {gitSyncShareDialog.loading && (
-              <p className="folder-modal-text">Loading share info…</p>
+              <p className="folder-modal-text">{t("sync.share.loading", "Loading share info…")}</p>
             )}
             {gitSyncShareDialog.error && (
               <p className="folder-modal-text folder-modal-error">{gitSyncShareDialog.error}</p>
@@ -3139,7 +3149,7 @@ export default function HomePage({
                 ) : gitSyncShareDialog.info.isPublic === false ? (
                   <>
                     <p className="folder-modal-text">
-                      This GitHub repository is private, so viewer links will not work for other people. Make the repo public to share it.
+                      {t("sync.share.privateRepository", "This GitHub repository is private, so viewer links will not work for other people. Make the repo public to share it.")}
                     </p>
                     <div className="folder-modal-actions">
                       <button className="folder-modal-btn" onClick={() => window.electron?.openExternal?.({ url: `${gitSyncShareDialog.info.github.htmlUrl}/settings` })}>
@@ -3149,11 +3159,11 @@ export default function HomePage({
                     </div>
                     {gitSyncShareDialog.info.githubBlobUrl && (
                       <div className="git-sync-link-block">
-                        <div className="git-sync-link-label">GitHub Link (works for you while signed in)</div>
+                        <div className="git-sync-link-label">{t("sync.share.githubLink", "GitHub Link (works for you while signed in)")}</div>
                         <code className="git-sync-link-code">{gitSyncShareDialog.info.githubBlobUrl}</code>
                         <div className="folder-modal-actions">
                           <button className="folder-modal-btn folder-modal-btn-primary" onClick={() => handleCopyGitSyncLink("githubBlobUrl")}>
-                            {gitSyncShareDialog.copied === "githubBlobUrl" ? "Copied" : "Copy Link"}
+                            {gitSyncShareDialog.copied === "githubBlobUrl" ? t("sync.share.copied", "Copied") : t("sync.share.copyLink", "Copy Link")}
                           </button>
                           <button className="folder-modal-btn" onClick={() => window.electron?.openExternal?.({ url: gitSyncShareDialog.info.githubBlobUrl })}>
                             <ExternalLink size={14} />
@@ -3167,8 +3177,8 @@ export default function HomePage({
                   <>
                     <p className="folder-modal-text">
                       {gitSyncShareDialog.info.isPublic === true
-                        ? "Anyone with these links can view this timeline while the repo stays public."
-                        : "Viewer links require the repo to be public. Could not check this repo's visibility right now."}
+                        ? t("sync.share.publicRepository", "Anyone with these links can view this timeline while the repo stays public.")
+                        : t("sync.share.publicRepositoryUnableCheck", "Viewer links require the repo to be public. Could not check this repo's visibility right now.")}
                     </p>
                     {gitSyncShareDialog.info.pending && (
                       <p className="folder-modal-text">
@@ -3202,7 +3212,7 @@ export default function HomePage({
                         <code className="git-sync-link-code">{gitSyncShareDialog.info.exactViewerUrl}</code>
                         <div className="folder-modal-actions">
                           <button className="folder-modal-btn folder-modal-btn-primary" onClick={() => handleCopyGitSyncLink("exactViewerUrl")}>
-                            {gitSyncShareDialog.copied === "exactViewerUrl" ? "Copied" : "Copy Exact Link"}
+                            {gitSyncShareDialog.copied === "exactViewerUrl" ? t("sync.share.copied", "Copied") : t("sync.share.copyExactLink", "Copy Exact Link")}
                           </button>
                           <button className="folder-modal-btn" onClick={() => window.electron?.openExternal?.({ url: gitSyncShareDialog.info.exactViewerUrl })}>
                             <ExternalLink size={14} />
@@ -3231,7 +3241,7 @@ export default function HomePage({
             </div>
             <div className="git-sync-history-subtitle">{gitSyncHistoryDialog.file?.name}</div>
             {gitSyncHistoryDialog.loading && (
-              <p className="folder-modal-text">Loading history…</p>
+              <p className="folder-modal-text">{t("sync.loadingHistory", "Loading history…")}</p>
             )}
             {gitSyncHistoryDialog.error && (
               <p className="folder-modal-text folder-modal-error">{gitSyncHistoryDialog.error}</p>
@@ -3251,7 +3261,7 @@ export default function HomePage({
                             className="git-sync-history-meta"
                             title={`${entry.oid.slice(0, 7)} · ${formatDateTime(entry.committedAt)}`}
                           >
-                            {entry.authorName || "Unknown author"} · {formatHistoryTime(entry.committedAt)}
+                            {entry.authorName || t("sync.unknownAuthor", "Unknown author")} · {formatHistoryTime(entry.committedAt)}
                           </div>
                           {entry.summary && (
                             <div className="git-sync-history-summary">{entry.summary}</div>
@@ -3269,7 +3279,7 @@ export default function HomePage({
                             disabled={gitSyncHistoryDialog.restoringOid === entry.oid}
                             onClick={() => handleRestoreGitSyncVersion(entry.oid)}
                           >
-                            {gitSyncHistoryDialog.restoringOid === entry.oid ? "Restoring…" : "Restore as Copy"}
+                            {gitSyncHistoryDialog.restoringOid === entry.oid ? t("sync.restoring", "Restoring…") : t("sync.restoreCopy", "Restore as Copy")}
                           </button>
                         </div>
                       </div>

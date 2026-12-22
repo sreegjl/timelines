@@ -152,6 +152,7 @@
     "tagCount_one": "{{count}} tag",
     "tagCount_other": "{{count}} tags",
     "tagHint": "{{action}} · Shift-click to {{queryAction}} the query",
+    "title": "Filters",
     "toggleAndOr": "Toggle AND / OR",
     "useAsLabel": "Use as label"
   },
@@ -201,6 +202,8 @@
   "map": {
     "autoRotate": "Auto-rotate",
     "mode": "Map style",
+    "pickCoordinates": "Click the map to set coordinates",
+    "pickCoordinatesWithTitle": "Click the map to set coordinates for {{title}}",
     "routeDone": "Done",
     "routeEditor": "Route path",
     "routeEditorHint": "Drag the small dots to bend this leg. Double-click a point to remove it.",
@@ -262,11 +265,17 @@
     "forward": "Forward",
     "loop": "Loop",
     "options": "Playback options",
+    "pause": "Pause",
+    "play": "Play",
     "playReverse": "Play in reverse",
     "reverse": "Reverse",
     "slower": "Slower",
     "speed": "Speed",
     "switchDirection": "Switch direction"
+  },
+  "relationType": {
+    "branchFrom": "Branch from",
+    "extendFrom": "Extend from"
   },
   "rightPanel": {
     "addProperty": "Add property",
@@ -296,6 +305,12 @@
     "fontSizeLarger": "Larger",
     "fontSizeSmaller": "Smaller",
     "maximizePanel": "Maximize panel",
+    "nav": {
+      "next": "Next: {{title}}",
+      "noNext": "No next element",
+      "noPrevious": "No previous element",
+      "previous": "Previous: {{title}}"
+    },
     "noContiguousSpans": "No spans end before this one",
     "noMatchingEvents": "No matching events",
     "noMatchingSpans": "No matching spans",

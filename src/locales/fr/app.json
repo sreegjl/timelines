@@ -24,6 +24,7 @@
     "alsoDeleteImages": "Supprimer aussi les images de cette chronologie",
     "alsoDeleteNotes": "Supprimer aussi les notes de cette chronologie",
     "closeAria": "Fermer la boîte de dialogue de suppression",
+    "confirmText": "",
     "title": "SUPPRIMER LA CHRONOLOGIE"
   },
   "deleteElement": {
@@ -413,7 +414,11 @@
     "importMessage_other": "Importé, mais {{count}} fichiers inclus n'ont pas pu être écrits :",
     "importTitle": "IMPORT TERMINÉ"
   },
+  "sortAscending": "",
   "sortBy": "Trier par",
+  "sortByField": "",
+  "sortDescending": "",
+  "sortedByField": "",
   "sortHeaders": {
     "eras": "Ères",
     "events": "Événements",

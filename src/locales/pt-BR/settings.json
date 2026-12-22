@@ -64,8 +64,8 @@
   },
   "appearance": {
     "curvedConnections": {
-      "description": "",
-      "label": ""
+      "description": "Desenha as setas de conexão e as linhas entre períodos separados como curvas, em vez de linhas retas com um trecho diagonal.",
+      "label": "Linhas de conexão curvas"
     },
     "eventFontSize": {
       "description": "Controla o tamanho do texto nas caixas de eventos ({{size}}px{{suffix}}).",
@@ -145,6 +145,7 @@
   "files": {
     "assetsFolder": "Pasta de recursos",
     "choose": "Escolher...",
+    "defaultStorage": "Pasta padrão",
     "notesFolder": "Pasta de notas",
     "timelineFolder": "Pasta de linhas do tempo",
     "useDefault": "Usar padrão"
@@ -222,8 +223,8 @@
       "placeholder": "a.C."
     },
     "noYearZero": {
-      "description": "",
-      "label": ""
+      "description": "Conta os anos historicamente, com 1 a.C. seguido diretamente por 1 d.C., para que as durações que atravessam essa transição sejam calculadas corretamente. As datas existentes mantêm seus rótulos; tudo que está no ano 0 passa para 1 a.C.",
+      "label": "Sem ano zero"
     },
     "positiveEra": {
       "description": "Identificação opcional para anos positivos (por exemplo, d.C.).",
@@ -260,23 +261,27 @@
       "label": "Densidade de marcações"
     },
     "translations": {
-      "checking": "",
-      "checkNow": "",
-      "description": "",
-      "failed": "",
-      "label": "",
-      "openFolder": "",
-      "updated": "",
-      "upToDate": ""
+      "checking": "Verificando atualizações de tradução…",
+      "checkNow": "Verificar atualizações",
+      "description": "Obtém correções de tradução entre os lançamentos do aplicativo.",
+      "failed": "Não foi possível atualizar as traduções. {{message}}",
+      "label": "Traduções",
+      "openFolder": "Abrir pasta de traduções",
+      "updated": "Traduções atualizadas: {{locales}}.",
+      "upToDate": "As traduções estão atualizadas."
     },
     "version": {
       "available": "Uma nova atualização está disponível. Deseja baixá-la?",
       "checkFailed": "Falha ao verificar atualizações",
+      "checkForUpdates": "Buscar atualizações",
+      "checking": "Procurando…",
+      "downloading": "Baixando…",
       "downloadLatest": "Baixar versão mais recente",
       "downloadUpdate": "Baixar atualização",
       "label": "Versão {{version}}",
       "notNow": "Agora não",
       "readyToInstall": "Pronto para instalar",
+      "restartAndInstall": "Reiniciar e instalar",
       "upToDate": "Você já tem a versão mais recente instalada.",
       "whatsNew": "Veja as novidades da versão <1>v{{version}}</1>."
     }
@@ -310,11 +315,11 @@
   },
   "maps": {
     "dateFilter": {
-      "active": "",
-      "all": "",
-      "description": "",
-      "label": "",
-      "upTo": ""
+      "active": "Ativos na data",
+      "all": "Todos os elementos",
+      "description": "Define quais marcadores do mapa são exibidos para a data na barra de rolagem.",
+      "label": "Data da barra de rolagem",
+      "upTo": "Até a data"
     },
     "eraMarker": {
       "description": "Escolha o estilo de marcador usado para eras na visualização do mapa.",
@@ -325,19 +330,19 @@
       "label": "Marcador de evento"
     },
     "globe": {
-      "label": ""
+      "label": "Globo"
     },
     "globeFarSide": {
-      "description": "",
-      "label": ""
+      "description": "Exibe de forma discreta os marcadores do outro lado do globo, como se fossem vistos através dele. Desative para ocultá-los.",
+      "label": "Mostrar marcadores no lado oposto"
     },
     "globeGlow": {
-      "description": "",
-      "label": ""
+      "description": "Exibe um brilho ao redor do globo na cor dos links do tema.",
+      "label": "Brilho da atmosfera"
     },
     "globeStars": {
-      "description": "",
-      "label": ""
+      "description": "Exibe um campo escuro de estrelas atrás do globo, em vez do fundo do tema.",
+      "label": "Fundo estrelado"
     },
     "markers": {
       "circle": "Círculo",
@@ -347,15 +352,15 @@
       "triangle": "Triângulo"
     },
     "routeArrows": {
-      "description": "",
-      "label": ""
+      "description": "Exibe setas ao longo das rotas para indicar sua direção.",
+      "label": "Setas das rotas"
     },
     "routes": {
       "all": "Todos, em ordem",
       "description": "Conecta elementos com localização por linhas, em ordem de data. Útil para viagens, campanhas e caminhadas muito longas.",
       "group": "Por grupo",
       "label": "Rotas",
-      "lineage": "",
+      "lineage": "Por linhagem (extensões, ramificações e uniões)",
       "off": "Desativado",
       "span": "Por período pai",
       "tag": "Por etiqueta"
@@ -378,6 +383,7 @@
     "sync": "Sincronização (experimental)"
   },
   "sync": {
+    "authExpired": "O token salvo não funciona mais. Cole um novo token para retomar a sincronização.",
     "autoSync": {
       "description": "Sincroniza as alterações automaticamente após o intervalo de inatividade selecionado.",
       "label": "Sincronização automática"
@@ -393,6 +399,10 @@
     "confirmDisconnect": "Desconectar a sincronização Git deste dispositivo?",
     "confirmRebuildMirror": "Reconstruir o espelho local? Isso exclui o clone do espelho e exporta novamente sua biblioteca. Suas linhas do tempo não serão afetadas.",
     "confirmRestoreVersion": "Restaurar esta versão como uma cópia na biblioteca?",
+    "connectedOwnerRepo": "Conexão estabelecida com {{repoOwner}}/{{repo}}.",
+    "connectedRemote": "Conexão estabelecida com o seu repositório remoto.",
+    "connecting": "Conectando…",
+    "connectRepo": "Conectar repositório",
     "desktopOnly": "A sincronização Git está disponível apenas no aplicativo para computador.",
     "detail": {
       "authExpired": "O token salvo não funciona mais. Cole outro token abaixo para retomar a sincronização.",
@@ -403,31 +413,46 @@
       "syncing": "Uma sincronização está em andamento. As alterações locais e remotas serão reconciliadas automaticamente."
     },
     "disconnect": "Desconectar",
+    "excludeSyncDescription": "Desmarcar uma linha do tempo ou pasta a adiciona à lista de exclusões compartilhada neste repositório. Os outros dispositivos deixam de sincronizá-la quando recebem a alteração.",
     "generateReadme": {
       "description": "Cria um README no repositório com suas linhas do tempo e links do visualizador. Desative para manter apenas os arquivos no repositório. Um README escrito por você nunca será alterado.",
       "label": "Gerar README"
     },
     "label": "Sincronização Git",
+    "loadingHistory": "Carregando histórico…",
     "machineLabel": {
       "description": "Identifica este dispositivo nas mensagens de commit e nas cópias geradas por conflitos.",
       "label": "Identificação do dispositivo",
       "placeholder": "Identificação do dispositivo"
     },
     "mirror": "Espelho",
+    "mirrorDescription": "O Timelines mantém um clone local do repositório{{MirrorBytes}}. Reconstrua o espelho se o histórico ficar muito grande ou se ele parecer fora de sincronia. Sua biblioteca permanece intacta.",
     "noHistory": "Ainda não há histórico sincronizado para esta linha do tempo.",
     "noLocalTimelines": "Nenhuma linha do tempo local encontrada.",
     "openRemote": "Abrir repositório remoto",
+    "rebuilding": "Reconstruindo…",
+    "rebuildMirror": "Reconstruir espelho",
     "repository": "Repositório",
     "repositoryOptions": "Opções do repositório",
     "repositoryUrl": "URL do repositório",
+    "restoreCopy": "Restaurar como cópia",
+    "restoring": "Restaurando…",
+    "rotateToken": "Substitua o token salvo sem precisar reconectar o repositório.",
+    "setupDescription": "Sincronize esta biblioteca entre dispositivos usando seu próprio repositório Git. Siga os passos abaixo para conectá-lo.",
     "share": {
       "copied": "Copiado",
+      "copyExactLink": "Copiar link da versão exata",
       "copyLink": "Copiar link",
       "exactLink": "Link da versão exata sincronizada por último",
+      "githubLink": "Link do GitHub (funciona para você enquanto estiver conectado à sua conta)",
       "githubOnly": "Os links do visualizador funcionam atualmente com repositórios remotos do GitHub e exigem que o repositório seja público.",
       "latestLink": "Link da versão mais recente da ramificação",
+      "loading": "Carregando informações de compartilhamento…",
       "noViewerLink": "Este repositório remoto ainda não corresponde a um link do visualizador do GitHub.",
       "pending": "Esta linha do tempo tem alterações locais ou commits ainda não enviados. Sincronize antes de compartilhar se quiser disponibilizar a versão mais recente.",
+      "privateRepository": "Este repositório do GitHub é privado, por isso os links do visualizador não funcionam para outras pessoas. Torne o repositório público para compartilhar a linha do tempo.",
+      "publicRepository": "Qualquer pessoa com esses links pode visualizar esta linha do tempo enquanto o repositório estiver público.",
+      "publicRepositoryUnableCheck": "Os links do visualizador exigem um repositório público. Não foi possível verificar a visibilidade deste repositório no momento.",
       "syncAndCopy": "Sincronizar e copiar"
     },
     "status": "Status",
@@ -446,7 +471,10 @@
       }
     },
     "syncedTimelines": "Linhas do tempo sincronizadas",
-    "token": "Token de acesso pessoal"
+    "syncing": "Sincronizando",
+    "syncNow": "Sincronizar agora",
+    "token": "Token de acesso pessoal",
+    "unknownAuthor": "Autor desconhecido"
   },
   "title": "Configurações"
 }

@@ -143,6 +143,7 @@
   "files": {
     "assetsFolder": "Map voor media",
     "choose": "Kiezen...",
+    "defaultStorage": "",
     "notesFolder": "Map voor notities",
     "timelineFolder": "Map voor tijdlijnen",
     "useDefault": "Standaard gebruiken"
@@ -270,11 +271,15 @@
     "version": {
       "available": "Er is een nieuwe update beschikbaar. Wil je die downloaden?",
       "checkFailed": "Controle op updates mislukt",
+      "checkForUpdates": "",
+      "checking": "",
+      "downloading": "",
       "downloadLatest": "Nieuwste versie downloaden",
       "downloadUpdate": "Update downloaden",
       "label": "Versie {{version}}",
       "notNow": "Niet nu",
       "readyToInstall": "Klaar om te installeren",
+      "restartAndInstall": "",
       "upToDate": "Je hebt de nieuwste versie geïnstalleerd.",
       "whatsNew": "Bekijk wat er nieuw is in <1>v{{version}}</1>."
     }
@@ -376,6 +381,7 @@
     "sync": "Synchronisatie (experimenteel)"
   },
   "sync": {
+    "authExpired": "",
     "autoSync": {
       "description": "Synchroniseer wijzigingen automatisch na het geselecteerde inactiviteitsinterval.",
       "label": "Automatisch synchroniseren"
@@ -391,6 +397,10 @@
     "confirmDisconnect": "Git-synchronisatie van dit apparaat loskoppelen?",
     "confirmRebuildMirror": "De lokale spiegel opnieuw opbouwen? Hierdoor wordt de spiegelkloon verwijderd en je bibliotheek opnieuw geëxporteerd. Je tijdlijnen blijven ongewijzigd.",
     "confirmRestoreVersion": "Deze versie herstellen als kopie in je bibliotheek?",
+    "connectedOwnerRepo": "",
+    "connectedRemote": "",
+    "connecting": "",
+    "connectRepo": "",
     "desktopOnly": "Git-synchronisatie is alleen beschikbaar in de desktop-app.",
     "detail": {
       "authExpired": "Het opgeslagen token werkt niet meer. Plak hieronder een nieuw token om het synchroniseren te hervatten.",
@@ -401,31 +411,46 @@
       "syncing": "Er wordt momenteel gesynchroniseerd. Lokale en externe wijzigingen worden automatisch samengevoegd."
     },
     "disconnect": "Loskoppelen",
+    "excludeSyncDescription": "",
     "generateReadme": {
       "description": "Schrijf een README met je tijdlijnen en viewerlinks in de repository. Schakel uit om de repository alleen bestanden te laten bevatten. Een README die je zelf hebt geschreven wordt nooit aangepast.",
       "label": "README genereren"
     },
     "label": "Git-synchronisatie",
+    "loadingHistory": "",
     "machineLabel": {
       "description": "Identificeert dit apparaat in commitberichten en conflictkopieën.",
       "label": "Apparaatlabel",
       "placeholder": "apparaatlabel"
     },
     "mirror": "Spiegel",
+    "mirrorDescription": "",
     "noHistory": "Nog geen gesynchroniseerde geschiedenis gevonden voor deze tijdlijn.",
     "noLocalTimelines": "Geen lokale tijdlijnen gevonden.",
     "openRemote": "Externe server openen",
+    "rebuilding": "",
+    "rebuildMirror": "",
     "repository": "Repository",
     "repositoryOptions": "Repository-opties",
     "repositoryUrl": "Repository-URL",
+    "restoreCopy": "",
+    "restoring": "",
+    "rotateToken": "",
+    "setupDescription": "",
     "share": {
       "copied": "Gekopieerd",
+      "copyExactLink": "",
       "copyLink": "Link kopiëren",
       "exactLink": "Link naar laatst gesynchroniseerde exacte versie",
+      "githubLink": "",
       "githubOnly": "Viewerlinks werken momenteel voor GitHub-remotes en vereisen dat de repository openbaar is.",
       "latestLink": "Link naar nieuwste branch",
+      "loading": "",
       "noViewerLink": "Deze externe server is nog niet te koppelen aan een GitHub-viewerlink.",
       "pending": "Deze tijdlijn heeft lokale wijzigingen of niet-gepushte commits. Synchroniseer vóór het delen als je de nieuwste versie online wilt hebben.",
+      "privateRepository": "",
+      "publicRepository": "",
+      "publicRepositoryUnableCheck": "",
       "syncAndCopy": "Synchroniseren en kopiëren"
     },
     "status": "Status",
@@ -444,7 +469,10 @@
       }
     },
     "syncedTimelines": "Gesynchroniseerde tijdlijnen",
-    "token": "Persoonlijk toegangstoken"
+    "syncing": "",
+    "syncNow": "",
+    "token": "Persoonlijk toegangstoken",
+    "unknownAuthor": ""
   },
   "title": "INSTELLINGEN"
 }

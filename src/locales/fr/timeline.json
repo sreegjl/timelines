@@ -154,6 +154,7 @@
     "tagCount_many": "{{count}} étiquettes",
     "tagCount_other": "{{count}} étiquettes",
     "tagHint": "{{action}} · Maj+clic pour {{queryAction}} la requête",
+    "title": "",
     "toggleAndOr": "Basculer ET / OU",
     "useAsLabel": "Utiliser comme libellé"
   },
@@ -203,6 +204,8 @@
   "map": {
     "autoRotate": "Rotation automatique",
     "mode": "Style de carte",
+    "pickCoordinates": "",
+    "pickCoordinatesWithTitle": "",
     "routeDone": "",
     "routeEditor": "",
     "routeEditorHint": "",
@@ -265,11 +268,17 @@
     "forward": "Avant",
     "loop": "Boucle",
     "options": "Options de lecture",
+    "pause": "",
+    "play": "",
     "playReverse": "Lire en sens inverse",
     "reverse": "Inverse",
     "slower": "Plus lent",
     "speed": "Vitesse",
     "switchDirection": "Changer de sens"
+  },
+  "relationType": {
+    "branchFrom": "",
+    "extendFrom": ""
   },
   "rightPanel": {
     "addProperty": "Ajouter une propriété",
@@ -299,6 +308,12 @@
     "fontSizeLarger": "Plus grand",
     "fontSizeSmaller": "Plus petit",
     "maximizePanel": "Agrandir le panneau",
+    "nav": {
+      "next": "",
+      "noNext": "",
+      "noPrevious": "",
+      "previous": ""
+    },
     "noContiguousSpans": "Aucun intervalle contigu",
     "noMatchingEvents": "",
     "noMatchingSpans": "Aucun intervalle correspondant",

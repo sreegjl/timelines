@@ -12,6 +12,7 @@
     "edit": "Modifier",
     "exit": "Quitter",
     "expand": "Développer",
+    "import": "",
     "moreOptions": "Plus d'options",
     "ok": "OK",
     "open": "Ouvrir",
@@ -25,6 +26,9 @@
   "errorBoundary": {
     "crashed": "{{name}} a planté",
     "reload": "Recharger le panneau"
+  },
+  "keybinds": {
+    "space": ""
   },
   "loading": "Chargement…",
   "panels": {

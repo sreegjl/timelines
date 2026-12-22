@@ -12,6 +12,7 @@
     "edit": "Bewerken",
     "exit": "Afsluiten",
     "expand": "Uitvouwen",
+    "import": "",
     "moreOptions": "Meer opties",
     "ok": "OK",
     "open": "Openen",
@@ -25,6 +26,9 @@
   "errorBoundary": {
     "crashed": "{{name}} is gecrasht",
     "reload": "Paneel opnieuw laden"
+  },
+  "keybinds": {
+    "space": ""
   },
   "loading": "Laden…",
   "panels": {

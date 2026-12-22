@@ -145,6 +145,7 @@
   "files": {
     "assetsFolder": "Dossier des ressources",
     "choose": "Choisir...",
+    "defaultStorage": "",
     "notesFolder": "Dossier des notes",
     "timelineFolder": "Dossier des chronologies",
     "useDefault": "Utiliser le défaut"
@@ -272,11 +273,15 @@
     "version": {
       "available": "Une nouvelle mise à jour est disponible. Souhaitez-vous la télécharger ?",
       "checkFailed": "Échec de la vérification des mises à jour",
+      "checkForUpdates": "",
+      "checking": "",
+      "downloading": "",
       "downloadLatest": "Télécharger la dernière version",
       "downloadUpdate": "Télécharger la mise à jour",
       "label": "Version {{version}}",
       "notNow": "Pas maintenant",
       "readyToInstall": "Prêt à installer",
+      "restartAndInstall": "",
       "upToDate": "La dernière version est installée.",
       "whatsNew": "Découvrez les nouveautés de la <1>v{{version}}</1>."
     }
@@ -378,6 +383,7 @@
     "sync": "Synchronisation (expérimental)"
   },
   "sync": {
+    "authExpired": "",
     "autoSync": {
       "description": "Synchroniser automatiquement les modifications après l'intervalle d'inactivité choisi.",
       "label": "Synchronisation automatique"
@@ -393,6 +399,10 @@
     "confirmDisconnect": "Déconnecter la synchronisation Git de cet appareil ?",
     "confirmRebuildMirror": "Reconstruire le miroir local ? Cela supprime le clone miroir et réexporte votre bibliothèque. Vos chronologies ne sont pas affectées.",
     "confirmRestoreVersion": "Restaurer cette version comme copie dans votre bibliothèque ?",
+    "connectedOwnerRepo": "",
+    "connectedRemote": "",
+    "connecting": "",
+    "connectRepo": "",
     "desktopOnly": "La synchronisation Git n'est disponible que dans l'application de bureau.",
     "detail": {
       "authExpired": "Le jeton enregistré ne fonctionne plus. Collez un jeton de remplacement ci-dessous pour reprendre la synchronisation.",
@@ -403,31 +413,46 @@
       "syncing": "Une synchronisation est en cours. Les modifications locales et distantes seront réconciliées automatiquement."
     },
     "disconnect": "Déconnecter",
+    "excludeSyncDescription": "",
     "generateReadme": {
       "description": "Écrire dans le dépôt un README listant vos chronologies et les liens du visualiseur. Désactivez pour que le dépôt ne contienne que des fichiers. Un README que vous avez écrit vous-même n'est jamais modifié.",
       "label": "Générer le README"
     },
     "label": "Synchronisation Git",
+    "loadingHistory": "",
     "machineLabel": {
       "description": "Identifie cet appareil dans les messages de commit et les copies de conflit.",
       "label": "Nom de la machine",
       "placeholder": "nom de la machine"
     },
     "mirror": "Miroir",
+    "mirrorDescription": "",
     "noHistory": "Aucun historique synchronisé trouvé pour cette chronologie.",
     "noLocalTimelines": "Aucune chronologie locale trouvée.",
     "openRemote": "Ouvrir le dépôt distant",
+    "rebuilding": "",
+    "rebuildMirror": "",
     "repository": "Dépôt",
     "repositoryOptions": "Options du dépôt",
     "repositoryUrl": "URL du dépôt",
+    "restoreCopy": "",
+    "restoring": "",
+    "rotateToken": "",
+    "setupDescription": "",
     "share": {
       "copied": "Copié",
+      "copyExactLink": "",
       "copyLink": "Copier le lien",
       "exactLink": "Lien exact de la dernière version synchronisée",
+      "githubLink": "",
       "githubOnly": "Les liens du visualiseur ne fonctionnent actuellement que pour les dépôts GitHub et nécessitent que le dépôt soit public.",
       "latestLink": "Lien de la dernière version de la branche",
+      "loading": "",
       "noViewerLink": "Ce dépôt distant ne correspond pas encore à un lien de visualiseur GitHub.",
       "pending": "Cette chronologie a des modifications locales ou des commits non poussés. Synchronisez avant de partager si vous voulez que la dernière version soit en ligne.",
+      "privateRepository": "",
+      "publicRepository": "",
+      "publicRepositoryUnableCheck": "",
       "syncAndCopy": "Synchroniser et copier"
     },
     "status": "État",
@@ -446,7 +471,10 @@
       }
     },
     "syncedTimelines": "Chronologies synchronisées",
-    "token": "Jeton d'accès personnel"
+    "syncing": "",
+    "syncNow": "",
+    "token": "Jeton d'accès personnel",
+    "unknownAuthor": ""
   },
   "title": "PARAMÈTRES"
 }

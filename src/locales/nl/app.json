@@ -21,6 +21,7 @@
     "alsoDeleteImages": "Ook de afbeeldingen van deze tijdlijn verwijderen",
     "alsoDeleteNotes": "Ook de notities van deze tijdlijn verwijderen",
     "closeAria": "Verwijderdialoog sluiten",
+    "confirmText": "",
     "title": "TIJDLIJN VERWIJDEREN"
   },
   "deleteElement": {
@@ -398,7 +399,11 @@
     "importMessage_other": "Geïmporteerd, maar {{count}} meegeleverde bestanden konden niet worden geschreven:",
     "importTitle": "IMPORT VOLTOOID"
   },
+  "sortAscending": "",
   "sortBy": "Sorteren op",
+  "sortByField": "",
+  "sortDescending": "",
+  "sortedByField": "",
   "sortHeaders": {
     "eras": "Tijdperken",
     "events": "Gebeurtenissen",
