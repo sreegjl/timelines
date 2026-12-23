@@ -979,6 +979,14 @@ const TimelineView = forwardRef(function TimelineView({
 
     // spans
     const SPAN_HEIGHT = 23;
+    // matches .span-item's font (600 weight, 11px unless the span overrides it)
+    const spanLabelCtx = document.createElement("canvas").getContext("2d");
+    const measureSpanLabel = (span) => {
+      const size = getSpanFontSize(span) ?? 11;
+      spanLabelCtx.font = `600 ${size}px ${resolvedFont}`;
+      const iconWidth = span.icon && ICON_MAP[span.icon] ? Math.round(size * 0.9) + 3 : 0;
+      return spanLabelCtx.measureText(span.title ?? "").width + iconWidth;
+    };
     const hasBelowLineGroups = groups.some((g) => g.visible !== false && g.belowLine);
     const SPAN_OFFSET = hasBelowLineGroups ? 34 : 14;
     const SPAN_GAP = 6;
@@ -1081,6 +1089,7 @@ const TimelineView = forwardRef(function TimelineView({
         timelineStart: file.start,
         timelineEnd: file.end,
         belowLine: isBelowLine,
+        measureSpanLabel: file?.spanLabelsOutside === true ? measureSpanLabel : null,
       });
       const spanBandHeight = calcSpanBandHeight(
         spanLaneEnds.length,
@@ -1252,6 +1261,7 @@ const TimelineView = forwardRef(function TimelineView({
         timelineStart: file.start,
         timelineEnd: file.end,
         belowLine: group.belowLine,
+        measureSpanLabel: file?.spanLabelsOutside === true ? measureSpanLabel : null,
       });
 
       const rawFinalEvents = layoutEvents({
@@ -4322,11 +4332,18 @@ const TimelineView = forwardRef(function TimelineView({
           .map((group) => {
             const groupSpans = group.finalSpans;
             const groupEvents = group.finalEvents;
+            const hasBand = !file?.disableGroups && !group.hideBand && groupBandBoxes.some((item) => item.groupId === group.id);
             return (
               <div
                 key={`group-layer-${group.id}`}
                 className="group-layer"
-                style={{ zIndex: 100 + group.order }}
+                style={{
+                  zIndex: 100 + group.order,
+                  // the band's 34% tint over the page, so outside span labels' glow blends into it
+                  ...(hasBand && {
+                    "--span-label-halo": `color-mix(in srgb, ${group.bgColor || resolvedActiveBg} 34%, var(--app-bg))`,
+                  }),
+                }}
               >
                 <div className="spans-layer">
                   {groupSpans.map((span) => {
@@ -4366,7 +4383,7 @@ const TimelineView = forwardRef(function TimelineView({
                       <div
                         key={span.id}
                         data-id={span.id}
-                        className={`span-item ${isSelected ? "is-selected" : ""}${span.spanSize === "thin" ? " span-thin" : ""}${span.spanSize === "thick" ? " span-thick" : ""}${isExtension ? " span-extension" : ""}${extensionChildLarger ? " span-extension-child-larger" : ""}${extensionParentLarger ? " span-extension-parent-larger" : ""}${thinConnectorChild ? " span-thin-connector-child" : ""}${thinConnectorMergeOut ? " span-thin-connector-merge-out" : ""}${span.sourceLink ? " has-source-link" : ""}`}
+                        className={`span-item ${isSelected ? "is-selected" : ""}${span.spanSize === "thin" ? " span-thin" : ""}${span.spanSize === "thick" ? " span-thick" : ""}${isExtension ? " span-extension" : ""}${extensionChildLarger ? " span-extension-child-larger" : ""}${extensionParentLarger ? " span-extension-parent-larger" : ""}${thinConnectorChild ? " span-thin-connector-child" : ""}${thinConnectorMergeOut ? " span-thin-connector-merge-out" : ""}${span.labelOutside ? " span-label-outside" : ""}${span.sourceLink ? " has-source-link" : ""}`}
                         style={{
                           "--span-fill": span.color || "var(--secondary-text)",
                           ...(getSpanFontSize(span) && { fontSize: `${getSpanFontSize(span)}px` }),
@@ -4386,7 +4403,7 @@ const TimelineView = forwardRef(function TimelineView({
                       >
                         <>
                           {!hideSpanName && (
-                            <span className="span-title" style={{ color: spanTextColor }}>{span.icon && ICON_MAP[span.icon] && (() => { const I = ICON_MAP[span.icon]; return <I size={getSpanFontSize(span) ? Math.round(getSpanFontSize(span) * 0.9) : 10} className="span-title-icon" />; })()}{span.title}</span>
+                            <span className="span-title" style={span.labelOutside ? undefined : { color: spanTextColor }}>{span.icon && ICON_MAP[span.icon] && (() => { const I = ICON_MAP[span.icon]; return <I size={getSpanFontSize(span) ? Math.round(getSpanFontSize(span) * 0.9) : 10} className="span-title-icon" />; })()}{span.title}</span>
                           )}
                           {span.sourceLink && !hideSpanName && (
                             <a className="span-source-link" href={span.sourceLink} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} title={t("openSource", "Open source")} style={{ color: spanTextColor }}><ExternalLink size={9} strokeWidth={3} /></a>
@@ -4565,7 +4582,7 @@ const TimelineView = forwardRef(function TimelineView({
               <div
                 key={span.id}
                 data-id={span.id}
-                className={`span-item ${isSelected ? "is-selected" : ""}${span.spanSize === "thin" ? " span-thin" : ""}${span.spanSize === "thick" ? " span-thick" : ""}${isExtension ? " span-extension" : ""}${extensionChildLarger ? " span-extension-child-larger" : ""}${extensionParentLarger ? " span-extension-parent-larger" : ""}${thinConnectorChild ? " span-thin-connector-child" : ""}${thinConnectorMergeOut ? " span-thin-connector-merge-out" : ""}`}
+                className={`span-item ${isSelected ? "is-selected" : ""}${span.spanSize === "thin" ? " span-thin" : ""}${span.spanSize === "thick" ? " span-thick" : ""}${isExtension ? " span-extension" : ""}${extensionChildLarger ? " span-extension-child-larger" : ""}${extensionParentLarger ? " span-extension-parent-larger" : ""}${thinConnectorChild ? " span-thin-connector-child" : ""}${thinConnectorMergeOut ? " span-thin-connector-merge-out" : ""}${span.labelOutside ? " span-label-outside" : ""}`}
                 style={{
                   "--span-fill": span.color || "var(--secondary-text)",
                   ...(getSpanFontSize(span) && { fontSize: `${getSpanFontSize(span)}px` }),
@@ -4585,7 +4602,7 @@ const TimelineView = forwardRef(function TimelineView({
               >
                 <>
                   {!hideSpanName && (
-                    <span className="span-title" style={{ color: spanTextColor }}>{span.title}</span>
+                    <span className="span-title" style={span.labelOutside ? undefined : { color: spanTextColor }}>{span.title}</span>
                   )}
                   {!hideSpanYears && (
                     <span className="span-years" style={{ color: spanTextColor, opacity: 0.7 }}>

@@ -104,6 +104,10 @@
       "description": "Kleur de achtergrond van gebeurtenissen in de kleur van hun bovenliggende periode.",
       "label": "Gebeurtenissen kleuren op bovenliggende periode"
     },
+    "spanLabelsOutside": {
+      "description": "",
+      "label": ""
+    },
     "theme": {
       "default": "Standaard (app-thema)",
       "description": "Kies een kleurthema voor de tijdlijn.",

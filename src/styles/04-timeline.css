@@ -377,6 +377,31 @@
   text-overflow: ellipsis;
 }
 
+.span-item.span-label-outside {
+  overflow: visible;
+}
+
+.span-item.span-label-outside .span-title {
+  position: absolute;
+  left: calc(100% + 6px);
+  margin-left: 0;
+  overflow: visible;
+  color: var(--span-fill);
+  /* halo so event stems passing behind don't strike through the text */
+  --halo: var(--span-label-halo, var(--app-bg));
+  text-shadow:
+    0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo),
+    0 0 3px var(--halo), 0 0 4px var(--halo), 0 0 5px var(--halo), 0 0 6px var(--halo);
+}
+
+.span-item.span-label-outside .span-years,
+.span-item.span-label-outside .span-duration,
+.span-item.span-label-outside .span-source-link,
+.span-item.span-label-outside .pinned-tags,
+.span-item.span-label-outside .span-description {
+  display: none;
+}
+
 .span-years {
   margin-left: 7px;
   color: var(--ui-muted);

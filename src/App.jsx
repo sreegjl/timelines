@@ -1515,6 +1515,7 @@ function App() {
       if (!nextFile.eventWidth || nextFile.eventWidth === 150) delete nextFile.eventWidth;
       if (!nextFile.eventFontSize || nextFile.eventFontSize === 10) delete nextFile.eventFontSize;
       if (!nextFile.thinConnectors) delete nextFile.thinConnectors;
+      if (!nextFile.spanLabelsOutside) delete nextFile.spanLabelsOutside;
       if (!nextFile.curvedConnections) delete nextFile.curvedConnections;
       if (!nextFile.eventLinesToGroupBottom) delete nextFile.eventLinesToGroupBottom;
       if (!nextFile.hideDecimals) delete nextFile.hideDecimals;

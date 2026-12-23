@@ -104,6 +104,10 @@
       "description": "Teinter l'arrière-plan des événements selon la couleur de leur intervalle parent.",
       "label": "Colorer les événements selon l'intervalle parent"
     },
+    "spanLabelsOutside": {
+      "description": "",
+      "label": ""
+    },
     "theme": {
       "default": "Par défaut (thème de l'application)",
       "description": "Choisissez un thème de couleurs pour la chronologie.",

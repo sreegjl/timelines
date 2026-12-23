@@ -104,6 +104,10 @@
       "description": "Aplica ao fundo dos eventos a cor do período pai.",
       "label": "Colorir eventos pela cor do período pai"
     },
+    "spanLabelsOutside": {
+      "description": "",
+      "label": ""
+    },
     "theme": {
       "default": "Padrão (tema do aplicativo)",
       "description": "Escolha um tema de cores para a linha do tempo.",

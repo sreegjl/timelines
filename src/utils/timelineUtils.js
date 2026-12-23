@@ -235,6 +235,7 @@ export function layoutSpans({
   timelineStart,
   timelineEnd,
   belowLine = false,
+  measureSpanLabel = null,
 }) {
   const spanLaneEnds = [];
   const spanLaneIntervals = [];
@@ -271,8 +272,9 @@ export function layoutSpans({
   const isThinSpan = (s) => getEffectiveSize(s) === "thin";
 
   function spanFitsAllNeededLanes(lane, span, rootId) {
-    if (!spanFitsInLane(lane, span.start, span.end, rootId)) return false;
-    if (isThickSpan(span) && !spanFitsInLane(lane + 1, span.start, span.end, rootId)) return false;
+    const labelPx = labelOverflowById[span.id] ?? 0;
+    if (!spanFitsInLane(lane, span.start, span.end, rootId, labelPx)) return false;
+    if (isThickSpan(span) && !spanFitsInLane(lane + 1, span.start, span.end, rootId, labelPx)) return false;
     return true;
   }
 
@@ -348,6 +350,26 @@ export function layoutSpans({
     return result;
   };
 
+  // A name too long for its bar is drawn just past the bar's end, so that room is kept free in
+  // the row. Not when a same-row continuation starts there: the label would sit on top of it.
+  const SPAN_LABEL_INSET = 12;
+  const SPAN_LABEL_OUTSIDE_GAP = 6;
+  const hasSameRowChild = new Set(
+    Object.values(spanChildPlacement).filter((p) => isSameRowMode(p.mode)).map((p) => p.parentId)
+  );
+  const labelOverflowById = {};
+  if (measureSpanLabel) {
+    for (const span of spans) {
+      if (span.hideDetails === true || span.hideName === true || hasSameRowChild.has(span.id)) continue;
+      const startPx = Math.max(yearToPx(span.start), timelineStart != null ? yearToPx(timelineStart) : -Infinity);
+      const endPx = Math.min(yearToPx(span.end), timelineEnd != null ? yearToPx(timelineEnd) : Infinity);
+      const labelWidth = measureSpanLabel(span);
+      if (labelWidth + SPAN_LABEL_INSET > endPx - startPx) {
+        labelOverflowById[span.id] = labelWidth + SPAN_LABEL_OUTSIDE_GAP * 2;
+      }
+    }
+  }
+
   const spansOverlap = (startA, endA, startB, endB) =>
     startA < endB && endA > startB;
 
@@ -360,9 +382,9 @@ export function layoutSpans({
 
   const processed = new Set();
 
-  function spanFitsInLane(lane, start, end, rootId) {
+  function spanFitsInLane(lane, start, end, rootId, extraRightPx = 0) {
     const startPx = yearToPx(start);
-    const endPx = yearToPx(end);
+    const endPx = yearToPx(end) + extraRightPx;
     const intervals = spanLaneIntervals[lane] || [];
     const hasCollision = intervals.some(({ startPx: existingStartPx, endPx: existingEndPx }) => {
       return !(existingEndPx + SPAN_GAP <= startPx || endPx + SPAN_GAP <= existingStartPx);
@@ -488,14 +510,15 @@ export function layoutSpans({
       }
     }
 
-    spanLaneEnds[lane] = right;
+    const occupiedRight = right + (labelOverflowById[span.id] ?? 0);
+    spanLaneEnds[lane] = occupiedRight;
     if (!spanLaneIntervals[lane]) spanLaneIntervals[lane] = [];
-    spanLaneIntervals[lane].push({ startPx: left, endPx: right });
+    spanLaneIntervals[lane].push({ startPx: left, endPx: occupiedRight });
 
     if (thick) {
-      spanLaneEnds[lane + 1] = right;
+      spanLaneEnds[lane + 1] = occupiedRight;
       if (!spanLaneIntervals[lane + 1]) spanLaneIntervals[lane + 1] = [];
-      spanLaneIntervals[lane + 1].push({ startPx: left, endPx: right });
+      spanLaneIntervals[lane + 1].push({ startPx: left, endPx: occupiedRight });
     }
 
     spanLaneById[span.id] = lane;
@@ -527,6 +550,7 @@ export function layoutSpans({
       top: top + topOffset,
       lane,
       spanHeight,
+      labelOutside: labelOverflowById[span.id] != null,
     });
 
     const children = [];

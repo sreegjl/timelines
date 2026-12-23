@@ -104,6 +104,10 @@
       "description": "Tint event backgrounds to match their parent span's color.",
       "label": "Color Events by Parent Span"
     },
+    "spanLabelsOutside": {
+      "description": "When a span's name doesn't fit inside it, show the name just past the span's end instead of cutting it off.",
+      "label": "Labels Beside Short Spans"
+    },
     "theme": {
       "default": "Default (App Theme)",
       "description": "Choose a color theme for the timeline.",

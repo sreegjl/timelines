@@ -105,6 +105,7 @@ export default function SettingsModal({
   const [eventWidth, setEventWidth] = useState(150);
   const [eventFontSize, setEventFontSize] = useState(10);
   const [thinConnectors, setThinConnectors] = useState(false);
+  const [spanLabelsOutside, setSpanLabelsOutside] = useState(false);
   const [curvedConnections, setCurvedConnections] = useState(false);
   const [hideSpanConnectors, setHideSpanConnectors] = useState(false);
   const [eventLinesToGroupBottom, setEventLinesToGroupBottom] = useState(false);
@@ -170,6 +171,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    spanLabelsOutside,
     curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
@@ -357,6 +359,7 @@ export default function SettingsModal({
         setEventWidth(rawWidth ?? 150);
         setEventFontSize(rawFontSize ?? 10);
         setThinConnectors(Boolean(timelineData.file.thinConnectors));
+        setSpanLabelsOutside(Boolean(timelineData.file.spanLabelsOutside));
         setCurvedConnections(Boolean(timelineData.file.curvedConnections));
         setHideSpanConnectors(Boolean(timelineData.file.hideSpanConnectors));
         setEventLinesToGroupBottom(Boolean(timelineData.file.eventLinesToGroupBottom));
@@ -523,6 +526,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    spanLabelsOutside,
     curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
@@ -1195,6 +1199,24 @@ export default function SettingsModal({
                       type="checkbox"
                       checked={thinConnectors}
                       onChange={(e) => setThinConnectors(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Span Labels Outside */}
+              <div className="settings-row">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("appearance.spanLabelsOutside.label", "Labels Beside Short Spans")}</div>
+                  <div className="settings-row-description">{t("appearance.spanLabelsOutside.description", "When a span's name doesn't fit inside it, show the name just past the span's end instead of cutting it off.")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={spanLabelsOutside}
+                      onChange={(e) => setSpanLabelsOutside(e.target.checked)}
                     />
                     <span className="settings-toggle-slider"></span>
                   </label>
