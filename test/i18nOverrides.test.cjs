@@ -75,7 +75,7 @@ test("update downloads changed catalogs only and records the check", async () =>
   const fetched = [];
   const fetch = async (url) => {
     fetched.push(url);
-    if (url.includes("api.github.com")) return { ok: true, json: async () => ({ tree }) };
+    if (new URL(url).hostname === "api.github.com") return { ok: true, json: async () => ({ tree }) };
     return { ok: true, text: async () => JSON.stringify({ url }) };
   };
   const store = createTranslationStore({ localDir: tempDir(), downloadedDir, fetch, userAgent: "test" });
