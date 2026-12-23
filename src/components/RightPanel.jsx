@@ -1861,7 +1861,7 @@ export default function RightPanel({
                         className="span-relation-dropdown-btn"
                         onClick={() => setIsSpanRelationOpen((v) => !v)}
                       >
-                        {spanRelationType === "branch" ? "Branch from" : "Extend from"}
+                        {spanRelationType === "branch" ? t("relationType.branchFrom", "Branch from") : t("relationType.extendFrom", "Extend from")}
                         <ChevronDown size={10} />
                       </button>
                       {isSpanRelationOpen && (
@@ -3091,7 +3091,7 @@ export default function RightPanel({
               type="button"
               disabled={!prevElement}
               onClick={onSelectPrevious}
-              title={prevElement ? `Previous: ${prevElement.title}` : "No previous element"}
+              title={prevElement ? t("rightPanel.nav.previous", "Previous: {{title}}", { title: prevElement.title }) : t("rightPanel.nav.noPrevious", "No previous element")}
             >
               <ChevronLeft size={15} />
             </button>
@@ -3100,7 +3100,7 @@ export default function RightPanel({
               type="button"
               disabled={!nextElement}
               onClick={onSelectNext}
-              title={nextElement ? `Next: ${nextElement.title}` : "No next element"}
+              title={nextElement ? t("rightPanel.nav.next", "Next: {{title}}", { title: nextElement.title }) : t("rightPanel.nav.noNext", "No next element")}
             >
               <ChevronRight size={15} />
             </button>

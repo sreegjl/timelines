@@ -529,7 +529,12 @@ const TimelineView = forwardRef(function TimelineView({
   const isMac = navigator.userAgent?.includes("Mac");
   const fmtKey = (bind) => {
     if (!bind?.keys?.length) return "";
-    return bind.keys.map((k) => k === "Ctrl" ? (isMac ? "Cmd" : "Ctrl") : k === "Alt" ? (isMac ? "Option" : "Alt") : k).join("+");
+	return bind.keys.map((k) => {
+		if (k === "Ctrl") return isMac ? "Cmd" : "Ctrl";
+		if (k === "Alt") return isMac ? "Option" : "Alt";
+		if (k === "Space") return t("common:keybinds.space", "Space");
+		return k;
+	}).join("+");
   };
   const btnTip = (label, bind) => {
     const s = fmtKey(bind);
@@ -2329,7 +2334,7 @@ const TimelineView = forwardRef(function TimelineView({
     return (
     <>
       <div className="fm-header">
-        <span className="fm-header-title"><ListFilter size={12} /> Filters</span>
+        <span className="fm-header-title"><ListFilter size={12} /> {t("filters.title", "Filters")}</span>
         {isModal ? (
           <button
             type="button"
@@ -5077,8 +5082,10 @@ const TimelineView = forwardRef(function TimelineView({
         <div className="map-pick-banner">
           <MapPin size={14} />
           <span>
-            Click the map to set coordinates
-            {coordPickRequest.title ? ` for "${coordPickRequest.title}"` : ""}
+            {coordPickRequest.title
+              ? t("map.pickCoordinatesWithTitle", "Click the map to set coordinates for {{title}}", { title: coordPickRequest.title })
+              : t("map.pickCoordinates", "Click the map to set coordinates")
+            }
           </span>
           <span className="map-pick-banner-hint">{t("mapPick.escToCancel", "Esc to cancel")}</span>
         </div>
@@ -5186,8 +5193,8 @@ const TimelineView = forwardRef(function TimelineView({
         <button
           className="slider-play-button"
           onClick={handlePlayPause}
-          aria-label={isPlaying ? "Pause" : playbackPrefs.reverse ? t("playback.playReverse", "Play in reverse") : "Play"}
-          data-tooltip={btnTip(isPlaying ? "Pause" : playbackPrefs.reverse ? t("playback.playReverse", "Play in reverse") : "Play", keybinds.play)}
+          aria-label={isPlaying ? t("playback.pause", "Pause") : playbackPrefs.reverse ? t("playback.playReverse", "Play in reverse") : t("playback.play", "Play")}
+          data-tooltip={btnTip(isPlaying ? t("playback.pause", "Pause") : playbackPrefs.reverse ? t("playback.playReverse", "Play in reverse") : t("playback.play", "Play"), keybinds.play)}
         >
           {isPlaying ? (
             <Pause size={16} strokeWidth={2} />

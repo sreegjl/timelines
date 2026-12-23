@@ -12,6 +12,7 @@
     "edit": "Editar",
     "exit": "Sair",
     "expand": "Expandir",
+    "import": "Importar",
     "moreOptions": "Mais opções",
     "ok": "Confirmar",
     "open": "Abrir",
@@ -25,6 +26,9 @@
   "errorBoundary": {
     "crashed": "{{name}} apresentou um erro",
     "reload": "Recarregar painel"
+  },
+  "keybinds": {
+    "space": "Espaço"
   },
   "loading": "Carregando…",
   "panels": {

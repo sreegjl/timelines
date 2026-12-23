@@ -143,6 +143,7 @@
   "files": {
     "assetsFolder": "Assets Folder",
     "choose": "Choose...",
+    "defaultStorage": "Default app storage",
     "notesFolder": "Notes Folder",
     "timelineFolder": "Timeline Folder",
     "useDefault": "Use Default"
@@ -270,11 +271,15 @@
     "version": {
       "available": "A new update is available. Would you like to download it?",
       "checkFailed": "Update check failed",
+      "checkForUpdates": "Check for Updates",
+      "checking": "Checking…",
+      "downloading": "Downloading…",
       "downloadLatest": "Download Latest Release",
       "downloadUpdate": "Download Update",
       "label": "Version {{version}}",
       "notNow": "Not Now",
       "readyToInstall": "Ready to install",
+      "restartAndInstall": "Restart & Install",
       "upToDate": "You have the latest version installed.",
       "whatsNew": "See what's new in <1>v{{version}}</1>."
     }
@@ -376,6 +381,7 @@
     "sync": "Sync (Experimental)"
   },
   "sync": {
+    "authExpired": "The saved token no longer works. Paste a replacement to resume sync.",
     "autoSync": {
       "description": "Sync changes automatically after the selected idle interval.",
       "label": "Auto Sync"
@@ -391,6 +397,10 @@
     "confirmDisconnect": "Disconnect git sync from this device?",
     "confirmRebuildMirror": "Rebuild the local mirror? This deletes the mirror clone and re-exports your library. Your timelines are not affected.",
     "confirmRestoreVersion": "Restore this version as a copy in your library?",
+    "connectedOwnerRepo": "Connected to {{repoOwner}}/{{repo}}.",
+    "connectedRemote": "Connected to your remote repository.",
+    "connecting": "Connecting…",
+    "connectRepo": "Connect Repo",
     "desktopOnly": "Git sync is only available in the desktop app.",
     "detail": {
       "authExpired": "The saved token no longer works. Paste a replacement token below to resume syncing.",
@@ -401,31 +411,46 @@
       "syncing": "A sync is currently running. Local and remote changes will reconcile automatically."
     },
     "disconnect": "Disconnect",
+    "excludeSyncDescription": "Unchecking a timeline or folder adds it to the shared exclusion list stored in this repo. Other devices stop syncing it after they pull the change.",
     "generateReadme": {
       "description": "Write a README listing your timelines and viewer links into the repo. Turn off to keep the repo file-only. A README you wrote yourself is never touched.",
       "label": "Generate README"
     },
     "label": "Git Sync",
+    "loadingHistory": "Loading history…",
     "machineLabel": {
       "description": "Identifies this device in commit messages and conflict copies.",
       "label": "Machine Label",
       "placeholder": "machine label"
     },
     "mirror": "Mirror",
+    "mirrorDescription": "Timelines keeps a local clone of the repo{{MirrorBytes}}. Rebuild it if history grows large or the mirror looks out of sync; your library is never touched.",
     "noHistory": "No synced history found for this timeline yet.",
     "noLocalTimelines": "No local timelines found.",
     "openRemote": "Open Remote",
+    "rebuilding": "Rebuilding…",
+    "rebuildMirror": "Rebuild Mirror",
     "repository": "Repository",
     "repositoryOptions": "Repository Options",
     "repositoryUrl": "Repository URL",
+    "restoreCopy": "Restore as Copy",
+    "restoring": "Restoring…",
+    "rotateToken": "Rotate the saved token without reconnecting the repo.",
+    "setupDescription": "Sync this library across devices using your own Git repository. Follow the steps below to connect one.",
     "share": {
       "copied": "Copied",
+      "copyExactLink": "Copy Exact Link",
       "copyLink": "Copy Link",
       "exactLink": "Last Synced Exact-Version Link",
+      "githubLink": "GitHub Link (works for you while signed in)",
       "githubOnly": "Viewer links currently work for GitHub remotes and require the repo to be public.",
       "latestLink": "Latest Branch Link",
+      "loading": "Loading share info…",
       "noViewerLink": "This remote does not map to a GitHub viewer link yet.",
       "pending": "This timeline has local changes or unpushed commits. Sync before sharing if you want the latest version online.",
+      "privateRepository": "This GitHub repository is private, so viewer links will not work for other people. Make the repo public to share it.",
+      "publicRepository": "Anyone with these links can view this timeline while the repo stays public.",
+      "publicRepositoryUnableCheck": "Viewer links require the repo to be public. Could not check this repo's visibility right now.",
       "syncAndCopy": "Sync & Copy"
     },
     "status": "Status",
@@ -444,7 +469,10 @@
       }
     },
     "syncedTimelines": "Synced Timelines",
-    "token": "Personal Access Token"
+    "syncing": "Syncing",
+    "syncNow": "Sync Now",
+    "token": "Personal Access Token",
+    "unknownAuthor": "Unknown author"
   },
   "title": "SETTINGS"
 }

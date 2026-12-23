@@ -24,6 +24,7 @@
     "alsoDeleteImages": "Excluir também as imagens desta linha do tempo",
     "alsoDeleteNotes": "Excluir também as notas desta linha do tempo",
     "closeAria": "Fechar janela de exclusão",
+    "confirmText": "Você tem certeza que deseja deletar \"{{fileName}}\"? Esta ação não pode ser desfeita.",
     "title": "Excluir linha do tempo"
   },
   "deleteElement": {
@@ -413,11 +414,15 @@
     "importMessage_other": "Importação concluída, mas não foi possível gravar {{count}} arquivos incluídos:",
     "importTitle": "Importação concluída"
   },
+  "sortAscending": "Crescente",
   "sortBy": "Ordenar por",
+  "sortByField": "Ordernar por \"{{field}}\"",
+  "sortDescending": "Decrescente",
+  "sortedByField": "Ordenado por \"{{field}}\", {{direction}}. Clique para inverter.",
   "sortHeaders": {
     "eras": "Eras",
     "events": "Eventos",
-    "folder": "Localização",
+    "folder": "Pasta",
     "modified": "Modificado",
     "name": "Nome",
     "spans": "Períodos"

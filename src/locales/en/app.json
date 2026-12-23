@@ -21,6 +21,7 @@
     "alsoDeleteImages": "Also delete images for this timeline",
     "alsoDeleteNotes": "Also delete notes for this timeline",
     "closeAria": "Close delete dialog",
+    "confirmText": "Are you sure you want to delete \"{{fileName}}\"? This cannot be undone.",
     "title": "DELETE TIMELINE"
   },
   "deleteElement": {
@@ -398,7 +399,11 @@
     "importMessage_other": "Imported, but {{count}} bundled files could not be written:",
     "importTitle": "IMPORT FINISHED"
   },
+  "sortAscending": "ascending",
   "sortBy": "Sort by",
+  "sortByField": "Sort by \"{{field}}\"",
+  "sortDescending": "descending",
+  "sortedByField": "Sorted by \"{{field}}\", {{direction}}. Click to reverse.",
   "sortHeaders": {
     "eras": "Eras",
     "events": "Events",

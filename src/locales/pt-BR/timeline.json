@@ -115,7 +115,7 @@
     "name": "Nome",
     "parent": "Elemento pai",
     "pickCoordinates": "Selecionar coordenadas no mapa",
-    "size": "Tamanho",
+    "size": "Largura",
     "sizeLower": "Tamanho",
     "startDate": "Data inicial",
     "tags": "Etiquetas",
@@ -154,6 +154,7 @@
     "tagCount_many": "{{count}} de etiquetas",
     "tagCount_other": "{{count}} etiquetas",
     "tagHint": "{{action}} · Clique com Shift para {{queryAction}} a consulta",
+    "title": "Filtros",
     "toggleAndOr": "Alternar entre E / OU",
     "useAsLabel": "Usar como rótulo"
   },
@@ -201,15 +202,17 @@
     "wholeTimeline": "Linha do tempo inteira"
   },
   "map": {
-    "autoRotate": "",
-    "mode": "",
-    "routeDone": "",
-    "routeEditor": "",
-    "routeEditorHint": "",
-    "routeGhostHint": "",
-    "routeHandleHint": "",
-    "routeStraighten": "",
-    "unavailable": ""
+    "autoRotate": "Rotação automática",
+    "mode": "Estilo do mapa",
+    "pickCoordinates": "Clique no mapa para selecionar as coordenadas",
+    "pickCoordinatesWithTitle": "Clique no mapa para selecionar as coordenadas para {{title}}",
+    "routeDone": "Concluído",
+    "routeEditor": "Traçado da rota",
+    "routeEditorHint": "Arraste os pontos pequenos para curvar este trecho. Clique duas vezes em um ponto para removê-lo.",
+    "routeGhostHint": "Arraste para curvar a rota",
+    "routeHandleHint": "Arraste para mover; clique duas vezes para remover",
+    "routeStraighten": "Endireitar",
+    "unavailable": "O mapa precisa de WebGL, que não está disponível aqui"
   },
   "mapPick": {
     "escToCancel": "Esc para cancelar"
@@ -265,11 +268,17 @@
     "forward": "Avançar",
     "loop": "Repetir",
     "options": "Opções de reprodução",
+    "pause": "Pausar",
+    "play": "Reproduzir",
     "playReverse": "Reproduzir em sentido inverso",
     "reverse": "Inverter",
     "slower": "Mais devagar",
     "speed": "Velocidade",
     "switchDirection": "Alternar direção"
+  },
+  "relationType": {
+    "branchFrom": "Ramificado de",
+    "extendFrom": "Extendido de"
   },
   "rightPanel": {
     "addProperty": "Adicionar propriedade",
@@ -299,6 +308,12 @@
     "fontSizeLarger": "Maior",
     "fontSizeSmaller": "Menor",
     "maximizePanel": "Maximizar painel",
+    "nav": {
+      "next": "Próximo: {{title}}",
+      "noNext": "Não há próximo elemento",
+      "noPrevious": "Não há elemento anterior",
+      "previous": "Anterior: {{title}}"
+    },
     "noContiguousSpans": "Nenhum período termina antes deste",
     "noMatchingEvents": "Nenhum evento correspondente",
     "noMatchingSpans": "Nenhum período correspondente",
@@ -394,9 +409,9 @@
     "timelineDivider": "Linha do tempo"
   },
   "sizes": {
-    "extraThick": "Muito espessa",
+    "extraThick": "Muito grossa",
     "normal": "Normal",
-    "thick": "Espessa",
+    "thick": "Grossa",
     "thin": "Fina"
   },
   "sources": {
@@ -443,8 +458,8 @@
     "calendarView": "Visualização do calendário",
     "export": "Exportar",
     "filter": "Filtrar",
-    "flatMap": "",
-    "globe": "",
+    "flatMap": "Mapa plano",
+    "globe": "Globo",
     "mapView": "Ver mapa",
     "new": "Novo",
     "searchPlaceholder": "Pesquisar…",

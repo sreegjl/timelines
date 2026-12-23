@@ -152,6 +152,7 @@
     "tagCount_one": "{{count}} tag",
     "tagCount_other": "{{count}} tags",
     "tagHint": "{{action}} · Shift-klik om {{queryAction}} in de zoekopdracht",
+    "title": "",
     "toggleAndOr": "Wisselen tussen EN / OF",
     "useAsLabel": "Gebruiken als label"
   },
@@ -201,6 +202,8 @@
   "map": {
     "autoRotate": "Automatisch draaien",
     "mode": "Kaartstijl",
+    "pickCoordinates": "",
+    "pickCoordinatesWithTitle": "",
     "routeDone": "",
     "routeEditor": "",
     "routeEditorHint": "",
@@ -262,11 +265,17 @@
     "forward": "Vooruit",
     "loop": "Herhalen",
     "options": "Afspeelopties",
+    "pause": "",
+    "play": "",
     "playReverse": "Achteruit afspelen",
     "reverse": "Achteruit",
     "slower": "Langzamer",
     "speed": "Snelheid",
     "switchDirection": "Richting wisselen"
+  },
+  "relationType": {
+    "branchFrom": "",
+    "extendFrom": ""
   },
   "rightPanel": {
     "addProperty": "Eigenschap toevoegen",
@@ -296,6 +305,12 @@
     "fontSizeLarger": "Groter",
     "fontSizeSmaller": "Kleiner",
     "maximizePanel": "Paneel maximaliseren",
+    "nav": {
+      "next": "",
+      "noNext": "",
+      "noPrevious": "",
+      "previous": ""
+    },
     "noContiguousSpans": "Geen perioden die eerder eindigen",
     "noMatchingEvents": "Geen overeenkomende gebeurtenissen",
     "noMatchingSpans": "Geen overeenkomende perioden",
