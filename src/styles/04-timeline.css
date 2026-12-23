@@ -130,6 +130,20 @@
   color: var(--text-primary);
 }
 
+/* On-screen grid, drawn by drawGrid in TimelineView; .grid-line replaces it in exports */
+.grid-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.grid-lines path {
+  stroke: var(--text-primary);
+}
+
 .grid-line {
   position: absolute;
   top: -10000px;

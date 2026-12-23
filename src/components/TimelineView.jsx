@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle, Fragment, useCallback, lazy, Suspense, useDeferredValue } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslation, Trans } from "react-i18next";
 import {
   pickStep,
@@ -8,6 +8,8 @@ import {
   buildSpanMergePlacement,
   calcSpanBandHeight,
   layoutSpans,
+  createEventMeasurer,
+  groupByKey,
   layoutEvents,
   formatYear,
   withApproxLabel,
@@ -59,6 +61,25 @@ const readAppFontStack = () => {
   const root = document.documentElement;
   return root.style.getPropertyValue("--app-font-family").trim()
     || getComputedStyle(root).getPropertyValue("--app-font-family").trim();
+};
+
+// In viewport sizes: how far past the viewport to draw, and how close to that edge a pan gets before drawing more
+const DRAW_MARGIN = 0.5;
+const DRAW_SLACK = 0.15;
+// Labels and shadows reach past the box used for the check
+const DRAW_BLEED_PX = 120;
+const OUTSIDE_LABEL_PX = 1000;
+const SLIDER_COMMIT_MS = 150;
+
+const firstMarkFrom = (marks, px) => {
+  let low = 0;
+  let high = marks.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (marks[mid].px < px) low = mid + 1;
+    else high = mid;
+  }
+  return low;
 };
 
 // Matches the :active ring transition in 04-timeline.css
@@ -656,7 +677,17 @@ const TimelineView = forwardRef(function TimelineView({
   const sliderElementRef = useRef(null);
   const yearLabelRef = useRef(null);
   const viewportIndicatorRef = useRef(null);
-  const lastGridScaleRef = useRef(null);
+  const gridLinesRef = useRef(null);
+  const gridYearLabelsRef = useRef(null);
+  const gridDrawnRef = useRef({ container: null, marks: null, scale: null, labelMarks: [], nodes: new Map() });
+  const groupBandsRef = useRef(null);
+  const [drawWindow, setDrawWindow] = useState(null);
+  const drawWindowRef = useRef(null);
+  const drawGridRef = useRef(null);
+  const viewportSizeRef = useRef({ width: 0, height: 0 });
+  // Exports read the live DOM, so they need every element drawn
+  const [drawAllForExport, setDrawAllForExport] = useState(false);
+  const drawAllCountRef = useRef(0);
   const zoomButtonOffset = isRightPanelOpen ? rightPanelWidth + 20 : 20;
   const sliderOffset = (isLeftPanelOpen ? leftPanelWidth : 0) - (isRightPanelOpen ? rightPanelWidth : 0);
 
@@ -965,8 +996,9 @@ const TimelineView = forwardRef(function TimelineView({
         PX_PER_YEAR,
         timelineWidth,
         yearToPx,
+        // Equal, as in the full layout, or the first view opens off-center
         calculatedHeight: 1000,
-        BASE_LINE_Y: 500,
+        BASE_LINE_Y: 1000,
         exportTop: 0,
         exportBottom: 1100,
         normalizedScaleSections,
@@ -1059,21 +1091,28 @@ const TimelineView = forwardRef(function TimelineView({
     const GROUP_LINE_CLEARANCE = 34;
     const EMPTY_GROUP_OFFSET_BELOW = GROUP_LINE_CLEARANCE;
     const EMPTY_GROUP_OFFSET_ABOVE = GROUP_LINE_CLEARANCE;
+    const spansByGroup = groupByKey(visibleAdjustedSpans, (span) => span.groupId);
+    const eventsByGroup = groupByKey(visibleAdjustedEvents, (event) => event.groupId);
+    const measurer = createEventMeasurer({
+      EVENT_WIDTH,
+      fixedEventHeight: Boolean(file.fixedEventHeight),
+      eventWidth: evWidth,
+      eventFontSize: evFontSize,
+      fontFamily: resolvedFont,
+      pinnedTags,
+    });
     const tempGroupLayoutsRaw = groupsByStack.map((group, index) => {
-      const spansInGroup = visibleAdjustedSpans.filter((span) => span.groupId === group.id);
-      const eventsInGroup = visibleAdjustedEvents.filter((event) => event.groupId === group.id);
+      const spansInGroup = spansByGroup.get(group.id) ?? [];
+      const eventsInGroup = eventsByGroup.get(group.id) ?? [];
       const spanIdsInGroup = new Set(spansInGroup.map((span) => span.id));
-      const groupSpanChildPlacement = Object.fromEntries(
-        Object.entries(globalSpanChildPlacement).filter(
-          ([childId, placement]) => spanIdsInGroup.has(childId) && spanIdsInGroup.has(placement.parentId)
-        )
-      );
-      const groupSpanMergePlacement = Object.fromEntries(
-        Object.entries(globalSpanMergePlacement)
-          .filter(([childId]) => spanIdsInGroup.has(childId))
-          .map(([childId, placement]) => [childId, { parentIds: placement.parentIds.filter((id) => spanIdsInGroup.has(id)) }])
-          .filter(([, placement]) => placement.parentIds.length > 0)
-      );
+      const groupSpanChildPlacement = {};
+      const groupSpanMergePlacement = {};
+      for (const { id } of spansInGroup) {
+        const placement = globalSpanChildPlacement[id];
+        if (placement && spanIdsInGroup.has(placement.parentId)) groupSpanChildPlacement[id] = placement;
+        const mergeParentIds = globalSpanMergePlacement[id]?.parentIds.filter((parentId) => spanIdsInGroup.has(parentId));
+        if (mergeParentIds?.length > 0) groupSpanMergePlacement[id] = { parentIds: mergeParentIds };
+      }
 
       const isBelowLine = group.belowLine === true;
       const { finalSpans: tempSpans, spanLaneEnds } = layoutSpans({
@@ -1099,6 +1138,7 @@ const TimelineView = forwardRef(function TimelineView({
       );
       const tempEvents = layoutEvents({
         events: eventsInGroup,
+        measurer,
         yearToPx,
         BASE_LINE_Y: TEMP_BASE_LINE_Y,
         spanBandHeight,
@@ -1106,11 +1146,6 @@ const TimelineView = forwardRef(function TimelineView({
         EVENT_GAP,
         LANE_SPACING,
         BOX_OFFSET,
-        fixedEventHeight: Boolean(file.fixedEventHeight),
-        eventWidth: evWidth,
-        eventFontSize: evFontSize,
-        fontFamily: resolvedFont,
-        pinnedTags,
         negID: file.negID,
         posID: file.posID,
         approxID: file.approxID,
@@ -1153,11 +1188,8 @@ const TimelineView = forwardRef(function TimelineView({
         belowLine: isBelowLine,
         yOffset: 0,
         index,
-        spansInGroup,
-        eventsInGroup,
-        spanBandHeight,
-        spanChildPlacement: groupSpanChildPlacement,
-        spanMergePlacement: groupSpanMergePlacement,
+        tempSpans,
+        tempEvents,
         hasItems,
         contentTop,
         contentBottom,
@@ -1165,6 +1197,7 @@ const TimelineView = forwardRef(function TimelineView({
         bandTop,
       };
     });
+    measurer.dispose();
 
     // Auto-hide empty groups: drop groups with no spans/events so they take no
     // vertical space and render no empty band on the timeline.
@@ -1247,61 +1280,11 @@ const TimelineView = forwardRef(function TimelineView({
     const exportTop = Math.max(0, BASE_LINE_Y - aboveBaseline - EXPORT_PAD);
     const exportBottom = BASE_LINE_Y + belowBaseline + EXPORT_PAD;
 
-    const groupLayoutsRaw = tempGroupLayouts.map((group) => {
-      const { finalSpans: rawFinalSpans } = layoutSpans({
-        spans: group.spansInGroup,
-        yearToPx,
-        BASE_LINE_Y,
-        SPAN_HEIGHT,
-        SPAN_OFFSET,
-        SPAN_GAP,
-        SPAN_VERTICAL_GAP,
-        spanChildPlacement: group.spanChildPlacement,
-        spanMergePlacement: group.spanMergePlacement,
-        timelineStart: file.start,
-        timelineEnd: file.end,
-        belowLine: group.belowLine,
-        measureSpanLabel: file?.spanLabelsOutside === true ? measureSpanLabel : null,
-      });
-
-      const rawFinalEvents = layoutEvents({
-        events: group.eventsInGroup,
-        yearToPx,
-        BASE_LINE_Y,
-        spanBandHeight: group.spanBandHeight,
-        EVENT_WIDTH,
-        EVENT_GAP,
-        LANE_SPACING,
-        BOX_OFFSET,
-        fixedEventHeight: Boolean(file.fixedEventHeight),
-        eventWidth: evWidth,
-        eventFontSize: evFontSize,
-        fontFamily: resolvedFont,
-        pinnedTags,
-        negID: file.negID,
-        posID: file.posID,
-        approxID: file.approxID,
-        useCalendar: useCalendar,
-        hideDecimals: file.hideDecimals,
-        belowLine: group.belowLine,
-      });
-
-      const finalSpans = rawFinalSpans.map((span) => ({
-        ...span,
-        groupId: group.id,
-        top: span.top + group.yOffset,
-      }));
-      const finalEvents = rawFinalEvents.map((event) => ({
-        ...event,
-        groupId: group.id,
-        top: event.top + group.yOffset,
-      }));
-
-      return {
-        ...group,
-        finalSpans,
-        finalEvents,
-      };
+    // Tops are offsets from the line, so the final layout is the first pass moved to the real one
+    const groupLayoutsRaw = tempGroupLayouts.map(({ tempSpans, tempEvents, ...group }) => {
+      const dy = BASE_LINE_Y - TEMP_BASE_LINE_Y + group.yOffset;
+      const place = (item) => ({ ...item, groupId: group.id, top: item.top + dy });
+      return { ...group, finalSpans: tempSpans.map(place), finalEvents: tempEvents.map(place) };
     });
 
     const getGroupExtent = (group) => {
@@ -1699,6 +1682,9 @@ const TimelineView = forwardRef(function TimelineView({
   const gapBranchIds = useMemo(() => new Set(gapRelationPairs.map((pair) => pair.toId)), [gapRelationPairs]);
   // Event boxes vary with thumbnails, font size, wrapping and theme padding, so arrows use the drawn size
   const [eventBoxSizes, setEventBoxSizes] = useState(() => new Map());
+  // Arrows route around every event, so with connections each new layout is drawn in full once to measure it
+  const [measuredEvents, setMeasuredEvents] = useState(null);
+  const drawAll = drawAllForExport || (connectionPairs.length > 0 && measuredEvents !== finalEvents);
   useLayoutEffect(() => {
     const root = timelineRef.current;
     if (!root || connectionPairs.length === 0) return;
@@ -1710,7 +1696,32 @@ const TimelineView = forwardRef(function TimelineView({
       if (prev.size === next.size && [...next].every(([id, size]) => prev.get(id)?.width === size.width && prev.get(id)?.height === size.height)) return prev;
       return next;
     });
+    setMeasuredEvents(finalEvents);
   }, [connectionPairs, finalEvents, fontReady]);
+  const isDrawn = (left, right, top = -Infinity, bottom = Infinity) => {
+    if (drawAll) return true;
+    if (!drawWindow) return false;
+    return !(right < drawWindow.left || left > drawWindow.right || bottom < drawWindow.top || top > drawWindow.bottom);
+  };
+  const isSpanDrawn = (span) => span.id === selectedId || isDrawn(
+    span.left,
+    span.left + span.width + (span.labelOutside ? OUTSIDE_LABEL_PX : 0),
+    span.top,
+    span.top + (span.spanHeight ?? 20)
+  );
+  const isLinkDrawn = (x, span, other) => isDrawn(
+    x,
+    x,
+    Math.min(span.top, other?.top ?? span.top),
+    Math.max(span.top, other?.top ?? span.top)
+  );
+  // Selecting an element pans to its DOM node, so the selected one is always there
+  const isEventDrawn = (event) => event.id === selectedId || isDrawn(
+    event._x - event._boxWidth / 2,
+    event._x + event._boxWidth / 2,
+    event.top,
+    event.top + (event._boxHeight || 29)
+  );
   const connectionArrows = useMemo(() => {
     if (connectionPairs.length + gapRelationPairs.length === 0) return [];
     const boxes = new Map();
@@ -1770,17 +1781,18 @@ const TimelineView = forwardRef(function TimelineView({
   useLayoutEffect(() => {
     const timelineEl = timelineRef.current;
     if (!timelineEl) return;
-    const spanNodes = timelineEl.querySelectorAll(".span-item");
-    spanNodes.forEach((spanNode) => {
-      // Measure with years visible so the decision is consistent.
-      spanNode.classList.remove("hide-span-years");
+    const spanNodes = [...timelineEl.querySelectorAll(".span-item")];
+    // Measure with years visible so the decision is consistent. Reads stay apart from writes: mixing them reflows per span.
+    spanNodes.forEach((spanNode) => spanNode.classList.remove("hide-span-years"));
+    const truncatedNodes = spanNodes.filter((spanNode) => {
       const titleNode = spanNode.querySelector(".span-title");
-      const yearsNode = spanNode.querySelector(".span-years");
-      if (!titleNode || !yearsNode) return;
-      const isTitleTruncated = titleNode.scrollWidth - titleNode.clientWidth > 1;
-      spanNode.classList.toggle("hide-span-years", isTitleTruncated);
+      if (!titleNode || !spanNode.querySelector(".span-years")) return false;
+      return titleNode.scrollWidth - titleNode.clientWidth > 1;
     });
+    truncatedNodes.forEach((spanNode) => spanNode.classList.add("hide-span-years"));
   }, [
+    drawWindow,
+    drawAll,
     finalSpans,
     groupLayouts,
     renderLegacyLayers,
@@ -1805,32 +1817,16 @@ const TimelineView = forwardRef(function TimelineView({
     // Skip during animation - year label is updated directly via DOM
     if (isPlaying) return;
 
-    const container = containerRef.current;
-    if (!container) return;
-    const scale = scaleRef.current;
-    const { maxX, range } = getPanBounds(container);
-    const panPosition = maxX - (sliderValue / 100) * range;
-    const viewportWidth = container.clientWidth;
-    const centerPx = -panPosition + viewportWidth / 2;
-    const timelineX = centerPx / scale;
-    const compressedYear =
-      (timelineX - TIMELINE_PADDING) / PX_PER_YEAR + compressedMin;
-    const clampedCompressed = Math.min(
-      Math.max(compressedYear, compressedMin),
-      compressedMax
-    );
-    const rawYear = decompressYear(clampedCompressed);
-    const showCalendar = file?.useCalendar === true;
-    const snappedYear = showCalendar ? snapToDayGrid(rawYear) : Math.round(rawYear);
-    if (snappedYear !== lastViewportYearRef.current) {
-      lastViewportYearRef.current = snappedYear;
-      publishViewportYear(snappedYear);
+    const next = getSliderYear(sliderValue);
+    if (!next) return;
+    if (next.year !== lastViewportYearRef.current) {
+      lastViewportYearRef.current = next.year;
+      publishViewportYear(next.year);
     }
-    const nextLabel = formatYear(snappedYear, file.negID, file.posID, showCalendar, file.hideDecimals);
-    if (nextLabel !== lastSliderLabelRef.current) {
-      lastSliderLabelRef.current = nextLabel;
-      setSliderYearLabel(nextLabel);
-    }
+    lastSliderLabelRef.current = next.label;
+    setSliderYearLabel(next.label);
+    // Painting while panning leaves the DOM ahead of the state React compares against
+    if (yearLabelRef.current && !sliderCommitTimerRef.current) yearLabelRef.current.textContent = next.label;
   }, [
     sliderValue,
     isPlaying,
@@ -1874,7 +1870,7 @@ const TimelineView = forwardRef(function TimelineView({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [PX_PER_YEAR]);
 
-  const applyTransform = ({ skipLabels = false } = {}) => {
+  const applyTransform = () => {
     const timelineEl = timelineRef.current;
     if (!timelineEl) return;
 
@@ -1884,23 +1880,65 @@ const TimelineView = forwardRef(function TimelineView({
     timelineEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     // Counter-scale group band labels
     const GROUP_LABEL_MAX_INV_SCALE = 2;
-    timelineEl.style.setProperty(
+    // Set on the bands only: an inherited variable on the canvas restyles every element in it
+    groupBandsRef.current?.style.setProperty(
       "--group-label-inv-scale",
       String(Math.min(1 / scale, GROUP_LABEL_MAX_INV_SCALE))
     );
-    const overlay = gridLabelsRef.current;
-    if (overlay) {
-      overlay.style.transform = `translateX(${x}px)`;
-      if (!skipLabels && lastGridScaleRef.current !== scale) {
-        const labels = overlay.children;
-        for (let i = 0; i < labels.length; i++) {
-          const el = labels[i];
-          const basePx = Number(el.dataset.px);
-          el.style.left = `${basePx * scale + 4}px`;
-        }
-        lastGridScaleRef.current = scale;
-      }
-    }
+    drawGridRef.current?.();
+    updateDrawWindow();
+  };
+
+  const updateDrawWindow = () => {
+    const { width, height } = viewportSizeRef.current;
+    if (!width || !height) return;
+    const scale = scaleRef.current;
+    const viewWidth = width / scale;
+    const viewHeight = height / scale;
+    const left = -translateRef.current.x / scale;
+    const top = -translateRef.current.y / scale;
+    const current = drawWindowRef.current;
+    if (
+      current &&
+      current.viewWidth <= viewWidth * 1.5 &&
+      left - viewWidth * DRAW_SLACK >= current.left &&
+      left + viewWidth * (1 + DRAW_SLACK) <= current.right &&
+      top - viewHeight * DRAW_SLACK >= current.top &&
+      top + viewHeight * (1 + DRAW_SLACK) <= current.bottom
+    ) return;
+    const next = {
+      viewWidth,
+      left: left - viewWidth * DRAW_MARGIN - DRAW_BLEED_PX,
+      right: left + viewWidth * (1 + DRAW_MARGIN) + DRAW_BLEED_PX,
+      top: top - viewHeight * DRAW_MARGIN - DRAW_BLEED_PX,
+      bottom: top + viewHeight * (1 + DRAW_MARGIN) + DRAW_BLEED_PX,
+    };
+    drawWindowRef.current = next;
+    setDrawWindow(next);
+  };
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+    const sync = () => {
+      viewportSizeRef.current = { width: container.clientWidth, height: container.clientHeight };
+      drawGridRef.current?.();
+      updateDrawWindow();
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // Not callable from an effect body: flushSync can't render there
+  const drawEverything = () => {
+    drawAllCountRef.current += 1;
+    flushSync(() => setDrawAllForExport(true));
+    return () => {
+      drawAllCountRef.current -= 1;
+      if (drawAllCountRef.current === 0) setDrawAllForExport(false);
+    };
   };
 
   const queueSliderValue = (nextValue) => {
@@ -1912,13 +1950,54 @@ const TimelineView = forwardRef(function TimelineView({
       pendingSliderValueRef.current = null;
       if (typeof value === "number") {
         const delta = Math.abs(value - sliderValueRef.current);
-        if (delta >= 0.001) {
-          sliderValueRef.current = value;
-          setSliderValue(value);
-        }
+        if (delta >= 0.001) moveSliderRef.current(value);
       }
     });
   };
+
+  const getSliderYear = (value) => {
+    const container = containerRef.current;
+    if (!container) return null;
+    const { maxX, range } = getPanBounds(container);
+    const centerPx = (value / 100) * range - maxX + container.clientWidth / 2;
+    const compressedYear = (centerPx / scaleRef.current - TIMELINE_PADDING) / PX_PER_YEAR + compressedMin;
+    const rawYear = decompressYear(Math.min(Math.max(compressedYear, compressedMin), compressedMax));
+    const showCalendar = file?.useCalendar === true;
+    const year = showCalendar ? snapToDayGrid(rawYear) : Math.round(rawYear);
+    return { year, label: formatYear(year, file.negID, file.posID, showCalendar, file.hideDecimals) };
+  };
+
+  const getSliderIndicator = (value) => {
+    const container = containerRef.current;
+    if (!container) return { left: "50%", width: "10%" };
+    const viewportWidth = container.clientWidth;
+    const extra = Math.max(0, viewportWidth / 2 - TIMELINE_PADDING * scaleRef.current);
+    const totalScrollable = timelineWidth * scaleRef.current + extra * 2;
+    const widthPercent = Math.min(100, (viewportWidth / totalScrollable) * 100);
+    return { left: `${widthPercent / 2 + (value / 100) * (100 - widthPercent)}%`, width: `${widthPercent}%` };
+  };
+
+  // Slider state re-renders the canvas, so it only catches up once panning settles. The map filters by it, so there it stays live.
+  const sliderCommitTimerRef = useRef(null);
+  const moveSlider = (value) => {
+    sliderValueRef.current = value;
+    if (showMap) {
+      setSliderValue(value);
+      return;
+    }
+    if (sliderElementRef.current) sliderElementRef.current.value = value;
+    if (viewportIndicatorRef.current) viewportIndicatorRef.current.style.left = getSliderIndicator(value).left;
+    const label = getSliderYear(value)?.label;
+    if (yearLabelRef.current && label !== undefined) yearLabelRef.current.textContent = label;
+    clearTimeout(sliderCommitTimerRef.current);
+    sliderCommitTimerRef.current = setTimeout(() => {
+      sliderCommitTimerRef.current = null;
+      setSliderValue(sliderValueRef.current);
+    }, SLIDER_COMMIT_MS);
+  };
+  const moveSliderRef = useRef(moveSlider);
+  moveSliderRef.current = moveSlider;
+  useEffect(() => () => clearTimeout(sliderCommitTimerRef.current), []);
 
   const getPanBounds = (container) => {
     const scale = scaleRef.current;
@@ -1935,7 +2014,7 @@ const TimelineView = forwardRef(function TimelineView({
 
 
 
-  const zoomToPoint = (zoomFactor, mouseX, mouseY, { commitState = true, skipLabels = false } = {}) => {
+  const zoomToPoint = (zoomFactor, mouseX, mouseY, { commitState = true } = {}) => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -1956,7 +2035,7 @@ const TimelineView = forwardRef(function TimelineView({
     const { minX, maxX } = getPanBounds(container);
     translateRef.current.x = Math.min(maxX, Math.max(minX, translateRef.current.x));
 
-    applyTransform({ skipLabels });
+    applyTransform();
     if (commitState) {
       setCurrentScale(newScale);
       if (onZoomChange) onZoomChange(newScale);
@@ -2983,7 +3062,14 @@ const TimelineView = forwardRef(function TimelineView({
     const timelineEl = timelineRef.current;
     if (!timelineEl) throw new Error('Timeline is not ready');
     const html2canvas = (await import('html2canvas')).default;
-
+    const release = drawEverything();
+    try {
+      return await renderDrawnCanvas(html2canvas, timelineEl, { scale, transparentBg, customBg, region });
+    } finally {
+      release();
+    }
+  };
+  const renderDrawnCanvas = async (html2canvas, timelineEl, { scale, transparentBg, customBg, region }) => {
     const fullWidth = timelineEl.scrollWidth;
     const fullHeight = exportBottom - exportTop;
     const regionX = region ? Math.max(0, Math.min(fullWidth - 1, Math.floor(region.x))) : 0;
@@ -3114,9 +3200,13 @@ const TimelineView = forwardRef(function TimelineView({
     const opts = exportPngOptions || {};
     const report = (percent, stage) => onExportProgress?.({ percent, stage });
     let stopCreep = null;
+    let release = null;
     report(2, t('exportProgress.preparing', 'Preparing export...'));
 
     try {
+      // Runs from an effect, where drawEverything can't render yet
+      await Promise.resolve();
+      release = drawEverything();
       const timelineEl = timelineRef.current;
       if (!timelineEl) throw new Error('Timeline is not ready');
 
@@ -3209,15 +3299,15 @@ const TimelineView = forwardRef(function TimelineView({
       onExportComplete?.({ success: false, error: error.message });
     } finally {
       if (stopCreep) stopCreep();
+      release?.();
     }
   };
 
   const applySliderValue = (value) => {
     if (!Number.isFinite(value)) return;
     if (Math.abs(value - sliderValueRef.current) < 0.01) return;
-    sliderValueRef.current = value;
-    sliderInputRef.current = true;
-    setSliderValue(value);
+    if (showMap) sliderInputRef.current = true;
+    moveSlider(value);
 
     const container = containerRef.current;
     if (!container) return;
@@ -3587,13 +3677,18 @@ const TimelineView = forwardRef(function TimelineView({
     captureCardSnapshot: (options) => {
       const timelineEl = timelineRef.current;
       if (!timelineEl) return null;
-      return readCardSnapshot(
-        timelineEl,
-        scaleRef.current,
-        timelineEl.scrollWidth,
-        exportBottom,
-        options?.background,
-      );
+      const release = drawEverything();
+      try {
+        return readCardSnapshot(
+          timelineEl,
+          scaleRef.current,
+          timelineEl.scrollWidth,
+          exportBottom,
+          options?.background,
+        );
+      } finally {
+        release();
+      }
     },
     // Full-timeline render at a chosen scale (capped by canvas limits) for video export
     renderExportCanvas: (options) => renderTimelineCanvasRef.current(options),
@@ -3611,6 +3706,8 @@ const TimelineView = forwardRef(function TimelineView({
       const timelineEl = timelineRef.current;
       if (!timelineEl) return null;
 
+      await Promise.resolve();
+      const release = drawEverything();
       try {
         const elWidth = timelineEl.scrollWidth;
         const elHeight = exportBottom - exportTop;
@@ -3660,6 +3757,8 @@ const TimelineView = forwardRef(function TimelineView({
       } catch (error) {
         console.error('Error generating preview:', error);
         return null;
+      } finally {
+        release();
       }
     },
     scrollToElement: (elementId) => scrollToElementRef.current(elementId),
@@ -3683,13 +3782,6 @@ const TimelineView = forwardRef(function TimelineView({
     }
   }, [showMap]);
 
-  // Reapply grid overlay transform after re-renders that update the grid labels
-  useLayoutEffect(() => {
-    if (!showMap && (file.showGrid || file.showTodayLine)) {
-      applyTransform();
-    }
-  }, [ticks, file.showGrid, file.showTodayLine]);
-
   const todayMarkerPx = useMemo(() => {
     if (!file?.showTodayLine) return null;
     const todayVal = todayFractionalYear();
@@ -3709,6 +3801,7 @@ const TimelineView = forwardRef(function TimelineView({
 
   // Sync slider element with state (for non-animation updates like panning)
   useEffect(() => {
+    if (sliderCommitTimerRef.current) return;
     sliderValueRef.current = sliderValue;
     if (sliderElementRef.current && !isPlaying && !sliderInputRef.current) {
       sliderElementRef.current.value = sliderValue;
@@ -3735,6 +3828,108 @@ const TimelineView = forwardRef(function TimelineView({
     const ls = getLocalYearScale(year);
     return ls < 1 ? MIN_TICK_GAP / ls : MIN_TICK_GAP;
   };
+  const tickMarks = useMemo(() => {
+    const MIN_LABEL_GAP = Math.max(4, 8 / tickDensityMult);
+    const CHAR_WIDTH = 7.5;
+    let lastLabelRight = -Infinity;
+    let lastTickPx = -Infinity;
+    const marks = [];
+    for (const tick of ticks) {
+      const px = yearToPx(tick.value);
+      if (px < lastTickPx + tickGapForYear(tick.value)) continue;
+      lastTickPx = px;
+      const label = tick.label ?? formatYear(tick.value, file.negID, file.posID, file?.useCalendar === true, file.hideDecimals);
+      const halfWidth = (label.length * CHAR_WIDTH) / 2;
+      const showLabel = px - halfWidth >= lastLabelRight + MIN_LABEL_GAP;
+      if (showLabel) lastLabelRight = px + halfWidth;
+      marks.push({ value: tick.value, px, label, showLabel, tickLabel: tick.label });
+    }
+    return marks;
+    // tickGapForYear only reads the file and the scale sections, which yearToPx is rebuilt with
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ticks, yearToPx, file]);
+
+  // Drawn outside React so the grid moves in the same frame as the canvas
+  const drawGrid = () => {
+    const { width, height } = viewportSizeRef.current;
+    const { x } = translateRef.current;
+    const scale = scaleRef.current;
+    const overlay = gridLabelsRef.current;
+    if (overlay) {
+      overlay.style.transform = `translateX(${x}px)`;
+      overlay.querySelectorAll(".today-line-year-label").forEach((el) => {
+        el.style.left = `${Number(el.dataset.px) * scale + 4}px`;
+      });
+    }
+    const path = gridLinesRef.current;
+    const labelsEl = gridYearLabelsRef.current;
+    if (!path || !labelsEl) return;
+
+    const LABEL_REACH = 40;
+    const minPx = (-x - LABEL_REACH) / scale;
+    const maxPx = (width - x) / scale + 2;
+    let d = "";
+    for (let i = firstMarkFrom(tickMarks, minPx); i < tickMarks.length && tickMarks[i].px <= maxPx; i++) {
+      // 0.2 lines it up with .grid-line, which exports use
+      d += `M${(x + (Math.round(tickMarks[i].px) - 0.2) * scale).toFixed(2)} 0V${height}`;
+    }
+    path.setAttribute("d", d);
+    path.setAttribute("stroke-width", String(2 * scale));
+
+    const drawn = gridDrawnRef.current;
+    if (drawn.container !== labelsEl) {
+      drawn.container = labelsEl;
+      drawn.nodes = new Map();
+    }
+    const marksChanged = drawn.marks !== tickMarks;
+    const labelsMoved = marksChanged || drawn.scale !== scale;
+    if (labelsMoved) {
+      const minGap = 14 + Math.max(6, 20 / tickDensityMult);
+      let lastX = -Infinity;
+      drawn.labelMarks = tickMarks.filter(({ px }) => {
+        if (px * scale < lastX + minGap) return false;
+        lastX = px * scale;
+        return true;
+      });
+    }
+    const visible = new Set();
+    for (let i = firstMarkFrom(drawn.labelMarks, minPx); i < drawn.labelMarks.length && drawn.labelMarks[i].px <= maxPx; i++) {
+      const mark = drawn.labelMarks[i];
+      visible.add(mark.value);
+      let nodes = drawn.nodes.get(mark.value);
+      const isNew = !nodes;
+      if (isNew) {
+        nodes = ["top", "bottom"].map((edge) => {
+          const el = document.createElement("div");
+          el.className = `grid-year-label grid-year-label-${edge}`;
+          return labelsEl.appendChild(el);
+        });
+        drawn.nodes.set(mark.value, nodes);
+      }
+      if (isNew || marksChanged) {
+        const label = mark.tickLabel ?? formatYear(mark.value, file.negID, file.posID, false, file.hideDecimals);
+        nodes.forEach((el) => { if (el.textContent !== label) el.textContent = label; });
+      }
+      if (isNew || labelsMoved) {
+        nodes.forEach((el) => { el.style.left = `${mark.px * scale + 4}px`; });
+      }
+    }
+    drawn.nodes.forEach((nodes, value) => {
+      if (visible.has(value)) return;
+      nodes.forEach((el) => el.remove());
+      drawn.nodes.delete(value);
+    });
+    drawn.marks = tickMarks;
+    drawn.scale = scale;
+  };
+  drawGridRef.current = drawGrid;
+
+  useLayoutEffect(() => {
+    if (!showMap && (file.showGrid || file.showTodayLine)) {
+      applyTransform();
+    }
+  }, [tickMarks, file.showGrid, file.showTodayLine, drawAllForExport]);
+
   const breakRendering = useMemo(() => {
     const GAP_WIDTH = 24;
     const GAP_OVERLAP = 2;
@@ -3803,41 +3998,7 @@ const TimelineView = forwardRef(function TimelineView({
         <>
           {(file.showGrid || todayMarkerPx != null) && (
             <div ref={gridLabelsRef} className="grid-year-labels-overlay">
-              {file.showGrid && (() => {
-                const tx = translateRef.current.x;
-                const scale = scaleRef.current;
-                const SCREEN_LABEL_WIDTH = 14;
-                const MIN_SCREEN_GAP = Math.max(6, 20 / tickDensityMult);
-                let lastScreenX = -Infinity;
-                let lastTickPx = -Infinity;
-                return ticks.map((tick) => {
-                  const px = yearToPx(tick.value);
-                  if (px < lastTickPx + tickGapForYear(tick.value)) return null;
-                  lastTickPx = px;
-                  const screenX = tx + px * scale;
-                  if (screenX < lastScreenX + SCREEN_LABEL_WIDTH + MIN_SCREEN_GAP) return null;
-                  lastScreenX = screenX;
-                  const label = tick.label ?? formatYear(tick.value, file.negID, file.posID, false, file.hideDecimals);
-                  return (
-                    <Fragment key={`grid-label-${tick.value}`}>
-                      <div
-                        className="grid-year-label grid-year-label-top"
-                        data-px={px}
-                        style={{ left: `${px * scale + 4}px` }}
-                      >
-                        {label}
-                      </div>
-                      <div
-                        className="grid-year-label grid-year-label-bottom"
-                        data-px={px}
-                        style={{ left: `${px * scale + 4}px` }}
-                      >
-                        {label}
-                      </div>
-                    </Fragment>
-                  );
-                });
-              })()}
+              {file.showGrid && <div ref={gridYearLabelsRef} />}
               {todayMarkerPx != null && (
                 <>
                   <div
@@ -3857,6 +4018,12 @@ const TimelineView = forwardRef(function TimelineView({
                 </>
               )}
             </div>
+          )}
+
+          {file.showGrid && !drawAllForExport && (
+            <svg className="grid-lines" aria-hidden="true">
+              <path ref={gridLinesRef} />
+            </svg>
           )}
 
           <div
@@ -4032,6 +4199,7 @@ const TimelineView = forwardRef(function TimelineView({
 
             if (!isChild || gapBranchIds.has(span.id)) return null;
             if (span.width <= 0) return null;
+            if (!isLinkDrawn(span.left, span, finalSpanById.get(placement.parentId))) return null;
 
             // Calculate actual visual distance for connector height and offset
             let connectorHeight = undefined;
@@ -4134,6 +4302,7 @@ const TimelineView = forwardRef(function TimelineView({
             const parentSpan = finalSpanById.get(placement.parentId);
             if (!parentSpan) return null;
             if (span.width <= 0 || parentSpan.width <= 0) return null;
+            if (!isLinkDrawn(span.left, span, parentSpan)) return null;
 
             const spanH = span.spanHeight ?? 20;
             const parentH = parentSpan.spanHeight ?? 20;
@@ -4177,6 +4346,7 @@ const TimelineView = forwardRef(function TimelineView({
             const mergeParent = finalSpanById.get(mergeParentId);
             if (!mergeParent) return null;
             if (span.width <= 0 || mergeParent.width <= 0) return null;
+            if (!isLinkDrawn(span.left + span.width, span, mergeParent)) return null;
             const thinConnectorMode = file?.thinConnectors === true;
 
             // Use actual rendered positions for direction detection (works across groups)
@@ -4275,7 +4445,7 @@ const TimelineView = forwardRef(function TimelineView({
           }))}
         </div>
 
-        <div className="group-bands-layer">
+        <div ref={groupBandsRef} className="group-bands-layer">
           {!file?.disableGroups && groupLayouts
             .filter((group) => group.visible)
             .map((group) => {
@@ -4347,7 +4517,7 @@ const TimelineView = forwardRef(function TimelineView({
               >
                 <div className="spans-layer">
                   {groupSpans.map((span) => {
-                    if (span.width <= 0) return null;
+                    if (span.width <= 0 || !isSpanDrawn(span)) return null;
                     const isSelected = selectedId === span.id;
                     const spanTextColor = getReadableTextColor(span.color || "var(--secondary-text)");
                     const mergePlacement = spanMergePlacement[span.id];
@@ -4448,6 +4618,7 @@ const TimelineView = forwardRef(function TimelineView({
                 <div className="events-layer">
                   {groupEvents.map((event) => {
                     if ((file.start != null && event.date < file.start) || (file.end != null && event.date > file.end)) return null;
+                    if (!isEventDrawn(event)) return null;
                     const parentId = event.parents?.[0];
                     const parentSpan = parentId ? finalSpanById.get(parentId) : null;
                     const parentColor = parentSpan?.color;
@@ -4675,6 +4846,7 @@ const TimelineView = forwardRef(function TimelineView({
 
             const effectiveBoxHeight = event._boxHeight || 29;
             const eventBottom = event.top + effectiveBoxHeight;
+            if (!isDrawn(event._x, event._x, Math.min(event.top, targetY), Math.max(eventBottom, targetY))) return null;
 
             const parentColor = parentSpan?.color;
             const groupColor = groupLayout?.bgColor;
@@ -4869,26 +5041,12 @@ const TimelineView = forwardRef(function TimelineView({
           })}
         </div>}
 
-        {(() => {
-          const MIN_LABEL_GAP = Math.max(4, 8 / tickDensityMult);
-          const CHAR_WIDTH = 7.5;
-          let lastLabelRight = -Infinity;
-          let lastTickPx = -Infinity;
-          return ticks.map((tick) => {
-            const px = yearToPx(tick.value);
-            if (px < lastTickPx + tickGapForYear(tick.value)) return null;
-            lastTickPx = px;
-            const label = tick.label ?? formatYear(tick.value, file.negID, file.posID, file?.useCalendar === true, file.hideDecimals);
-            const halfWidth = (label.length * CHAR_WIDTH) / 2;
-            const labelLeft = px - halfWidth;
-            const showLabel = labelLeft >= lastLabelRight + MIN_LABEL_GAP;
-            if (showLabel) {
-              lastLabelRight = px + halfWidth;
-            }
+        {tickMarks.map(({ value, px, label, showLabel }) => {
+            if (!isDrawn(px, px)) return null;
             const roundedPx = Math.round(px);
             return (
-              <Fragment key={tick.value}>
-                {file.showGrid && (
+              <Fragment key={value}>
+                {file.showGrid && drawAllForExport && (
                   <div
                     className="grid-line"
                     style={{ left: `${roundedPx}px` }}
@@ -4906,8 +5064,7 @@ const TimelineView = forwardRef(function TimelineView({
                 </div>
               </Fragment>
             );
-          });
-        })()}
+        })}
           </div>
         </>
       )}
@@ -5297,32 +5454,7 @@ const TimelineView = forwardRef(function TimelineView({
           <div
             ref={viewportIndicatorRef}
             className="slider-viewport-indicator"
-            style={{
-              left: (() => {
-                if (!containerRef.current) return '50%';
-                const scale = scaleRef.current;
-                const viewportWidth = containerRef.current.clientWidth;
-                const scaledTimelineWidth = timelineWidth * scale;
-                const extra = Math.max(0, viewportWidth / 2 - TIMELINE_PADDING * scale);
-                const totalScrollable = scaledTimelineWidth + extra * 2;
-                const viewportWidthPercent = Math.min(100, (viewportWidth / totalScrollable) * 100);
-                const halfWidth = viewportWidthPercent / 2;
-                // Map sliderValue (0-100) to the safe range (halfWidth to 100-halfWidth)
-                const safeRange = 100 - viewportWidthPercent;
-                const mappedPosition = halfWidth + (sliderValue / 100) * safeRange;
-                return `${mappedPosition}%`;
-              })(),
-              width: (() => {
-                if (!containerRef.current) return '10%';
-                const scale = scaleRef.current;
-                const viewportWidth = containerRef.current.clientWidth;
-                const scaledTimelineWidth = timelineWidth * scale;
-                const extra = Math.max(0, viewportWidth / 2 - TIMELINE_PADDING * scale);
-                const totalScrollable = scaledTimelineWidth + extra * 2;
-                const widthPercent = Math.min(100, (viewportWidth / totalScrollable) * 100);
-                return `${widthPercent}%`;
-              })()
-            }}
+            style={getSliderIndicator(sliderValueRef.current)}
           />
         </div>
         <div ref={yearLabelRef} className="slider-year">{sliderYearLabel}</div>

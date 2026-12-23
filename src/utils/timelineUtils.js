@@ -140,6 +140,18 @@ export function pickStep(range) {
 // "extend" spans touch their parent; "follow" spans come after a gap. Both sit on the parent's row.
 export const isSameRowMode = (mode) => mode === "extend" || mode === "follow";
 
+// Map.groupBy needs Safari 17.4, and the web viewer supports older browsers
+export function groupByKey(items, getKey) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = getKey(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
+
 // build child -> { parentId, offset } from spans
 // Each child span declares its parent via span.parent (string ID).
 // Children of the same parent alternate above/below with increasing offset.
@@ -147,6 +159,7 @@ export const isSameRowMode = (mode) => mode === "extend" || mode === "follow";
 export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
   const placement = {};
   const spanById = Object.fromEntries(spans.map((span) => [span.id, span]));
+  const parentIds = new Set(spans.map((span) => span.parent).filter(Boolean));
   const isContiguous = (left, right) =>
     Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) < 1e-6;
 
@@ -182,10 +195,10 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
       branchOrdering === "original"
         ? [...childIds]
         : [...childIds].sort((aId, bId) => {
-            const a = spans.find(s => s.id === aId);
-            const b = spans.find(s => s.id === bId);
-            const aHasChildren = spans.some(s => s.parent === aId);
-            const bHasChildren = spans.some(s => s.parent === bId);
+            const a = spanById[aId];
+            const b = spanById[bId];
+            const aHasChildren = parentIds.has(aId);
+            const bHasChildren = parentIds.has(bId);
             if (aHasChildren !== bHasChildren) return aHasChildren ? -1 : 1;
             const aStart = a?.start ?? 0;
             const bStart = b?.start ?? 0;
@@ -730,31 +743,15 @@ export function layoutSpans({
 
 const measureCaches = new Map();
 
-export function layoutEvents({
-  events,
-  yearToPx,
-  BASE_LINE_Y,
-  spanBandHeight,
+// Every probe forces reflows, so share one measurer per layout pass
+export function createEventMeasurer({
   EVENT_WIDTH,
-  EVENT_GAP,
-  LANE_SPACING,
-  BOX_OFFSET,
   fixedEventHeight,
   eventWidth = 150,
   eventFontSize = 10,
   fontFamily,
   pinnedTags = [],
-  negID,
-  posID,
-  approxID,
-  belowLine = false,
-  useCalendar = false,
-  hideDecimals = false,
 }) {
-  const laidOut = [...events]
-    .sort((a, b) => a.date - b.date)
-    .map((ev) => ({ ...ev, _x: yearToPx(ev.date) }));
-
   // one probe per font size. events with a custom size get their own tape measure, it's only fair
   const probes = [];
   const measurers = new Map();
@@ -1034,6 +1031,34 @@ export function layoutEvents({
     }
     return measurer;
   };
+  return {
+    eventFontSize,
+    getMeasurer,
+    dispose: () => probes.forEach((probe) => probe.remove()),
+  };
+}
+
+export function layoutEvents({
+  events,
+  measurer,
+  yearToPx,
+  BASE_LINE_Y,
+  spanBandHeight,
+  EVENT_WIDTH,
+  EVENT_GAP,
+  LANE_SPACING,
+  BOX_OFFSET,
+  negID,
+  posID,
+  approxID,
+  belowLine = false,
+  useCalendar = false,
+  hideDecimals = false,
+}) {
+  const { eventFontSize, getMeasurer } = measurer;
+  const laidOut = [...events]
+    .sort((a, b) => a.date - b.date)
+    .map((ev) => ({ ...ev, _x: yearToPx(ev.date) }));
   const { singleLineHeight } = getMeasurer(eventFontSize);
 
   // Use continuous vertical packing instead of discrete lanes
@@ -1042,7 +1067,9 @@ export function layoutEvents({
   const LANE0_TOP = belowLine
     ? BASE_LINE_Y + spanBandHeight + BOX_OFFSET
     : BASE_LINE_Y - spanBandHeight - Math.max(BOX_OFFSET, singleLineHeight + SPAN_BAND_CLEARANCE);
-  const placed = []; // { left, right, top, boxHeight }
+  // Nearest the line first; events run left to right, so cards that can't reach the next one are dropped
+  let placed = [];
+  const isFartherOut = (a, b) => (belowLine ? a.top > b.top : a.top < b.top);
 
   const finalEvents = laidOut.map((event) => {
     const x = event._x;
@@ -1068,9 +1095,8 @@ export function layoutEvents({
     const left = x - boxWidth / 2;
     const right = x + boxWidth / 2;
 
-    const conflicts = placed
-      .filter((p) => p.right + EVENT_GAP > left)
-      .sort((a, b) => belowLine ? a.top - b.top : b.top - a.top);
+    placed = placed.filter((p) => !(p.right + EVENT_GAP <= x - EVENT_WIDTH / 2));
+    const conflicts = placed.filter((p) => p.right + EVENT_GAP > left);
 
     let top;
     if (belowLine) {
@@ -1092,7 +1118,10 @@ export function layoutEvents({
       }
     }
 
-    placed.push({ left, right, top, boxHeight });
+    const box = { right, top, boxHeight };
+    let insertAt = placed.length;
+    while (insertAt > 0 && isFartherOut(placed[insertAt - 1], box)) insertAt -= 1;
+    placed.splice(insertAt, 0, box);
 
     return {
       ...event,
@@ -1103,8 +1132,6 @@ export function layoutEvents({
       ...(squareSize && { _squareSize: squareSize }),
     };
   });
-
-  probes.forEach((probe) => probe.remove());
 
   return finalEvents;
 }

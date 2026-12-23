@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef, useLayoutEffect, Fragment } from 
 import { useTranslation } from "react-i18next";
 import { parseFilterQuery, matchesFilter, buildFilterContext, tokenizeFilterQuery, normalizeTag } from "../utils/filterUtils";
 import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, MoreVertical, Square, SquareDashed, ArrowUpDown, Check, Package, ArrowLeftRight, PaintBucket } from "lucide-react";
-import { formatYear, withApproxLabel, formatApproxRange } from "../utils/timelineUtils";
+import { formatYear, withApproxLabel, formatApproxRange, groupByKey } from "../utils/timelineUtils";
 import { displayDateTimeLabel } from "../utils/dateUtils";
 import { ICON_MAP as iconMap } from "../config/elementIcons";
 import ColorPicker from "./ColorPicker";
@@ -253,9 +253,11 @@ export default function Sidebar({
     }).join("+");
   };
   const file = timelineData.file;
-  const events = timelineData.elements.filter(e => e.type === "event");
-  const spans = timelineData.elements.filter(e => e.type === "span");
-  const eras = timelineData.elements.filter(e => e.type === "era");
+  const { events, spans, eras } = useMemo(() => ({
+    events: timelineData.elements.filter(e => e.type === "event"),
+    spans: timelineData.elements.filter(e => e.type === "span"),
+    eras: timelineData.elements.filter(e => e.type === "era"),
+  }), [timelineData.elements]);
 
   const [openEras, setOpenEras] = useState(true);
   const [openSpans, setOpenSpans] = useState(true);
@@ -502,7 +504,7 @@ export default function Sidebar({
       if (!ev.parents?.length) return;
       let bestSpan = null, bestDuration = Infinity;
       ev.parents.forEach((pid) => {
-        const sp = spans.find((s) => s.id === pid);
+        const sp = spanById.get(pid);
         if (!sp) return;
         const dur = sp.end - sp.start;
         if (dur < bestDuration) { bestDuration = dur; bestSpan = sp; }
@@ -510,14 +512,15 @@ export default function Sidebar({
       if (bestSpan) eventToSpanId.set(ev.id, bestSpan.id);
     });
 
+    const eventsBySpanId = groupByKey(events, (ev) => eventToSpanId.get(ev.id));
+    const childrenByRootId = groupByKey(childSpans, (cs) => getRootSpanId(cs.id));
     const groups = rootSpans.sort((a, b) => a.start - b.start).map((span) => {
-      const directEvents = sortByDate(events.filter((ev) => eventToSpanId.get(ev.id) === span.id));
-      const children = childSpans
-        .filter((cs) => getRootSpanId(cs.id) === span.id)
+      const directEvents = sortByDate(eventsBySpanId.get(span.id) ?? []);
+      const children = (childrenByRootId.get(span.id) ?? [])
         .sort((a, b) => a.start - b.start)
         .map((cs) => ({
           span: cs,
-          items: sortByDate(events.filter((ev) => eventToSpanId.get(ev.id) === cs.id)),
+          items: sortByDate(eventsBySpanId.get(cs.id) ?? []),
         }));
       return { span, items: directEvents, subGroups: children };
     });
@@ -530,7 +533,7 @@ export default function Sidebar({
       ...childSpans.filter((s) => !assignedChildSpanIds.has(s.id)),
     ]);
     return { groups, ungrouped };
-  }, [spans, events, eras]);
+  }, [spans, events, eras, spanById]);
 
   const groups = useMemo(() => {
     const fallback = [{ id: "g-main", title: "Main", order: 0, stack: 0, visible: true, locked: false }];

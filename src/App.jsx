@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect, useCallback, startTransition } from "react";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import TimelineView from "./components/TimelineView";
 import SpreadsheetView from "./components/SpreadsheetView";
@@ -316,11 +316,10 @@ function App() {
     // picking coordinates only makes sense on a map, so go there
     setViewMode((mode) => (mode === "calendar" ? "map" : mode));
   }, []);
-  const [viewportYear, setViewportYear] = useState(null);
+  // Not state: it changes on every pan
+  const viewportYearRef = useRef(null);
   const handleViewportYearChange = useCallback((year) => {
-    startTransition(() => {
-      setViewportYear(year);
-    });
+    viewportYearRef.current = year;
   }, []);
   const [homeSettingsSignal, setHomeSettingsSignal] = useState(0);
   const [isAppSettingsOverlayOpen, setIsAppSettingsOverlayOpen] = useState(false);
@@ -805,7 +804,7 @@ function App() {
 
     window.addEventListener("keydown", handleAddShortcuts);
     return () => window.removeEventListener("keydown", handleAddShortcuts);
-  }, [timelineData, keybinds, viewportYear]);
+  }, [timelineData, keybinds]);
 
   const handleSelect = (id) => {
     setSelectedId(id);
@@ -1165,7 +1164,7 @@ function App() {
     if (!timelineData?.file) return;
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
     const fallbackMid = (timelineData.file.start + timelineData.file.end) / 2;
-    const baseYear = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYear) ? viewportYear : fallbackMid;
+    const baseYear = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYearRef.current) ? viewportYearRef.current : fallbackMid;
     const clampedYear = clamp(baseYear, timelineData.file.start, timelineData.file.end);
     const snappedYear = timelineData.file.useCalendar === true ? snapToDayGrid(clampedYear) : Math.round(clampedYear);
     const eventId = generateUniqueRandomElementId(timelineData.elements, "event");
@@ -1205,7 +1204,7 @@ function App() {
     const range = timelineData.file.end - timelineData.file.start;
     const duration = Math.max(1, Math.floor(range / 4));
     const fallbackStart = timelineData.file.start + Math.floor(range / 2);
-    const baseStart = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYear) ? viewportYear : fallbackStart;
+    const baseStart = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYearRef.current) ? viewportYearRef.current : fallbackStart;
     const start = clamp(baseStart, timelineData.file.start, timelineData.file.end);
     const snappedStart = timelineData.file.useCalendar === true ? snapToDayGrid(start) : Math.round(start);
     const end = Number.isFinite(endYear)
@@ -3058,7 +3057,7 @@ function App() {
                 onDuplicateElement={handleDuplicateElement}
                 onConvertElement={handleConvertElement}
                 onDelete={handleRequestDelete}
-                focusYear={viewportYear}
+                focusYear={viewportYearRef.current}
                 leftInset={isLeftCollapsed ? COLLAPSED_WIDTH : sidebarWidth}
                 rightInset={isRightPanelVisible ? rightWidth : 0}
                 viewSwitcher={inViewSwitcher}
