@@ -44,6 +44,17 @@ export const setActiveNoYearZero = (on) => {
 };
 export const getActiveNoYearZero = () => activeNoYearZero;
 
+// Which side of the year each era label sits on, e.g. "AD 500" but "500 BC"
+let activeEraPrefix = { neg: false, pos: false };
+export const setActiveEraPrefix = (neg, pos) => {
+  activeEraPrefix = { neg: neg === true, pos: pos === true };
+};
+export const withEraLabel = (text, label, isNegative) => {
+  if (!label) return `${text}`;
+  const before = isNegative ? activeEraPrefix.neg : activeEraPrefix.pos;
+  return before ? `${label} ${text}` : `${text} ${label}`;
+};
+
 const cleanYear = (n) => Math.round(n * 1e9) / 1e9;
 export const axisToDisplayYear = (value, noYearZero = activeNoYearZero) =>
   noYearZero && value < 1 ? cleanYear(value - 1) : value;

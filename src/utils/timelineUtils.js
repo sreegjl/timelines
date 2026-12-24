@@ -1,4 +1,4 @@
-import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear } from "./dateUtils";
+import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear, withEraLabel } from "./dateUtils";
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
 import { getMergeParents } from "./spanLinks";
@@ -47,7 +47,7 @@ export function formatYear(axisYear, negID, posID, useCalendar = false, hideDeci
   const year = axisToDisplayYear(axisYear);
   if (year < 0) {
     const abs = hideDecimals ? Math.round(Math.abs(year)) : Math.abs(year);
-    return negID ? `${abs} ${negID}` : `${-abs}`;
+    return negID ? withEraLabel(abs, negID, true) : `${-abs}`;
   }
   if (year > 0) {
     const yearInt = Math.floor(year);
@@ -63,20 +63,17 @@ export function formatYear(axisYear, negID, posID, useCalendar = false, hideDeci
       const isIso = getActiveDateFormat() === "ISO";
       if (isMonthPrecision) {
         // Keep the month-name form for slash formats; ISO gets YYYY-MM.
-        const label = isIso
-          ? formatCalendarDate(yearInt, month, 1, "month", "ISO")
-          : `${monthLabels()[monthIndex]} ${yearInt}`;
-        return posID ? `${label} ${posID}` : label;
+        return isIso
+          ? withEraLabel(formatCalendarDate(yearInt, month, 1, "month", "ISO"), posID, false)
+          : `${monthLabels()[monthIndex]} ${withEraLabel(yearInt, posID, false)}`;
       }
       const days = daysInMonth(yearInt, month);
       const day = Math.min(days, Math.max(1, Math.floor(monthFraction * days + 1e-9) + 1));
-      const label = formatCalendarDate(yearInt, month, day, "day");
-      return posID ? `${label} ${posID}` : label;
+      return withEraLabel(formatCalendarDate(yearInt, month, day, "day"), posID, false);
     }
 
     const display = hideDecimals ? Math.round(year) : (hasFraction ? year : yearInt);
-    const label = `${display}`;
-    return posID ? `${label} ${posID}` : label;
+    return withEraLabel(display, posID, false);
   }
   return "0";
 }

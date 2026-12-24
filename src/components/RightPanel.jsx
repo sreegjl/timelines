@@ -437,17 +437,15 @@ export default function RightPanel({
   const formatEditableDateInput = useCallback((value, label) => {
     if (label != null && label !== "") return stripEditableEraSuffix(formatDateForInput(label));
     if (!Number.isFinite(value)) return value ?? "";
-    return stripEditableEraSuffix(formatYear(
+    return formatYear(
       value,
-      timelineData?.file?.negID,
-      timelineData?.file?.posID,
+      null,
+      null,
       timelineData?.file?.useCalendar === true,
       timelineData?.file?.hideDecimals
-    ));
+    );
   }, [
     stripEditableEraSuffix,
-    timelineData?.file?.negID,
-    timelineData?.file?.posID,
     timelineData?.file?.noYearZero,
     timelineData?.file?.useCalendar,
     timelineData?.file?.hideDecimals,

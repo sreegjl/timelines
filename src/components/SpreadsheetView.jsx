@@ -122,7 +122,7 @@ export default function SpreadsheetView({
   const [thumbPanelUrl, setThumbPanelUrl] = useState("");
 
   const file = timelineData?.file ?? {};
-  const { useCalendar, useMaps, useWiki, negID, posID, hideDecimals, noYearZero } = file;
+  const { useCalendar, useMaps, useWiki, negID, posID, hideDecimals, noYearZero, negIDPrefix, posIDPrefix } = file;
   const elements = timelineData?.elements ?? [];
 
   const displayName = useMemo(() => {
@@ -191,9 +191,9 @@ export default function SpreadsheetView({
 
   const fmtDate = useCallback(
     (yr) => formatYear(yr, negID ?? null, posID ?? null, useCalendar, hideDecimals),
-    // formatYear reads noYearZero from the active setting, so lint can't see it
+    // formatYear reads noYearZero and the era placement from the active settings, so lint can't see them
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [negID, posID, useCalendar, hideDecimals, noYearZero]
+    [negID, posID, useCalendar, hideDecimals, noYearZero, negIDPrefix, posIDPrefix]
   );
 
   const getDateDisplay = useCallback((el) =>

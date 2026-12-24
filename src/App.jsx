@@ -43,7 +43,7 @@ import { loadThemeConfig } from "./utils/themeLoader";
 import { countOldFormatThemes, isOldFormatTheme, migrateThemeColors } from "./utils/themeMigration";
 import { getAppSettings, saveAppSettings } from "./utils/appSettings";
 import { cloneDefaultKeybinds, loadKeybinds, matchesKeybind } from "./utils/keybinds";
-import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, daysInMonth, fractionalYearToDate, setActiveDateFormat, getActiveDateFormat, setActiveTimeFormat, getActiveTimeFormat, setActiveNoYearZero, getActiveNoYearZero, normalizeLegacyDateLabel } from "./utils/dateUtils";
+import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, daysInMonth, fractionalYearToDate, setActiveDateFormat, getActiveDateFormat, setActiveTimeFormat, getActiveTimeFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "./utils/dateUtils";
 import { migrateElementYears, migrateFileYears } from "./utils/yearNumbering";
 import { parseFilterQuery } from "./utils/filterUtils";
 import useEscapeKey from "./hooks/useEscapeKey";
@@ -269,6 +269,7 @@ function App() {
   if (getActiveTimeFormat() !== fileTimeFormat) setActiveTimeFormat(fileTimeFormat);
   const fileNoYearZero = timelineData?.file?.noYearZero === true;
   if (getActiveNoYearZero() !== fileNoYearZero) setActiveNoYearZero(fileNoYearZero);
+  setActiveEraPrefix(timelineData?.file?.negIDPrefix, timelineData?.file?.posIDPrefix);
   const [currentTimelineId, setCurrentTimelineId] = useState(null);
   const currentTimelineIdRef = useRef(null);
   const [isNewTimelineModalOpen, setIsNewTimelineModalOpen] = useState(false);
@@ -1548,6 +1549,8 @@ function App() {
       if (!nextFile.approxID) delete nextFile.approxID;
       if (!nextFile.durationUnit) delete nextFile.durationUnit;
       if (!nextFile.noYearZero) delete nextFile.noYearZero;
+      if (!nextFile.negIDPrefix) delete nextFile.negIDPrefix;
+      if (!nextFile.posIDPrefix) delete nextFile.posIDPrefix;
       if (!nextFile.font || String(nextFile.font).toLowerCase() === "default") delete nextFile.font;
 
       const updatedData = {

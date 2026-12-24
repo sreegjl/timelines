@@ -97,6 +97,8 @@ export default function SettingsModal({
   const [logScaleFactor, setLogScaleFactor] = useState(10);
   const [negID, setNegID] = useState("");
   const [posID, setPosID] = useState("");
+  const [negIDPrefix, setNegIDPrefix] = useState(false);
+  const [posIDPrefix, setPosIDPrefix] = useState(false);
   const [noYearZero, setNoYearZero] = useState(false);
   const [approxID, setApproxID] = useState("");
   const [durationUnit, setDurationUnit] = useState("");
@@ -155,6 +157,8 @@ export default function SettingsModal({
     tickDensity: Number(tickDensity) !== 1 ? Number(tickDensity) : undefined,
     negID,
     posID,
+    negIDPrefix: negIDPrefix || undefined,
+    posIDPrefix: posIDPrefix || undefined,
     noYearZero: noYearZero || undefined,
     approxID,
     durationUnit,
@@ -348,6 +352,8 @@ export default function SettingsModal({
         setLogScaleFactor(Number.isFinite(Number(timelineData.file.logScaleFactor)) && Number(timelineData.file.logScaleFactor) >= 1 ? Number(timelineData.file.logScaleFactor) : 10);
         setNegID(timelineData.file.negID || "");
         setPosID(timelineData.file.posID || "");
+        setNegIDPrefix(timelineData.file.negIDPrefix === true);
+        setPosIDPrefix(timelineData.file.posIDPrefix === true);
         setNoYearZero(fileNoYearZero);
         setApproxID(timelineData.file.approxID || "");
         setDurationUnit(timelineData.file.durationUnit || "");
@@ -509,6 +515,8 @@ export default function SettingsModal({
     tickDensity,
     negID,
     posID,
+    negIDPrefix,
+    posIDPrefix,
     noYearZero,
     approxID,
     durationUnit,
@@ -1372,6 +1380,24 @@ export default function SettingsModal({
                 </div>
               </div>
 
+              {/* Negative Era Before Year */}
+              <div className="settings-row no-border-bottom">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("general.negativeEraPrefix.label", "Negative Era Before Year")}</div>
+                  <div className="settings-row-description">{t("general.negativeEraPrefix.description", "Put the negative era label in front of the year (e.g., BCE 500).")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={negIDPrefix}
+                      onChange={(e) => setNegIDPrefix(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
               {/* Positive Era */}
               <div className="settings-row no-border-bottom">
                 <div className="settings-row-left">
@@ -1387,6 +1413,24 @@ export default function SettingsModal({
                     placeholder={t("general.positiveEra.placeholder", "e.g., CE")}
                     maxLength={10}
                   />
+                </div>
+              </div>
+
+              {/* Positive Era Before Year */}
+              <div className="settings-row no-border-bottom">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("general.positiveEraPrefix.label", "Positive Era Before Year")}</div>
+                  <div className="settings-row-description">{t("general.positiveEraPrefix.description", "Put the positive era label in front of the year (e.g., AD 500).")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={posIDPrefix}
+                      onChange={(e) => setPosIDPrefix(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
                 </div>
               </div>
 

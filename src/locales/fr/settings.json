@@ -226,6 +226,10 @@
       "label": "Ère négative",
       "placeholder": "p. ex. av. J.-C."
     },
+    "negativeEraPrefix": {
+      "description": "",
+      "label": ""
+    },
     "noYearZero": {
       "description": "Compter les années de façon historique, 1 av. J.-C. étant suivi directement de 1 apr. J.-C., afin que les durées à travers cette limite soient correctes. Les dates existantes conservent leurs libellés ; tout ce qui se trouve à l'année 0 passe à 1 av. J.-C.",
       "label": "Pas d'année zéro"
@@ -234,6 +238,10 @@
       "description": "Libellé facultatif pour les années positives (p. ex. apr. J.-C.).",
       "label": "Ère positive",
       "placeholder": "p. ex. apr. J.-C."
+    },
+    "positiveEraPrefix": {
+      "description": "",
+      "label": ""
     },
     "scaleSections": {
       "add": "Ajouter une section",

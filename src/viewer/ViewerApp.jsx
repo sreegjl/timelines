@@ -10,7 +10,7 @@ import { loadThemeConfig } from "../utils/themeLoader";
 import { isZipBuffer, readPackage } from "../utils/packageReader";
 import { setViewerPackage, getPackageNote, resolvePackageAssetSrc } from "../utils/viewerPackageStore";
 import { ensureUniqueElementIds } from "../utils/idUtils";
-import { setActiveDateFormat, getActiveDateFormat, setActiveNoYearZero, getActiveNoYearZero, normalizeLegacyDateLabel } from "../utils/dateUtils";
+import { setActiveDateFormat, getActiveDateFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "../utils/dateUtils";
 import { parseFilterQuery } from "../utils/filterUtils";
 
 const DEFAULT_GROUP_ID = "g-main";
@@ -226,6 +226,7 @@ export default function ViewerApp() {
   if (getActiveDateFormat() !== viewerDateFormat) setActiveDateFormat(viewerDateFormat);
   const viewerNoYearZero = timelineData?.file?.noYearZero === true;
   if (getActiveNoYearZero() !== viewerNoYearZero) setActiveNoYearZero(viewerNoYearZero);
+  setActiveEraPrefix(timelineData?.file?.negIDPrefix, timelineData?.file?.posIDPrefix);
   const [loadError, setLoadError] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const [ghInput, setGhInput] = useState("");

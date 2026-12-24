@@ -224,6 +224,10 @@
       "label": "Negative Era",
       "placeholder": "e.g., BCE"
     },
+    "negativeEraPrefix": {
+      "description": "Put the negative era label in front of the year (e.g., BCE 500).",
+      "label": "Negative Era Before Year"
+    },
     "noYearZero": {
       "description": "Count years historically, with 1 BCE followed directly by 1 CE, so durations across the boundary are correct. Existing dates keep their labels; anything at year 0 moves to 1 BCE.",
       "label": "No Year Zero"
@@ -232,6 +236,10 @@
       "description": "Optional label for positive years (e.g., CE).",
       "label": "Positive Era",
       "placeholder": "e.g., CE"
+    },
+    "positiveEraPrefix": {
+      "description": "Put the positive era label in front of the year (e.g., AD 500).",
+      "label": "Positive Era Before Year"
     },
     "scaleSections": {
       "add": "Add Section",

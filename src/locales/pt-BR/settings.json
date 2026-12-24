@@ -226,6 +226,10 @@
       "label": "Era negativa",
       "placeholder": "a.C."
     },
+    "negativeEraPrefix": {
+      "description": "",
+      "label": ""
+    },
     "noYearZero": {
       "description": "Conta os anos historicamente, com 1 a.C. seguido diretamente por 1 d.C., para que as durações que atravessam essa transição sejam calculadas corretamente. As datas existentes mantêm seus rótulos; tudo que está no ano 0 passa para 1 a.C.",
       "label": "Sem ano zero"
@@ -234,6 +238,10 @@
       "description": "Identificação opcional para anos positivos (por exemplo, d.C.).",
       "label": "Era positiva",
       "placeholder": "d.C."
+    },
+    "positiveEraPrefix": {
+      "description": "",
+      "label": ""
     },
     "scaleSections": {
       "add": "Adicionar seção",
