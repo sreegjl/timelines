@@ -794,9 +794,9 @@ async function collectPackageFiles(data, storageId) {
     }
   }
 
-  const groupsArr = Array.isArray(data.file?.groups) ? data.file.groups.filter(Boolean) : [];
-  for (const el of [...elementsArr, ...groupsArr]) {
-    if (!el.noteFile || typeof el.noteFile !== 'string') continue;
+  const fileNoteOwners = [data.file?.groups, data.file?.tagDetails].filter(Array.isArray).flat();
+  for (const el of [...elementsArr, ...fileNoteOwners]) {
+    if (!el?.noteFile || typeof el.noteFile !== 'string') continue;
     let content = null;
     try {
       const notePath = storageId ? await resolveNotePath(storageId, el.noteFile) : null;
@@ -1042,7 +1042,9 @@ async function installTimelineFromBuffer(buf, opts = {}) {
       return ref === el.noteFile ? el : { ...el, noteFile: ref };
     };
     data.elements = data.elements.map(relinkNote);
-    if (Array.isArray(data.file.groups)) data.file.groups = data.file.groups.map(relinkNote);
+    for (const key of ['groups', 'tagDetails']) {
+      if (Array.isArray(data.file[key])) data.file[key] = data.file[key].map(relinkNote);
+    }
   }
 
   const timelinesDir = await getTimelinesDir();

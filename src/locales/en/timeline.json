@@ -366,8 +366,7 @@
       "all": "All Groups",
       "color": "Group color",
       "noMatches": "No matching groups",
-      "none": "No groups found",
-      "toggleContents": "Show or hide group elements"
+      "none": "No groups found"
     },
     "newTimeline": "New Timeline",
     "noTimelines": "No timelines found",
@@ -443,6 +442,10 @@
     "imageUrl": "Paste image URL or path",
     "noteFilename": "filename.md",
     "searchExisting": "Search existing…"
+  },
+  "tagPanel": {
+    "type": "Tag",
+    "useAsLabel": "Use as Label"
   },
   "thumbnailFit": {
     "fill": "Fill",

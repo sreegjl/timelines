@@ -369,8 +369,7 @@
       "all": "Todos os grupos",
       "color": "Cor do grupo",
       "noMatches": "Nenhum grupo correspondente",
-      "none": "Nenhum grupo encontrado",
-      "toggleContents": ""
+      "none": "Nenhum grupo encontrado"
     },
     "newTimeline": "Nova linha do tempo",
     "noTimelines": "Nenhuma linha do tempo encontrada",
@@ -446,6 +445,10 @@
     "imageUrl": "Cole a URL ou o caminho da imagem",
     "noteFilename": "filename.md",
     "searchExisting": "Pesquisar existentes…"
+  },
+  "tagPanel": {
+    "type": "",
+    "useAsLabel": ""
   },
   "thumbnailFit": {
     "fill": "Preencher",

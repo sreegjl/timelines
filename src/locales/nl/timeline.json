@@ -366,8 +366,7 @@
       "all": "Alle groepen",
       "color": "Groepskleur",
       "noMatches": "Geen overeenkomende groepen",
-      "none": "Geen groepen gevonden",
-      "toggleContents": ""
+      "none": "Geen groepen gevonden"
     },
     "newTimeline": "Nieuwe tijdlijn",
     "noTimelines": "Geen tijdlijnen gevonden",
@@ -443,6 +442,10 @@
     "imageUrl": "Plak afbeeldings-URL of pad",
     "noteFilename": "bestandsnaam.md",
     "searchExisting": "Bestaande zoeken…"
+  },
+  "tagPanel": {
+    "type": "",
+    "useAsLabel": ""
   },
   "thumbnailFit": {
     "fill": "Vullen",

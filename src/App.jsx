@@ -5,6 +5,8 @@ import SpreadsheetView from "./components/SpreadsheetView";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import GroupPanel from "./components/GroupPanel";
+import TagPanel from "./components/TagPanel";
+import { withTagItem } from "./utils/tagDetails";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SettingsModal from "./components/SettingsModal";
 import NewTimelineModal from "./components/NewTimelineModal";
@@ -242,9 +244,10 @@ function App() {
   const [isRightMaximized, setIsRightMaximized] = useState(false);
   const [lastSelection, setLastSelection] = useState(null);
 
-  const [selection, setSelection] = useState(null); // { kind: "element" | "group", id }
+  const [selection, setSelection] = useState(null); // { kind: "element" | "group" | "tag", id }
   const selectedId = selection?.kind === "element" ? selection.id : null;
   const selectedGroupId = selection?.kind === "group" ? selection.id : null;
+  const selectedTag = selection?.kind === "tag" ? selection.id : null;
   const setSelectedId = useCallback((id) => setSelection(id ? { kind: "element", id } : null), []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsRenameError, setSettingsRenameError] = useState("");
@@ -339,8 +342,8 @@ function App() {
   const [noteSearchRefresh, setNoteSearchRefresh] = useState(0);
   // notes get re-read every time search opens so fresh edits show up. no stale gossip here
   const noteOwners = useMemo(
-    () => [...(timelineData?.elements ?? []), ...(timelineData?.file?.groups ?? [])],
-    [timelineData?.elements, timelineData?.file?.groups]
+    () => [...(timelineData?.elements ?? []), ...(timelineData?.file?.groups ?? []), ...(timelineData?.file?.tagDetails ?? [])],
+    [timelineData?.elements, timelineData?.file?.groups, timelineData?.file?.tagDetails]
   );
   const noteContents = useNoteContents({
     timelineFile: timelineData?.file,
@@ -821,11 +824,13 @@ function App() {
     if (id && rightLockState !== "closed") setIsRightCollapsed(false);
   };
 
-  const handleSelectGroup = (id) => {
-    setSelection({ kind: "group", id });
-    setLastSelection({ kind: "group", id });
+  const selectKind = (kind, id) => {
+    setSelection({ kind, id });
+    setLastSelection({ kind, id });
     if (rightLockState !== "closed") setIsRightCollapsed(false);
   };
+  const handleSelectGroup = (id) => selectKind("group", id);
+  const handleSelectTag = (tag) => selectKind("tag", tag);
 
   const handleSearchSelect = (id) => {
     handleSelect(id);
@@ -936,6 +941,14 @@ function App() {
           groups: finalGroups,
         },
       };
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  };
+
+  const handleReplaceTagItem = (item) => {
+    setTimelineData((prevData) => {
+      const updatedData = { ...prevData, file: withTagItem(prevData.file, item) };
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
@@ -1130,19 +1143,19 @@ function App() {
     });
   };
 
-  // every element and group pointing at the old note follows it to its new name. loyal little things
+  // every element, group and tag pointing at the old note follows it to its new name. loyal little things
   const handleNoteFileRenamed = useCallback((oldRef, newRef) => {
     if (!oldRef || !newRef || oldRef === newRef) return;
     setTimelineData((prevData) => {
       const usesNote = (item) => item?.noteFile === oldRef;
-      const groups = prevData?.file?.groups;
-      if (!prevData?.elements?.some(usesNote) && !groups?.some(usesNote)) return prevData;
+      const fileKeys = ["groups", "tagDetails"].filter((key) => prevData?.file?.[key]?.some(usesNote));
+      if (!prevData?.elements?.some(usesNote) && fileKeys.length === 0) return prevData;
       const relink = (item) => (usesNote(item) ? { ...item, noteFile: newRef } : item);
       const updatedData = {
         ...prevData,
         elements: prevData.elements.map(relink),
       };
-      if (groups?.some(usesNote)) updatedData.file = { ...prevData.file, groups: groups.map(relink) };
+      for (const key of fileKeys) updatedData.file = { ...updatedData.file, [key]: prevData.file[key].map(relink) };
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
@@ -2903,16 +2916,18 @@ function App() {
   const selectedElement = timelineData.elements.find((el) => el.id === selectedId);
   const fileGroups = timelineData.file?.groups ?? [];
   const selectedGroup = fileGroups.find((g) => g.id === selectedGroupId);
-  const pinnedSelection = !selectedElement && !selectedGroup && rightLockState === "open" ? lastSelection : null;
+  const hasSelection = Boolean(selectedElement || selectedGroup || allTags.includes(selectedTag));
+  const pinnedSelection = !hasSelection && rightLockState === "open" ? lastSelection : null;
   const displayedElement = selectedElement
     || (pinnedSelection?.kind === "element" ? timelineData.elements.find((el) => el.id === pinnedSelection.id) : null);
   const displayedGroup = selectedGroup
     || (pinnedSelection?.kind === "group" ? fileGroups.find((g) => g.id === pinnedSelection.id) : null);
+  const displayedTag = [selectedTag, pinnedSelection?.kind === "tag" ? pinnedSelection.id : null].find((tag) => allTags.includes(tag));
   const isRightPanelVisible = rightLockState === "closed"
     ? false
     : rightLockState === "open"
-      ? Boolean(displayedElement || displayedGroup) && !isRightCollapsed
-      : Boolean(selectedElement || selectedGroup) && !isRightCollapsed;
+      ? Boolean(displayedElement || displayedGroup || displayedTag) && !isRightCollapsed
+      : hasSelection && !isRightCollapsed;
 
   return (
     <TimelineColorsContext.Provider value={timelineColors}>
@@ -2982,6 +2997,8 @@ function App() {
               onCenterGroup={handleCenterGroup}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               tagColors={timelineData.file?.tagColors || {}}
               onUpdateTagColor={handleUpdateTagColor}
               onApplyColorToElements={handleApplyColorToElements}
@@ -3264,6 +3281,22 @@ function App() {
                 timelineData={timelineData}
                 onUpdate={handleReplaceGroup}
                 onDelete={handleDeleteGroup}
+                onSelect={handleSelect}
+                isMaximized={isRightMaximized}
+                onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+                onNoteFileRenamed={handleNoteFileRenamed}
+              />
+              ) : displayedTag ? (
+              <TagPanel
+                tag={displayedTag}
+                elements={filteredTimelineData.elements}
+                timelineData={timelineData}
+                isHidden={hiddenTags.includes(displayedTag)}
+                isLabel={pinnedTags.includes(displayedTag)}
+                onUpdateColor={handleUpdateTagColor}
+                onToggleHidden={handleToggleHiddenTag}
+                onToggleLabel={handleTogglePinnedTag}
+                onUpdate={handleReplaceTagItem}
                 onSelect={handleSelect}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}

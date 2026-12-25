@@ -211,6 +211,8 @@ export default function Sidebar({
   onCenterGroup,
   selectedGroupId = null,
   onSelectGroup,
+  selectedTag = null,
+  onSelectTag,
   onAddEvent,
   onAddSpan,
   onAddEra,
@@ -280,7 +282,6 @@ export default function Sidebar({
   const [draggedGroupId, setDraggedGroupId] = useState(null);
   const [dragOverPlacement, setDragOverPlacement] = useState(null);
   const [dividerDragOver, setDividerDragOver] = useState(false);
-  const [openGroupContents, setOpenGroupContents] = useState({});
   const menuRef = useRef(null);
   const submenuRef = useRef(null);
   const openTimelineRef = useRef(null);
@@ -597,30 +598,6 @@ export default function Sidebar({
     return counts;
   }, [allElements]);
 
-  const groupElements = useMemo(() => {
-    const grouped = new Map();
-    (allElements || []).forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (!element.groupId) return;
-      const current = grouped.get(element.groupId) || [];
-      current.push(element);
-      grouped.set(element.groupId, current);
-    });
-
-    grouped.forEach((elements, groupId) => {
-      const sorted = [...elements].sort((a, b) => {
-        if (a.type !== b.type) return a.type === "span" ? -1 : 1;
-        const aStart = a.type === "event" ? a.date : a.start;
-        const bStart = b.type === "event" ? b.date : b.start;
-        if (aStart !== bStart) return aStart - bStart;
-        return (a.title || a.id).localeCompare(b.title || b.id);
-      });
-      grouped.set(groupId, sorted);
-    });
-
-    return grouped;
-  }, [allElements]);
-
   const { allTags, tagCounts } = useMemo(() => {
     const counts = new Map();
     (allElements || []).forEach((element) => {
@@ -840,13 +817,6 @@ export default function Sidebar({
     cancelGroupTitleEdit();
   };
 
-  const toggleGroupContents = (groupId) => {
-    setOpenGroupContents((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
-  };
-
   useEffect(() => {
     if (!pendingNewGroupEditId) return;
     const newGroup = groups.find((group) => group.id === pendingNewGroupEditId);
@@ -1012,8 +982,9 @@ export default function Sidebar({
   }));
   const sortedVisibleSpanUngrouped = applySidebarSort(visibleSpanUngrouped, null);
 
+  const tagNote = (tag) => getElementNoteContent(noteContents, file?.tagDetails?.find((entry) => entry.tag === tag));
   const visibleTags = (() => {
-    const base = searchActive ? allTags.filter((tag) => matchesSearch(tag)) : allTags;
+    const base = searchActive ? allTags.filter((tag) => matchesSearch(tag) || matchesSearch(tagNote(tag))) : allTags;
     const dir = tagSortOrder === "desc" ? -1 : 1;
     return [...base].sort((a, b) => {
       if (tagSortField === "name") return dir * a.localeCompare(b);
@@ -1022,27 +993,15 @@ export default function Sidebar({
       return diff !== 0 ? dir * diff : a.localeCompare(b);
     });
   })();
-  const visibleDisplayGroups = searchActive
-    ? displayGroups
-        .map((group) => {
-          const groupMatches = matchesSearch(group.title || group.id) || matchesSearch(getElementNoteContent(noteContents, group));
-          const items = groupElements.get(group.id) || [];
-          const visibleItems = groupMatches
-            ? items
-            : items.filter((element) => matchesSearch(element.title || element.id));
-          if (!groupMatches && visibleItems.length === 0) return null;
-          return {
-            ...group,
-            visibleItems,
-            visibleCount: visibleItems.length,
-          };
-        })
-        .filter(Boolean)
-    : displayGroups.map((group) => ({
-        ...group,
-        visibleItems: groupElements.get(group.id) || [],
-        visibleCount: groupCounts.get(group.id) || 0,
-      }));
+  const visibleDisplayGroups = displayGroups
+    .map((group) => {
+      const groupMatches = matchesSearch(group.title || group.id) || matchesSearch(getElementNoteContent(noteContents, group));
+      const visibleCount = groupMatches
+        ? groupCounts.get(group.id) || 0
+        : (allElements || []).filter((el) => el.type !== "era" && el.groupId === group.id && matchesSearch(el.title || el.id)).length;
+      return groupMatches || visibleCount > 0 ? { ...group, visibleCount } : null;
+    })
+    .filter(Boolean);
 
   const countEraTreeItems = (node) => node.items.length + node.children.reduce((s, c) => s + countEraTreeItems(c), 0);
   const renderEraTreeNode = (node, depth) => {
@@ -1745,9 +1704,9 @@ export default function Sidebar({
                 return (
                   <div
                     key={tag}
-                    className={`sb-tag-row${isHidden ? " is-hidden" : ""}${inQuery ? " is-in-query" : ""}`}
+                    className={`sb-tag-row${selectedTag === tag ? " is-selected" : ""}${isHidden ? " is-hidden" : ""}${inQuery ? " is-in-query" : ""}`}
                     onMouseDown={blockShiftSelect}
-                    onClick={(e) => { if (e.shiftKey) onToggleTagQuery?.(tag); else onToggleTag?.(tag); }}
+                    onClick={(e) => { if (e.shiftKey) onToggleTagQuery?.(tag); else onSelectTag?.(tag); }}
                     onContextMenu={(e) => {
                       if (readOnly || !tagColor) return;
                       e.preventDefault();
@@ -1755,7 +1714,7 @@ export default function Sidebar({
                       setElementMenu(null);
                       setTagMenu({ x: e.clientX, y: e.clientY, tag });
                     }}
-                    title={`${isShown ? "Disable spotlight filter" : "Spotlight this tag"} · Shift-click to ${inQuery ? "remove from" : "add to"} the filter query`}
+                    title={`Open tag details · Shift-click to ${inQuery ? "remove from" : "add to"} the filter query`}
                   >
                     {readOnly ? (
                       <span
@@ -1832,8 +1791,6 @@ export default function Sidebar({
                 const count = group.visibleCount;
                 const canDelete = displayGroups.length > 1;
                 const groupTint = normalizeColorForInput(group.bgColor) || themeGroupColor;
-                const itemsInGroup = group.visibleItems;
-                const isGroupOpen = searchActive || !!openGroupContents[group.id];
                 const isFirstBelowLine = group.belowLine && (idx === 0 || !visibleDisplayGroups[idx - 1]?.belowLine);
                 const dividerEl = (
                   <div
@@ -1940,20 +1897,10 @@ export default function Sidebar({
                       }}
                     >
                     <div
-                      className={`sb-group-header${isGroupOpen ? " is-open" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
+                      className={`sb-group-header${selectedGroupId === group.id ? " is-selected" : ""}`}
                       onClick={() => { onSelectGroup?.(group.id); onCenterGroup?.(group.id); }}
                       style={{ cursor: "pointer" }}
                     >
-                      <button
-                        type="button"
-                        className="sb-era-toggle"
-                        style={itemsInGroup.length > 0 ? undefined : { visibility: "hidden" }}
-                        aria-expanded={isGroupOpen}
-                        aria-label={t("sidebar.groups.toggleContents", "Show or hide group elements")}
-                        onClick={(e) => { e.stopPropagation(); toggleGroupContents(group.id); }}
-                      >
-                        <ChevronDown className={`sb-caret ${isGroupOpen ? "open" : ""}`} size={11} strokeWidth={2.5} />
-                      </button>
                       {readOnly ? (
                         <span className="sb-group-swatch" style={{ background: groupTint }} />
                       ) : (
@@ -2045,34 +1992,6 @@ export default function Sidebar({
                         )}
                       </div>
                     </div>
-                    {isGroupOpen && itemsInGroup.length > 0 && (
-                      <div className="sidebar-group-elements">
-                        {itemsInGroup.map((element) => (
-                          <button
-                            key={element.id}
-                            type="button"
-                            className={`sidebar-group-element-row${selectedId === element.id ? " is-selected" : ""}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (listRef.current) lastScrollTopRef.current = listRef.current.scrollTop;
-                              onSelect?.(element.id);
-                            }}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setElementMenu({ x: e.clientX, y: e.clientY, element });
-                            }}
-                          >
-                            <span className="sidebar-group-element-title">{element.title || element.id}</span>
-                            <span className="sidebar-group-element-range">
-                              {element.type === "event"
-                                ? withApproxLabel(displayDateTimeLabel(element.dateLabel, element.time) ?? fmtYear(element.date), file?.approxID, element.approximate === true)
-                                : formatRange(element)}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                   </Fragment>
                 );

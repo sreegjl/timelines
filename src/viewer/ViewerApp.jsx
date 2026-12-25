@@ -5,6 +5,7 @@ import SpreadsheetView from "../components/SpreadsheetView";
 import Sidebar from "../components/Sidebar";
 import RightPanel from "../components/RightPanel";
 import GroupPanel from "../components/GroupPanel";
+import TagPanel from "../components/TagPanel";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { applyTheme, getInitialThemeKey } from "../utils/theme";
 import { loadThemeConfig } from "../utils/themeLoader";
@@ -213,10 +214,11 @@ function sanitizeForBrowser(data) {
     return next;
   });
   const file = { ...(data.file ?? {}) };
-  if (Array.isArray(file.groups)) {
-    file.groups = file.groups.map((group) => {
-      if (!group?.noteFile || getPackageNote(group.noteFile) !== null) return group;
-      const { noteFile: _noteFile, ...rest } = group;
+  for (const key of ["groups", "tagDetails"]) {
+    if (!Array.isArray(file[key])) continue;
+    file[key] = file[key].map((item) => {
+      if (!item?.noteFile || getPackageNote(item.noteFile) !== null) return item;
+      const { noteFile: _noteFile, ...rest } = item;
       return rest;
     });
   }
@@ -239,7 +241,7 @@ export default function ViewerApp() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [ghInput, setGhInput] = useState("");
   const [isRemoteLoading, setIsRemoteLoading] = useState(false);
-  const [selection, setSelection] = useState(null); // { kind: "element" | "group", id }
+  const [selection, setSelection] = useState(null); // { kind: "element" | "group" | "tag", id }
   const selectedId = selection?.kind === "element" ? selection.id : null;
   const selectedGroupId = selection?.kind === "group" ? selection.id : null;
   const setSelectedId = useCallback((id) => setSelection(id ? { kind: "element", id } : null), []);
@@ -446,6 +448,7 @@ export default function ViewerApp() {
   }, [handleFile]);
 
   const handleSelect = setSelectedId;
+  const handleSelectTag = useCallback((tag) => setSelection({ kind: "tag", id: tag }), []);
   const handleSelectGroup = useCallback((id) => setSelection({ kind: "group", id }), []);
 
   // only this timeline is loaded here, so links can only land on its own elements
@@ -673,7 +676,8 @@ export default function ViewerApp() {
 
   const selectedElement = timelineData.elements.find((el) => el.id === selectedId);
   const selectedGroup = timelineData.file?.groups?.find((g) => g.id === selectedGroupId);
-  const isRightPanelVisible = Boolean(selectedElement || selectedGroup) && viewMode !== "spreadsheet";
+  const selectedTag = selection?.kind === "tag" ? allTags.find((tag) => tag === selection.id) : undefined;
+  const isRightPanelVisible = Boolean(selectedElement || selectedGroup || selectedTag) && viewMode !== "spreadsheet";
   const currentLeftWidth = isLeftCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
   // Compact = both panels open would leave too little canvas to be usable
   const isCompact = viewportWidth - currentLeftWidth - RIGHT_PANEL_WIDTH < MIN_CANVAS_WIDTH;
@@ -709,6 +713,8 @@ export default function ViewerApp() {
               onCenterGroup={handleCenterGroup}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               onFocusSpan={handleFocusSpan}
             />
           </ErrorBoundary>
@@ -787,6 +793,19 @@ export default function ViewerApp() {
               group={selectedGroup}
               elements={filteredTimelineData.elements}
               timelineData={timelineData}
+              onSelect={handleSelect}
+              isMaximized={rightMaximized}
+              onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+              onClose={isCompact ? () => setSelectedId(null) : undefined}
+            />
+            ) : selectedTag ? (
+            <TagPanel
+              readOnly
+              tag={selectedTag}
+              elements={filteredTimelineData.elements}
+              timelineData={timelineData}
+              isHidden={hiddenTags.includes(selectedTag)}
+              isLabel={pinnedTags.includes(selectedTag)}
               onSelect={handleSelect}
               isMaximized={rightMaximized}
               onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}

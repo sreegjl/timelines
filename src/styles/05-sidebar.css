@@ -553,7 +553,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 2px;
+  padding: 4px 2px 4px 9px;
   border-radius: 6px;
   user-select: none;
 }
@@ -565,11 +565,6 @@
 .sb-group-header.is-selected {
   background: color-mix(in srgb, var(--accent-color), black 9%);
 }
-
-.sb-group-header.is-open {
-  border-radius: 6px;
-}
-
 
 .sb-group-swatch {
   position: relative;
@@ -682,55 +677,6 @@
 
 .sb-group-kebab-item-danger {
   color: var(--danger, #e05252);
-}
-
-.sidebar-group-elements {
-  border-left: 0.5px solid var(--accent-color);
-  margin-left: 13px;
-  padding: 4px 0 4px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.sidebar-group-element-row {
-  width: calc(100% - 8px);
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  padding: 6px 8px 6px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  color: var(--text-primary);
-  text-align: left;
-  font-family: inherit;
-}
-
-.sidebar-group-element-row:hover {
-  background: color-mix(in srgb, var(--accent-color), transparent 55%);
-}
-
-.sidebar-group-element-row.is-selected {
-  background: color-mix(in srgb, var(--accent-color), black 9%);
-}
-
-.sidebar-group-element-title {
-  min-width: 0;
-  flex: 1;
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-group-element-range {
-  font-size: var(--text-2xs);
-  color: color-mix(in srgb, var(--group-tint, var(--accent-color)) 70%, var(--text-primary));
-  white-space: nowrap;
 }
 
 .sidebar-group-title-input {
@@ -982,13 +928,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 4px 4px;
+  padding: 4px 8px 4px 9px;
   border-radius: 6px;
   cursor: pointer;
 }
 
 .sb-tag-row:hover {
   background: color-mix(in srgb, var(--accent-color), transparent 55%);
+}
+
+.sidebar-tags-panel .sb-tag-row.is-selected {
+  background: color-mix(in srgb, var(--accent-color), black 9%);
 }
 
 .sb-tag-row.is-hidden {
@@ -1062,16 +1012,6 @@
 .sidebar-tags-panel .filter-menu-empty {
   font-size: var(--text-xs);
   padding: 8px 4px;
-}
-
-.sidebar-group-element-title {
-  font-size: var(--text-xs);
-}
-
-.sidebar-group-element-range {
-  font-size: var(--text-3xs);
-  color: var(--ui-muted);
-  white-space: nowrap;
 }
 
 /* ── Search bar ── */
