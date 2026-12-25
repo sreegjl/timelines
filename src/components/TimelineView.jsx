@@ -30,6 +30,7 @@ import { DETAIL_MIN, DETAIL_MAX, clamp } from "../utils/sliderUtils";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import { matchesKeybind } from "../utils/keybinds";
 import { setLegPath } from "../utils/mapRoutes";
+import { getExtraParents } from "../utils/spanLinks";
 import { ARROW_HEAD_LENGTH, buildConnectionArrows, buildConnectionPairs, fitDashLength } from "../utils/connections";
 
 const FILTER_HISTORY_KEY = "timelines-filter-query-history";
@@ -493,6 +494,9 @@ function creepProgress(from, to, stage, report) {
   }, 150);
   return () => clearInterval(id);
 }
+
+// Just short of half, so the two connectors overlap slightly and no seam shows when zoomed
+const splitTrim = (spanHeight) => Math.floor((spanHeight - 1) / 2);
 
 const TimelineView = forwardRef(function TimelineView({
   selectedId,
@@ -1667,19 +1671,43 @@ const TimelineView = forwardRef(function TimelineView({
     return tops;
   }, [finalSpans, spanChildPlacement, finalSpanById]);
   const connectionPairs = useMemo(() => buildConnectionPairs([...finalSpans, ...finalEvents]), [finalSpans, finalEvents]);
-  const gapRelationPairs = useMemo(() => {
+  // A parent that ended before the child starts gets a line across the gap instead of a branch connector
+  const { branchLinks, gapRelationPairs } = useMemo(() => {
+    const links = [];
     const pairs = [];
+    const addLink = (span, parent) => {
+      if (parent.end < span.start - 1e-6) pairs.push({ fromId: parent.id, toId: span.id, reversed: false, plain: true });
+      else links.push({ span, parentSpan: parent });
+    };
     for (const span of finalSpans) {
       const placement = spanChildPlacement[span.id];
       const parent = placement && finalSpanById.get(placement.parentId);
-      if (!parent) continue;
-      if (placement.mode === "follow" || (!isSameRowMode(placement.mode) && parent.end < span.start)) {
-        pairs.push({ fromId: parent.id, toId: span.id, reversed: false, plain: true });
+      if (parent && placement.mode !== "extend") addLink(span, parent);
+      for (const id of getExtraParents(span)) {
+        const extra = finalSpanById.get(id);
+        if (extra) addLink(span, extra);
       }
     }
-    return pairs;
+    return { branchLinks: links, gapRelationPairs: pairs };
   }, [finalSpans, spanChildPlacement, finalSpanById]);
-  const gapBranchIds = useMemo(() => new Set(gapRelationPairs.map((pair) => pair.toId)), [gapRelationPairs]);
+  const branchChildIds = useMemo(() => new Set(branchLinks.map(({ span }) => span.id)), [branchLinks]);
+  // Spans linked both upward and downward: each connector stops mid-span so neither fills in the other's curve
+  const { splitBranchIds, splitMergeIds } = useMemo(() => {
+    const topOf = (span) => spanRenderTopById.get(span.id) ?? span.top;
+    const idsLinkedBothWays = (links) => {
+      const up = new Set();
+      const down = new Set();
+      for (const { span, parentSpan } of links) {
+        const delta = topOf(parentSpan) - topOf(span);
+        if (Math.abs(delta) >= 0.5) (delta < 0 ? up : down).add(span.id);
+      }
+      return new Set([...up].filter((id) => down.has(id)));
+    };
+    const mergeLinks = finalSpans.flatMap((span) => (spanMergePlacement[span.id]?.parentIds ?? [])
+      .map((id) => ({ span, parentSpan: finalSpanById.get(id) }))
+      .filter(({ parentSpan }) => parentSpan?.width > 0));
+    return { splitBranchIds: idsLinkedBothWays(branchLinks), splitMergeIds: idsLinkedBothWays(mergeLinks) };
+  }, [branchLinks, finalSpans, spanMergePlacement, finalSpanById, spanRenderTopById]);
   // Event boxes vary with thumbnails, font size, wrapping and theme padding, so arrows use the drawn size
   const [eventBoxSizes, setEventBoxSizes] = useState(() => new Map());
   // Arrows route around every event, so with connections each new layout is drawn in full once to measure it
@@ -4190,29 +4218,25 @@ const TimelineView = forwardRef(function TimelineView({
 
         {/* Connectors layer - behind everything */}
         <div className="connectors-layer">
-          {!file?.hideSpanConnectors && finalSpans.map((span) => {
+          {!file?.hideSpanConnectors && branchLinks.map(({ span, parentSpan }) => {
             const spanH = span.spanHeight ?? 20;
-            const placement = spanChildPlacement[span.id];
-            const isChild = !!placement && !isSameRowMode(placement.mode);
             const thinConnectorMode = file?.thinConnectors === true;
             const connectorThicknessBase = thinConnectorMode ? 11 : (spanH + 1);
 
-            if (!isChild || gapBranchIds.has(span.id)) return null;
             if (span.width <= 0) return null;
-            if (!isLinkDrawn(span.left, span, finalSpanById.get(placement.parentId))) return null;
+            if (!isLinkDrawn(span.left, span, parentSpan)) return null;
 
             // Calculate actual visual distance for connector height and offset
             let connectorHeight = undefined;
             let connectorTransform = undefined;
             let proximityPenalty = 2000;
-            const parentSpan = finalSpanById.get(placement.parentId);
             const spanTop = spanRenderTopById.get(span.id) ?? span.top;
-            const parentTopRender = parentSpan ? (spanRenderTopById.get(parentSpan.id) ?? parentSpan.top) : undefined;
-            const isTopChild = parentSpan ? spanTop < parentTopRender : placement.offset > 0;
-            const isBottomChild = parentSpan ? spanTop > parentTopRender : placement.offset < 0;
+            const parentTopRender = spanRenderTopById.get(parentSpan.id) ?? parentSpan.top;
+            const isTopChild = spanTop < parentTopRender;
+            const isBottomChild = spanTop > parentTopRender;
             const connectorOffsetX = connectorThicknessBase;
-            const laneDifference = parentSpan ? Math.abs(span.lane - parentSpan.lane) : 0;
-            if (parentSpan && Number.isFinite(parentTopRender)) {
+            const laneDifference = Math.abs(span.lane - parentSpan.lane);
+            if (Number.isFinite(parentTopRender)) {
               const childTop = spanTop;
               const parentTop = parentTopRender;
               const deltaTop = parentTop - childTop;
@@ -4220,8 +4244,8 @@ const TimelineView = forwardRef(function TimelineView({
               const parentH = parentSpan.spanHeight ?? 20;
               // Thin connector mode: treat as connecting to a thin span
               const thinH = Math.round(spanH / 2);
-              const childTrimPx = (thinConnectorMode && span.spanSize !== "thin")
-                ? (spanH - thinH) / 2 : 0;
+              const childTrimPx = splitBranchIds.has(span.id) ? splitTrim(spanH)
+                : (thinConnectorMode && span.spanSize !== "thin") ? (spanH - thinH) / 2 : 0;
               if (Math.abs(deltaTop) < 0.5) {
                 connectorHeight = "0px";
                 connectorTransform = undefined;
@@ -4259,7 +4283,7 @@ const TimelineView = forwardRef(function TimelineView({
 
             return (
               <div
-                key={`connector-${span.id}`}
+                key={`connector-${span.id}-${parentSpan.id}`}
                 style={{
                   position: 'absolute',
                   left: `${connectorLeft}px`,
@@ -4367,8 +4391,8 @@ const TimelineView = forwardRef(function TimelineView({
             const parentH = mergeParent.spanHeight ?? 20;
             // Thin connector mode: treat as connecting to a thin span
             const mergeThinH = Math.round(mergeSpanH / 2);
-            const mergeTrimPx = (thinConnectorMode && span.spanSize !== "thin")
-              ? (mergeSpanH - mergeThinH) / 2 : 0;
+            const mergeTrimPx = splitMergeIds.has(span.id) ? splitTrim(mergeSpanH)
+              : (thinConnectorMode && span.spanSize !== "thin") ? (mergeSpanH - mergeThinH) / 2 : 0;
             // Extend connector into parent's neck area when parent is also in thin mode
             const mergeParentTrimPx = (thinConnectorMode && mergeParent.spanSize !== "thin")
               ? (parentH - Math.round(parentH / 2)) / 2 : 0;
@@ -4535,8 +4559,8 @@ const TimelineView = forwardRef(function TimelineView({
                     const hideSpanDetails = span.hideDetails === true;
                     const hideSpanName = hideSpanDetails || span.hideName === true;
                     const hideSpanYears = hideSpanDetails || span.hideYears === true;
-                    const childInset = placement && placement.mode !== "follow" && !gapBranchIds.has(span.id) ? (isExtension ? 1 : 2) : 0;
-                    const isBranchChild = !!placement && !isSameRowMode(placement.mode) && !gapBranchIds.has(span.id);
+                    const childInset = isExtension ? 1 : branchChildIds.has(span.id) ? 2 : 0;
+                    const isBranchChild = !isExtension && branchChildIds.has(span.id);
                     const thinConnectorChild =
                       file?.thinConnectors === true &&
                       isBranchChild &&
@@ -4735,8 +4759,8 @@ const TimelineView = forwardRef(function TimelineView({
             const hideSpanDetails = span.hideDetails === true;
             const hideSpanName = hideSpanDetails || span.hideName === true;
             const hideSpanYears = hideSpanDetails || span.hideYears === true;
-            const childInset = placement && placement.mode !== "follow" && !gapBranchIds.has(span.id) ? (isExtension ? 1 : 2) : 0;
-            const isBranchChild = !!placement && !isSameRowMode(placement.mode) && !gapBranchIds.has(span.id);
+            const childInset = isExtension ? 1 : branchChildIds.has(span.id) ? 2 : 0;
+            const isBranchChild = !isExtension && branchChildIds.has(span.id);
             const thinConnectorChild =
               file?.thinConnectors === true &&
               isBranchChild &&

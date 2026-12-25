@@ -1,7 +1,7 @@
 import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear, withEraLabel } from "./dateUtils";
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
-import { getMergeParents } from "./spanLinks";
+import { buildParentMap, getExtraParents, getMergeParents } from "./spanLinks";
 
 // English fallback used when Intl is unavailable.
 export const MONTH_LABELS = [
@@ -160,6 +160,7 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
   const isContiguous = (left, right) =>
     Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) < 1e-6;
 
+  const ownRowParent = {};
   // Extension links: the child starts when its parent ends, or some time after.
   for (const span of spans) {
     if (!span.extendFrom) continue;
@@ -167,6 +168,11 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
     if (!parent) continue;
     const touches = isContiguous(parent.end, span.start);
     if (!touches && !(parent.end < span.start)) continue;
+    // Its bar would cover the connectors to the other parents, so the child gets its own row
+    if (touches && getExtraParents(span).some((id) => spanById[id]?.end >= span.start - 1e-6)) {
+      ownRowParent[span.id] = parent.id;
+      continue;
+    }
     placement[span.id] = {
       parentId: parent.id,
       offset: 0,
@@ -179,9 +185,10 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
   const childrenByParent = {};
   for (const span of spans) {
     if (isSameRowMode(placement[span.id]?.mode)) continue;
-    if (span.parent) {
-      if (!childrenByParent[span.parent]) childrenByParent[span.parent] = [];
-      childrenByParent[span.parent].push(span.id);
+    const parentId = ownRowParent[span.id] ?? span.parent;
+    if (parentId) {
+      if (!childrenByParent[parentId]) childrenByParent[parentId] = [];
+      childrenByParent[parentId].push(span.id);
     }
   }
 
@@ -213,6 +220,11 @@ export function buildSpanChildPlacement(spans, branchOrdering = "later-first") {
         priority: index,
       };
     });
+  }
+
+  const parentById = buildParentMap(Object.entries(placement).map(([id, { parentId }]) => [id, parentId]));
+  for (const id of Object.keys(placement)) {
+    if (!parentById.has(id)) delete placement[id];
   }
   return placement;
 }

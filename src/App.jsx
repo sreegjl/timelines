@@ -35,7 +35,7 @@ import {
   importTimeline,
   updateTimelineTitle,
 } from "./utils/electronApi";
-import { getMergeParents, withMergeParents, withoutMergeParents } from "./utils/spanLinks";
+import { getMergeParents, getSpanParents, withMergeParents, withoutMergeParents, withoutSpanParents } from "./utils/spanLinks";
 import { withConnections, withoutConnections } from "./utils/connections";
 import { updateElementWithNewId, generateUniqueRandomElementId, generateIdFromTitle, generateStorageUid, getStorageId, ensureUniqueElementIds } from "./utils/idUtils";
 import { applyTheme, getInitialThemeKey } from "./utils/theme";
@@ -1322,6 +1322,7 @@ function App() {
       if (original.type === "span") {
         delete baseCopy.parent;
         delete baseCopy.extendFrom;
+        delete baseCopy.extraParents;
         delete baseCopy.mergeParent;
         delete baseCopy.mergeParents;
       }
@@ -1371,7 +1372,7 @@ function App() {
       if (approximate) converted.approxStart = true;
     } else if (toType === "event") {
       // eslint-disable-next-line no-unused-vars
-      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, mergeParent, mergeParents, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
+      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, extraParents, mergeParent, mergeParents, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
       converted = {
         ...rest,
         type: "event",
@@ -1397,11 +1398,9 @@ function App() {
         if (el.type === "event" && el.parents?.includes(elementId)) {
           return { ...el, parents: el.parents.filter((id) => id !== elementId) };
         }
-        if (el.type === "span" && [el.parent, el.extendFrom, ...getMergeParents(el)].includes(elementId)) {
-          const cleaned = withoutMergeParents({ ...el }, new Set([elementId]));
-          if (cleaned.parent === elementId) delete cleaned.parent;
-          if (cleaned.extendFrom === elementId) delete cleaned.extendFrom;
-          return cleaned;
+        if (el.type === "span" && [...getSpanParents(el), ...getMergeParents(el)].includes(elementId)) {
+          const removed = new Set([elementId]);
+          return withoutSpanParents(withoutMergeParents(el, removed), removed);
         }
         return el;
       });
@@ -1431,14 +1430,7 @@ function App() {
           };
         }
 
-        if (el.type === "span" && (toDelete.has(el.parent) || toDelete.has(el.extendFrom) || getMergeParents(el).some((id) => toDelete.has(id)))) {
-          const cleaned = withoutMergeParents({ ...el }, toDelete);
-          if (toDelete.has(cleaned.parent)) delete cleaned.parent;
-          if (toDelete.has(cleaned.extendFrom)) delete cleaned.extendFrom;
-          return cleaned;
-        }
-
-        return el;
+        return el.type === "span" ? withoutSpanParents(withoutMergeParents(el, toDelete), toDelete) : el;
       });
 
       const updatedData = {

@@ -2,7 +2,19 @@ import { parseTimelineInput } from "./dateUtils.js";
 import { normalizeTagValue, wikiTitleForUnnamed } from "./validation.js";
 import { parseCoordinates } from "./coordinates.js";
 import { ICON_MAP } from "../config/elementIcons.js";
-import { getMergeParents, withMergeParents } from "./spanLinks.js";
+import { getMergeParents, getSpanParents, withMergeParents, withSpanParents } from "./spanLinks.js";
+
+// Comma-separated span titles to ids, or null if one doesn't match
+function findSpanIds(el, val, elements) {
+  const v = val.trim();
+  const findSpan = (title) => elements.find((x) => x.id !== el.id && x.type === "span" && (x.title ?? "").toLowerCase() === title.toLowerCase());
+  // A whole-value match first, so a span title that contains a comma still works
+  const whole = v ? findSpan(v) : null;
+  const titles = whole ? [] : v.split(",").map((part) => part.trim()).filter(Boolean);
+  const matches = whole ? [whole] : titles.map(findSpan);
+  if (matches.some((m) => !m)) return null;
+  return [...new Set(matches.map((m) => m.id))];
+}
 
 // Applies a spreadsheet-style text value to one field of an element. Shared by
 // spreadsheet editing/paste and CSV import so both read cells the same way.
@@ -47,27 +59,24 @@ export function applyFieldValue(el, field, val, { elements = [], groups = [], da
     if (v) { const match = groups.find((g) => g.title.toLowerCase() === v.toLowerCase()); if (match) updated.groupId = match.id; else return null; }
     else delete updated.groupId;
   } else if (field === "parent") {
+    if (el.type === "span") {
+      const ids = findSpanIds(el, val, elements);
+      if (!ids || ids.join("\n") === getSpanParents(el).join("\n")) return null;
+      return withSpanParents(updated, ids, { extend: Boolean(el.extendFrom) });
+    }
     const v = val.trim();
-    const usesExtend = el.type === "span" && el.extendFrom;
     if (!v) {
       if (el.type === "event") { const rest = (el.parents ?? []).slice(1); if (rest.length) updated.parents = rest; else delete updated.parents; }
-      else if (usesExtend) delete updated.extendFrom; else delete updated.parent;
+      else delete updated.parent;
     } else {
       const match = elements.find((x) => x.id !== el.id && (x.title ?? "").toLowerCase() === v.toLowerCase());
       if (!match) return null;
       if (el.type === "event") updated.parents = [match.id, ...(el.parents ?? []).slice(1)];
-      else if (usesExtend) updated.extendFrom = match.id; else updated.parent = match.id;
+      else updated.parent = match.id;
     }
   } else if (field === "mergeInto") {
-    const v = val.trim();
-    const findSpan = (title) => elements.find((x) => x.id !== el.id && x.type === "span" && (x.title ?? "").toLowerCase() === title.toLowerCase());
-    // A whole-value match first, so a span title that contains a comma still works
-    const whole = v ? findSpan(v) : null;
-    const titles = whole ? [] : v.split(",").map((part) => part.trim()).filter(Boolean);
-    const matches = whole ? [whole] : titles.map(findSpan);
-    if (matches.some((m) => !m)) return null;
-    const ids = [...new Set(matches.map((m) => m.id))];
-    if (ids.join("\n") === getMergeParents(el).join("\n")) return null;
+    const ids = findSpanIds(el, val, elements);
+    if (!ids || ids.join("\n") === getMergeParents(el).join("\n")) return null;
     return withMergeParents(updated, ids);
   } else if (field === "color") {
     const v = val.trim(); if (v) updated.color = v; else delete updated.color;

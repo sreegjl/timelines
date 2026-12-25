@@ -13,7 +13,7 @@ import { applyFieldValue } from "../utils/elementFields";
 import { ICON_MAP } from "../config/elementIcons";
 import { pickAndImportImage } from "../utils/electronApi";
 import { getElementNoteContent } from "../hooks/useNoteContents";
-import { getMergeParents } from "../utils/spanLinks";
+import { getMergeParents, getSpanParents, withSpanParents } from "../utils/spanLinks";
 
 const TYPE_LABEL = { event: "Event", span: "Span", era: "Era" };
 
@@ -212,8 +212,8 @@ export default function SpreadsheetView({
     el.type === "event" ? (el.date ?? 0) : (el.start ?? 0);
 
   const getParentTitle = useCallback((el) => {
-    const parentId = el.type === "event" ? el.parents?.[0] : (el.parent ?? el.extendFrom);
-    return parentId ? (elementById[parentId]?.title ?? "") : "";
+    if (el.type === "span") return getSpanParents(el).map((id) => elementById[id]?.title ?? "").filter(Boolean).join(", ");
+    return elementById[el.parents?.[0]]?.title ?? "";
   }, [elementById]);
 
   const getMergeIntoTitle = useCallback((el) => {
@@ -654,10 +654,13 @@ export default function SpreadsheetView({
   const handleParentChange = (e) => {
     const val = e.target.value;
     setEditValue(val);
-    const q = val.trim().toLowerCase();
     const el = elements.find((x) => x.id === editCell?.id);
+    const parts = el?.type === "span" ? val.split(",") : [val];
+    const q = parts.pop().trim().toLowerCase();
+    const already = new Set(parts.map((part) => part.trim().toLowerCase()).filter(Boolean));
     const candidates = elements.filter((x) => {
       if (x.id === editCell?.id || x.type !== "span") return false;
+      if (already.has((x.title ?? "").toLowerCase())) return false;
       if (!(x.title ?? "").toLowerCase().includes(q)) return false;
       if (!el) return true;
       const s = spanStart(x), en = spanEnd(x);
@@ -668,7 +671,7 @@ export default function SpreadsheetView({
       }
       // span branch: start must fall within parent
       const elS = spanStart(el);
-      if (el.extendFrom) {
+      if (el.extendFrom && already.size === 0) {
         // extend: el.start must equal parent's end
         return Number.isFinite(elS) ? Math.abs(en - elS) < 1e-6 : true;
       }
@@ -684,13 +687,13 @@ export default function SpreadsheetView({
   const selectDropdownParent = (parentEl) => {
     const el = elements.find((x) => x.id === editCell?.id);
     if (!el) return;
-    const updated = { ...el };
+    let updated;
     if (el.type === "event") {
-      updated.parents = [parentEl.id, ...(el.parents ?? []).slice(1)];
-    } else if (el.extendFrom) {
-      updated.extendFrom = parentEl.id;
+      updated = { ...el, parents: [parentEl.id, ...(el.parents ?? []).slice(1)] };
     } else {
-      updated.parent = parentEl.id;
+      const typed = editValue.includes(",") ? editValue.slice(0, editValue.lastIndexOf(",")) : "";
+      const typedIds = typed.trim() ? getSpanParents(computeFieldUpdate(el, "parent", typed) ?? el) : [];
+      updated = withSpanParents(el, [...typedIds, parentEl.id], { extend: Boolean(el.extendFrom) });
     }
     if (JSON.stringify(el) !== JSON.stringify(updated)) onUpdate(updated);
     setEditCell(null);

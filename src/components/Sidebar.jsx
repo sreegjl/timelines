@@ -4,6 +4,7 @@ import { parseFilterQuery, matchesFilter, buildFilterContext, tokenizeFilterQuer
 import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, MoreVertical, Square, SquareDashed, ArrowUpDown, Check, Package, ArrowLeftRight, PaintBucket } from "lucide-react";
 import { formatYear, withApproxLabel, formatApproxRange, groupByKey } from "../utils/timelineUtils";
 import { displayDateTimeLabel } from "../utils/dateUtils";
+import { buildParentMap } from "../utils/spanLinks";
 import { ICON_MAP as iconMap } from "../config/elementIcons";
 import ColorPicker from "./ColorPicker";
 import { getElementNoteContent } from "../hooks/useNoteContents";
@@ -487,11 +488,10 @@ export default function Sidebar({
 
   const spanGroups = useMemo(() => {
     const sortByDate = (items) => [...items].sort((a, b) => (a.date ?? a.start) - (b.date ?? b.start));
-    const rootSpans = spans.filter((s) => !s.parent);
-    const childSpans = spans.filter((s) => !!s.parent);
-
     // Map each span to its root ancestor
-    const spanParentMap = new Map(childSpans.map((s) => [s.id, s.parent]));
+    const spanParentMap = buildParentMap(spans.filter((s) => s.parent).map((s) => [s.id, s.parent]));
+    const rootSpans = spans.filter((s) => !spanParentMap.has(s.id));
+    const childSpans = spans.filter((s) => spanParentMap.has(s.id));
     const getRootSpanId = (spanId) => {
       let current = spanId;
       while (spanParentMap.has(current)) current = spanParentMap.get(current);

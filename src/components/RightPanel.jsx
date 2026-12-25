@@ -66,7 +66,7 @@ import { isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdat
 import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
-import { getMergeParents, withMergeParents, withoutMergeParents } from "../utils/spanLinks";
+import { getExtraParents, getMergeParents, getSpanParents, withMergeParents, withSpanParents, withoutMergeParents, withoutSpanParents } from "../utils/spanLinks";
 import { canConnect, getConnections, withConnections, withoutConnections } from "../utils/connections";
 
 
@@ -718,18 +718,23 @@ export default function RightPanel({
     }
   }, []);
 
+  const spanParentIds = useMemo(() => getSpanParents(formData), [formData]);
+  const branchParentIds = [formData?.parent, ...getExtraParents(formData)].filter(Boolean);
+  // Only the first parent can be extended from; any added after it are branches
+  const isPickingExtend = spanRelationType === "extend" && spanParentIds.length === 0;
+
   // Span parent candidates: spans whose time range contains this span's START
   const spanParentCandidates = useMemo(() => {
     if (!timelineData || !formData || formData.type !== "span" || !parentRange) return [];
     return timelineData.elements
-      .filter((el) => el.type === "span" && el.id !== formData.id)
+      .filter((el) => el.type === "span" && el.id !== formData.id && !spanParentIds.includes(el.id))
       .map((span) => ({
         ...span,
         _start: getSpanNumericStart(span),
         _end: getSpanNumericEnd(span),
       }))
       .filter((span) => Number.isFinite(span._start) && Number.isFinite(span._end) && parentRange.start >= span._start);
-  }, [timelineData, formData, parentRange]);
+  }, [timelineData, formData, parentRange, spanParentIds]);
 
   const spanParentSuggestions = useMemo(() => {
     if (!spanParentQuery.trim()) return spanParentCandidates;
@@ -896,10 +901,9 @@ export default function RightPanel({
     return tagCandidates.filter((tag) => tag.toLowerCase().includes(needle));
   }, [tagCandidates, tagQuery]);
 
-  const setSpanParent = (spanId) => {
+  const addSpanParent = (spanId) => {
     if (!spanId) return;
-    const { extendFrom: _e, ...base } = formData;
-    const next = { ...base, parent: spanId };
+    const next = withSpanParents(formData, [...spanParentIds, spanId]);
     setFormData(next);
     commitDraft(next);
     setSpanParentQuery("");
@@ -916,18 +920,11 @@ export default function RightPanel({
     setIsSpanParentMenuOpen(false);
   };
 
-  const clearExtendFrom = () => {
-    if (!formData.extendFrom) return;
-    const { extendFrom: _e, ...rest } = formData;
-    setFormData(rest);
-    commitDraft(rest);
-  };
-
-  const clearSpanParent = () => {
-    if (!formData.parent) return;
-    const { parent: _p, ...rest } = formData;
-    setFormData(rest);
-    commitDraft(rest);
+  const removeSpanParent = (spanId) => {
+    const next = withoutSpanParents(formData, new Set([spanId]));
+    if (next.parent) setSpanRelationType("branch");
+    setFormData(next);
+    commitDraft(next);
   };
 
   const handleSpanParentBlur = () => {
@@ -1458,17 +1455,22 @@ export default function RightPanel({
             )}
 
             {/* Parent span (spans only) */}
-            {formData.type === "span" && formData.parent && (
+            {formData.type === "span" && branchParentIds.length > 0 && (
               <div className="view-group">
                 <label>{t("fields.parent", "Parent")}</label>
                 <div className="view-separator" />
-                <button
-                  type="button"
-                  className="parent-link"
-                  onClick={() => onSelect(formData.parent)}
-                >
-                  {timelineData.elements.find(el => el.id === formData.parent)?.title || formData.parent}
-                </button>
+                <div className="view-link-list">
+                  {branchParentIds.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="parent-link"
+                      onClick={() => onSelect(id)}
+                    >
+                      {timelineData.elements.find(el => el.id === id)?.title || id}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1849,7 +1851,7 @@ export default function RightPanel({
             {/* Parent span (spans only) */}
             {formData.type === "span" && (
               <div className="form-group">
-                <div className="edit-row">
+                <div className={`edit-row${spanParentIds.length > 0 ? " edit-row-stacked" : ""}`}>
                   <label htmlFor="spanParent">{t("fields.parent", "Parent")}</label>
                   <div className="edit-separator" />
                   <div className="span-relation-wrap">
@@ -1899,40 +1901,45 @@ export default function RightPanel({
                         </div>
                       )}
                     </div>
-                    {(formData.parent || formData.extendFrom) ? (
-                      <div className="relation-selected-list">
-                        <div className="relation-selected-item">
-                          <button type="button" className="relation-selected-link" onClick={() => onSelect(formData.parent || formData.extendFrom)}>
-                            {(() => { const id = formData.parent || formData.extendFrom; return timelineData.elements.find((el) => el.id === id)?.title || id; })()}
-                          </button>
-                          <button type="button" className="relation-selected-remove" onClick={() => { clearSpanParent(); clearExtendFrom(); }}>×</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="branch-picker">
-                        <input
-                          id="spanParent" type="text" value={spanParentQuery}
-                          onChange={(e) => { setSpanParentQuery(e.target.value); setIsSpanParentMenuOpen(true); }}
-                          onFocus={() => setIsSpanParentMenuOpen(true)}
-                          onBlur={handleSpanParentBlur}
-                          placeholder={t("rightPanel.searchSpan", "Search span...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
-                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const suggestions = spanRelationType === "branch" ? spanParentSuggestions : extendFromSuggestions; if (suggestions.length > 0) { if (spanRelationType === "branch") setSpanParent(suggestions[0].id); else setExtendFrom(suggestions[0].id); } } }}
-                        />
-                        {isSpanParentMenuOpen && spanParentQuery.trim().length > 0 && (() => {
-                          const suggestions = spanRelationType === "branch" ? spanParentSuggestions : extendFromSuggestions;
-                          const emptyMsg = spanRelationType === "branch" ? t("rightPanel.noMatchingSpans", "No matching spans") : t("rightPanel.noContiguousSpans", "No spans end before this one");
-                          return (
-                            <div className="branch-suggestions">
-                              {suggestions.length > 0 ? suggestions.map((span) => (
-                                <button key={span.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); if (spanRelationType === "branch") setSpanParent(span.id); else setExtendFrom(span.id); }}>
-                                  <span className="branch-suggestion-title">{span.title || span.id}</span>
-                                </button>
-                              )) : <div className="branch-suggestion-empty">{emptyMsg}</div>}
+                    <div className="branch-picker">
+                      {spanParentIds.length > 0 && (
+                        <div className="relation-selected-list">
+                          {spanParentIds.map((id) => (
+                            <div key={id} className="relation-selected-item">
+                              <button type="button" className="relation-selected-link" onClick={() => onSelect(id)}>
+                                {timelineData.elements.find((el) => el.id === id)?.title || id}
+                              </button>
+                              <button type="button" className="relation-selected-remove" onClick={() => removeSpanParent(id)}>×</button>
                             </div>
-                          );
-                        })()}
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      )}
+                      {(spanParentIds.length === 0 || spanParentCandidates.length > 0) && (
+                        <>
+                          <input
+                            id="spanParent" type="text" value={spanParentQuery}
+                            onChange={(e) => { setSpanParentQuery(e.target.value); setIsSpanParentMenuOpen(true); }}
+                            onFocus={() => setIsSpanParentMenuOpen(true)}
+                            onBlur={handleSpanParentBlur}
+                            placeholder={t("rightPanel.searchSpan", "Search span...")} className="edit-input branch-input" maxLength={ID_MAX_LENGTH}
+                            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const suggestions = isPickingExtend ? extendFromSuggestions : spanParentSuggestions; if (suggestions.length > 0) { if (isPickingExtend) setExtendFrom(suggestions[0].id); else addSpanParent(suggestions[0].id); } } }}
+                          />
+                          {isSpanParentMenuOpen && spanParentQuery.trim().length > 0 && (() => {
+                            const suggestions = isPickingExtend ? extendFromSuggestions : spanParentSuggestions;
+                            const emptyMsg = isPickingExtend ? t("rightPanel.noContiguousSpans", "No spans end before this one") : t("rightPanel.noMatchingSpans", "No matching spans");
+                            return (
+                              <div className="branch-suggestions">
+                                {suggestions.length > 0 ? suggestions.map((span) => (
+                                  <button key={span.id} type="button" className="branch-suggestion-item" onMouseDown={(e) => { e.preventDefault(); if (isPickingExtend) setExtendFrom(span.id); else addSpanParent(span.id); }}>
+                                    <span className="branch-suggestion-title">{span.title || span.id}</span>
+                                  </button>
+                                )) : <div className="branch-suggestion-empty">{emptyMsg}</div>}
+                              </div>
+                            );
+                          })()}
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1948,12 +1955,6 @@ export default function RightPanel({
                       <div className="relation-selected-list">
                         {mergeParentIds.map((id) => (
                           <div key={id} className="relation-selected-item">
-                            <button
-                              type="button" className="relation-selected-direction" onClick={() => flipConnection(id)}
-                              title={t("rightPanel.reverseConnection", "Reverse direction")} aria-label={t("rightPanel.reverseConnection", "Reverse direction")}
-                            >
-                              {incomingConnectionIds.includes(id) ? <ArrowLeft size={12} /> : <ArrowRight size={12} />}
-                            </button>
                             <button type="button" className="relation-selected-link" onClick={() => onSelect(id)}>
                               {timelineData.elements.find((el) => el.id === id)?.title || id}
                             </button>
