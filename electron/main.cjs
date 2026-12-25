@@ -794,7 +794,8 @@ async function collectPackageFiles(data, storageId) {
     }
   }
 
-  for (const el of elementsArr) {
+  const groupsArr = Array.isArray(data.file?.groups) ? data.file.groups.filter(Boolean) : [];
+  for (const el of [...elementsArr, ...groupsArr]) {
     if (!el.noteFile || typeof el.noteFile !== 'string') continue;
     let content = null;
     try {
@@ -1031,15 +1032,17 @@ async function installTimelineFromBuffer(buf, opts = {}) {
         skipped.push(rel);
       }
     }
-    data.elements = data.elements.map((el) => {
-      if (!el.noteFile || typeof el.noteFile !== 'string') return el;
+    const relinkNote = (el) => {
+      if (!el?.noteFile || typeof el.noteFile !== 'string') return el;
       const hasSlash = el.noteFile.includes('/') || el.noteFile.includes('\\');
       let ref = hasSlash ? el.noteFile.replace(/\\/g, '/') : sanitizeNoteFilename(el.noteFile);
       if (noteRenames.has(ref)) ref = noteRenames.get(ref);
       // Slash refs resolve against the notes root, so anchor them to this timeline's folder
       if (ref.includes('/')) ref = `${sanitizeTimelinePath(storageId)}/${ref}`;
       return ref === el.noteFile ? el : { ...el, noteFile: ref };
-    });
+    };
+    data.elements = data.elements.map(relinkNote);
+    if (Array.isArray(data.file.groups)) data.file.groups = data.file.groups.map(relinkNote);
   }
 
   const timelinesDir = await getTimelinesDir();

@@ -156,6 +156,15 @@
     "toggleAndOr": "Toggle AND / OR",
     "useAsLabel": "Use as label"
   },
+  "groupPanel": {
+    "addExistingNote": "Add Existing Note",
+    "createNote": "Create Note",
+    "elements": "Elements",
+    "no": "No",
+    "showBand": "Show Band",
+    "visible": "Visible",
+    "yes": "Yes"
+  },
   "iconCategories": {
     "arts": "Arts, Media & Gaming",
     "events": "Events & Milestones",
@@ -357,7 +366,8 @@
       "all": "All Groups",
       "color": "Group color",
       "noMatches": "No matching groups",
-      "none": "No groups found"
+      "none": "No groups found",
+      "toggleContents": "Show or hide group elements"
     },
     "newTimeline": "New Timeline",
     "noTimelines": "No timelines found",

@@ -158,6 +158,15 @@
     "toggleAndOr": "Basculer ET / OU",
     "useAsLabel": "Utiliser comme libellé"
   },
+  "groupPanel": {
+    "addExistingNote": "",
+    "createNote": "",
+    "elements": "",
+    "no": "",
+    "showBand": "",
+    "visible": "",
+    "yes": ""
+  },
   "iconCategories": {
     "arts": "Arts, médias et jeux",
     "events": "Événements et jalons",
@@ -360,7 +369,8 @@
       "all": "Tous les groupes",
       "color": "Couleur du groupe",
       "noMatches": "Aucun groupe correspondant",
-      "none": "Aucun groupe trouvé"
+      "none": "Aucun groupe trouvé",
+      "toggleContents": ""
     },
     "newTimeline": "Nouvelle chronologie",
     "noTimelines": "Aucune chronologie trouvée",

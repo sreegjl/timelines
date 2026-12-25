@@ -156,6 +156,15 @@
     "toggleAndOr": "Wisselen tussen EN / OF",
     "useAsLabel": "Gebruiken als label"
   },
+  "groupPanel": {
+    "addExistingNote": "",
+    "createNote": "",
+    "elements": "",
+    "no": "",
+    "showBand": "",
+    "visible": "",
+    "yes": ""
+  },
   "iconCategories": {
     "arts": "Kunst, media en games",
     "events": "Gebeurtenissen en mijlpalen",
@@ -357,7 +366,8 @@
       "all": "Alle groepen",
       "color": "Groepskleur",
       "noMatches": "Geen overeenkomende groepen",
-      "none": "Geen groepen gevonden"
+      "none": "Geen groepen gevonden",
+      "toggleContents": ""
     },
     "newTimeline": "Nieuwe tijdlijn",
     "noTimelines": "Geen tijdlijnen gevonden",

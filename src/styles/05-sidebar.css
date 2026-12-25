@@ -510,14 +510,20 @@
 
 .sb-timeline-line-divider-line {
   flex: 1;
-  height: 2px;
-  background: var(--ui-muted);
-  border-radius: 1px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--ui-muted));
+  opacity: 0.55;
+}
+
+.sb-timeline-line-divider-label + .sb-timeline-line-divider-line {
+  background: linear-gradient(to left, transparent, var(--ui-muted));
 }
 
 .sb-timeline-line-divider-label {
-  font-size: var(--text-2xs);
+  font-size: var(--text-3xs);
   font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--ui-muted);
   white-space: nowrap;
 }
@@ -554,6 +560,10 @@
 
 .sb-group-header:hover {
   background: color-mix(in srgb, var(--accent-color), transparent 55%);
+}
+
+.sb-group-header.is-selected {
+  background: color-mix(in srgb, var(--accent-color), black 9%);
 }
 
 .sb-group-header.is-open {

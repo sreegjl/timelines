@@ -3626,3 +3626,55 @@
 .timeline-links-editor > .edit-row-remove {
   top: 20px;
 }
+
+/* Group panel */
+.group-panel-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  vertical-align: middle;
+}
+
+.group-panel-members {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.group-panel-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.group-panel-member .sb-el-glyph {
+  width: 12px;
+}
+
+.group-panel-member-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-panel-member:hover {
+  background: color-mix(in srgb, var(--accent-color), transparent 55%);
+}
+
+.rp-action-delete:disabled {
+  opacity: 0.25;
+  cursor: default;
+}

@@ -498,9 +498,14 @@ function creepProgress(from, to, stage, report) {
 // Just short of half, so the two connectors overlap slightly and no seam shows when zoomed
 const splitTrim = (spanHeight) => Math.floor((spanHeight - 1) / 2);
 
+const BAND_OUTLINE_REACH_PX = 5;
+const SELECTION_SLIDE_MS = 500;
+
 const TimelineView = forwardRef(function TimelineView({
   selectedId,
   onSelect,
+  selectedGroupId = null,
+  onSelectGroup,
   timelineData,
   onZoomChange,
   onHeightChange,
@@ -573,6 +578,8 @@ const TimelineView = forwardRef(function TimelineView({
   const translateRef = useRef({ x: 0, y: 0 });
   const prevCalculatedHeightRef = useRef(null);
   const isPanningRef = useRef(false);
+  const canvasPressRef = useRef(null);
+  const groupSlideRafRef = useRef(null);
   const lastPanPositionRef = useRef({ x: 0, y: 0 });
   // Live Alt+Scroll detail level, committed to the file once scrolling stops
   const [detailOverride, setDetailOverride] = useState(null);
@@ -2950,7 +2957,7 @@ const TimelineView = forwardRef(function TimelineView({
     // Animate to target position
     const startX = translateRef.current.x;
     const startY = translateRef.current.y;
-    const duration = 500; // ms
+    const duration = SELECTION_SLIDE_MS;
     const startTime = performance.now();
 
     const animate = (currentTime) => {
@@ -3518,10 +3525,8 @@ const TimelineView = forwardRef(function TimelineView({
     scrollToElementId(id);
   });
 
-  // Stop animation and select an element
-  const handleSelect = (id) => {
+  const stopPlayback = () => {
     if (isPlaying) {
-      // Stop animation and sync state
       setSliderValue(sliderValueRef.current);
       if (yearLabelRef.current) {
         setSliderYearLabel(yearLabelRef.current.textContent || "");
@@ -3531,7 +3536,46 @@ const TimelineView = forwardRef(function TimelineView({
       }
       setIsPlaying(false);
     }
+  };
+
+  const handleSelect = (id) => {
+    stopPlayback();
     onSelect?.(id);
+  };
+
+  // Bands sit below the eras layer and never receive clicks, so hit-test their outline and title
+  const groupIdAtBandHandle = (x, y) => {
+    for (const band of groupBandsRef.current?.children ?? []) {
+      const label = band.querySelector(".group-band-label")?.getBoundingClientRect();
+      if (label && x >= label.left && x <= label.right && y >= label.top && y <= label.bottom) return band.dataset.groupId;
+      const box = band.getBoundingClientRect();
+      const reach = Math.min(BAND_OUTLINE_REACH_PX, box.height / 4);
+      const isNear = x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach;
+      const isInside = x > box.left + reach && x < box.right - reach && y > box.top + reach && y < box.bottom - reach;
+      if (isNear && !isInside) return band.dataset.groupId;
+    }
+    return null;
+  };
+
+  const isCanvasTarget = (e) => e.target === e.currentTarget || Boolean(e.target.closest(".timeline, .grid-year-labels-overlay"));
+
+  const handleCanvasMouseMove = (e) => {
+    if (isPanningRef.current || !onSelectGroup) return;
+    const isOverHandle = isCanvasTarget(e) && groupIdAtBandHandle(e.clientX, e.clientY);
+    e.currentTarget.style.cursor = isOverHandle ? "pointer" : "";
+  };
+
+  const handleCanvasClick = (e) => {
+    if (!isCanvasTarget(e)) return;
+    const press = canvasPressRef.current;
+    const wasDragged = press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4;
+    const groupId = onSelectGroup && !wasDragged ? groupIdAtBandHandle(e.clientX, e.clientY) : null;
+    if (groupId) {
+      stopPlayback();
+      onSelectGroup(groupId);
+      return;
+    }
+    if (!file?.keepSelection) handleSelect(null);
   };
 
   // Animation effect
@@ -3798,8 +3842,23 @@ const TimelineView = forwardRef(function TimelineView({
       if (!box) return;
       const scale = scaleRef.current;
       const centerY = box.top + box.height / 2;
-      translateRef.current.y = container.clientHeight / 2 - centerY * scale;
-      applyTransform();
+      const startY = translateRef.current.y;
+      const targetY = container.clientHeight / 2 - centerY * scale;
+      const startTime = performance.now();
+      let lastY = startY;
+      cancelAnimationFrame(groupSlideRafRef.current);
+      cancelAnimationFrame(panMomentumRafRef.current);
+      panMomentumRafRef.current = null;
+      const animate = (now) => {
+        // Something else moved the view, so let it win
+        if (translateRef.current.y !== lastY || scaleRef.current !== scale) return;
+        const progress = Math.min(Math.max(0, now - startTime) / SELECTION_SLIDE_MS, 1);
+        lastY = startY + (targetY - startY) * (1 - Math.pow(1 - progress, 3));
+        translateRef.current.y = lastY;
+        applyTransform();
+        if (progress < 1) groupSlideRafRef.current = requestAnimationFrame(animate);
+      };
+      groupSlideRafRef.current = requestAnimationFrame(animate);
     },
   }), [exportTop, exportBottom, yearToPx, timelineWidth, file, TIMELINE_PADDING, PX_PER_YEAR, compressedMin, compressedMax, decompressYear, groupBandBoxes]);
 
@@ -4018,7 +4077,9 @@ const TimelineView = forwardRef(function TimelineView({
       ref={containerRef}
       className={`timeline-scroll${file?.fixedEventHeight ? ' fixed-event-height' : ''}`}
       style={file?.useSecondaryBg ? { backgroundColor: "var(--surface)" } : undefined}
-      onClick={(e) => { if (!file?.keepSelection && (e.target === e.currentTarget || e.target.closest(".timeline, .grid-year-labels-overlay"))) handleSelect(null); }}
+      onPointerDown={(e) => { canvasPressRef.current = { x: e.clientX, y: e.clientY }; }}
+      onMouseMove={handleCanvasMouseMove}
+      onClick={handleCanvasClick}
       onContextMenu={handleContextMenu}
     >
       {!fontReady && !showMap && <div className="timeline-loading">Loading…</div>}
@@ -4482,7 +4543,8 @@ const TimelineView = forwardRef(function TimelineView({
               return (
                 <div
                   key={`group-bg-${group.id}`}
-                  className="group-bg-band"
+                  data-group-id={group.id}
+                  className={`group-bg-band${selectedGroupId === group.id ? " is-selected" : ""}`}
                   style={{
                     top: `${box.top}px`,
                     height: `${box.height}px`,

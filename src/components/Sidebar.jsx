@@ -7,6 +7,7 @@ import { displayDateTimeLabel } from "../utils/dateUtils";
 import { buildParentMap } from "../utils/spanLinks";
 import { ICON_MAP as iconMap } from "../config/elementIcons";
 import ColorPicker from "./ColorPicker";
+import ElementGlyph from "./ElementGlyph";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import "../styles/07-modals-menus.css";
 
@@ -147,14 +148,6 @@ function ElementRow({ element, selectedId, onSelect, listRef, lastScrollTopRef, 
   const isSelected = selectedId === element.id;
   const isSpan = element.type === "span";
   const isEra = element.type === "era";
-  const firstTag = element.tags?.[0];
-  const tagColor = (firstTag && tagColors[firstTag]) || null;
-  const parentSpanColor = (!isSpan && !isEra && element.parents?.[0])
-    ? spanById?.get(element.parents[0])?.color
-    : null;
-  const glyphColor = isEra || isSpan
-    ? (element.color || tagColor || "var(--ui-muted)")
-    : (parentSpanColor || tagColor || "var(--ui-muted)");
   const dateText = (isSpan || isEra)
     ? formatApproxRange(
         element,
@@ -183,13 +176,7 @@ function ElementRow({ element, selectedId, onSelect, listRef, lastScrollTopRef, 
         setElementMenu({ x: e.clientX, y: e.clientY, element });
       }}
     >
-      <span className="sb-el-glyph" style={{ color: isSelected ? "var(--text-primary)" : glyphColor }}>
-        {isSpan
-          ? <span className="sb-el-glyph-span-bar" style={{ background: isSelected ? "var(--text-primary)" : glyphColor }} />
-          : isEra
-            ? <span className="sb-el-glyph-era-box" style={{ borderColor: isSelected ? "var(--text-primary)" : glyphColor }} />
-            : "●"}
-      </span>
+      <ElementGlyph element={element} spanById={spanById} tagColors={tagColors} isSelected={isSelected} />
       <span className="sb-el-name">{element.title || element.id}</span>
       <span className="sb-el-date">{dateText}</span>
     </button>
@@ -222,6 +209,8 @@ export default function Sidebar({
   onUpdateGroups,
   onDeleteGroup,
   onCenterGroup,
+  selectedGroupId = null,
+  onSelectGroup,
   onAddEvent,
   onAddSpan,
   onAddEra,
@@ -830,15 +819,7 @@ export default function Sidebar({
 
   const handleAddGroupAndEdit = () => {
     if (typeof onAddGroup !== "function") return;
-    const existingIds = new Set(groups.map((group) => group?.id).filter(Boolean));
-    let nextIndex = groups.length + 1;
-    let nextId = `g-${nextIndex}`;
-    while (existingIds.has(nextId)) {
-      nextIndex += 1;
-      nextId = `g-${nextIndex}`;
-    }
-    setPendingNewGroupEditId(nextId);
-    onAddGroup();
+    setPendingNewGroupEditId(onAddGroup());
   };
 
   const cancelGroupTitleEdit = () => {
@@ -1044,7 +1025,7 @@ export default function Sidebar({
   const visibleDisplayGroups = searchActive
     ? displayGroups
         .map((group) => {
-          const groupMatches = matchesSearch(group.title || group.id);
+          const groupMatches = matchesSearch(group.title || group.id) || matchesSearch(getElementNoteContent(noteContents, group));
           const items = groupElements.get(group.id) || [];
           const visibleItems = groupMatches
             ? items
@@ -1959,10 +1940,20 @@ export default function Sidebar({
                       }}
                     >
                     <div
-                      className={`sb-group-header${isGroupOpen ? " is-open" : ""}`}
-                      onClick={() => { onCenterGroup?.(group.id); if (itemsInGroup.length > 0) toggleGroupContents(group.id); }}
+                      className={`sb-group-header${isGroupOpen ? " is-open" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
+                      onClick={() => { onSelectGroup?.(group.id); onCenterGroup?.(group.id); }}
                       style={{ cursor: "pointer" }}
                     >
+                      <button
+                        type="button"
+                        className="sb-era-toggle"
+                        style={itemsInGroup.length > 0 ? undefined : { visibility: "hidden" }}
+                        aria-expanded={isGroupOpen}
+                        aria-label={t("sidebar.groups.toggleContents", "Show or hide group elements")}
+                        onClick={(e) => { e.stopPropagation(); toggleGroupContents(group.id); }}
+                      >
+                        <ChevronDown className={`sb-caret ${isGroupOpen ? "open" : ""}`} size={11} strokeWidth={2.5} />
+                      </button>
                       {readOnly ? (
                         <span className="sb-group-swatch" style={{ background: groupTint }} />
                       ) : (

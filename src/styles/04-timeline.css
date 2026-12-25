@@ -241,6 +241,10 @@
   pointer-events: none;
 }
 
+.group-bg-band.is-selected {
+  outline: 3px solid var(--selection-color);
+}
+
 .group-band-label {
   position: absolute;
   top: 0;

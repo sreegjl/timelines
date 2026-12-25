@@ -158,6 +158,15 @@
     "toggleAndOr": "Alternar entre E / OU",
     "useAsLabel": "Usar como rótulo"
   },
+  "groupPanel": {
+    "addExistingNote": "",
+    "createNote": "",
+    "elements": "",
+    "no": "",
+    "showBand": "",
+    "visible": "",
+    "yes": ""
+  },
   "iconCategories": {
     "arts": "Artes, mídia e jogos",
     "events": "Eventos e marcos",
@@ -360,7 +369,8 @@
       "all": "Todos os grupos",
       "color": "Cor do grupo",
       "noMatches": "Nenhum grupo correspondente",
-      "none": "Nenhum grupo encontrado"
+      "none": "Nenhum grupo encontrado",
+      "toggleContents": ""
     },
     "newTimeline": "Nova linha do tempo",
     "noTimelines": "Nenhuma linha do tempo encontrada",

@@ -63,7 +63,7 @@ export function buildTimelineFromRows(rows, mapping, { dateFormat } = {}) {
     for (const row of rows) {
       const name = cell(row, "group").trim();
       if (!name || allGroups.some((g) => g.title.toLowerCase() === name.toLowerCase())) continue;
-      const group = { id: `g-${allGroups.length + 1}`, title: name, order: allGroups.length, stack: allGroups.length, visible: true, locked: false };
+      const group = { id: `g-${allGroups.length + 1}`, title: name, order: allGroups.length, stack: allGroups.length, visible: true, locked: false, hideBand: false };
       groups.push(group);
       allGroups.push(group);
     }
