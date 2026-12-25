@@ -205,6 +205,7 @@ export default function Sidebar({
   tagColors = {},
   onUpdateTagColor,
   onApplyColorToElements,
+  onRenameTag,
   onAddGroup,
   onUpdateGroup,
   onUpdateGroups,
@@ -235,7 +236,7 @@ export default function Sidebar({
   keybinds = {},
   readOnly = false,
 }) {
-  const { t } = useTranslation("timeline");
+  const { t } = useTranslation(["timeline", "common"]);
   const isMac = navigator.userAgent?.includes("Mac");
   const formatKeybind = (bind) => {
     if (!bind?.keys?.length) return "";
@@ -273,6 +274,16 @@ export default function Sidebar({
   const [sidebarTab, setSidebarTab] = useState("timeline");
   const [elementMenu, setElementMenu] = useState(null);
   const [rowMenu, setRowMenu] = useState(null);
+  const [renamingTag, setRenamingTag] = useState(null);
+  const tagInputRef = useRef(null);
+  useEffect(() => {
+    if (!renamingTag) return undefined;
+    const handleOutsideMouseDown = (e) => {
+      if (e.target !== tagInputRef.current) tagInputRef.current?.blur();
+    };
+    document.addEventListener("mousedown", handleOutsideMouseDown, true);
+    return () => document.removeEventListener("mousedown", handleOutsideMouseDown, true);
+  }, [renamingTag]);
   const [timelineFiles, setTimelineFiles] = useState([]);
   const [submenuPosition, setSubmenuPosition] = useState(null);
   const [editingGroupId, setEditingGroupId] = useState(null);
@@ -1723,7 +1734,29 @@ export default function Sidebar({
                         ariaLabel={`Set color for tag ${tag}`}
                       />
                     )}
-                    <span className="sb-tag-name"><span className="sb-tag-hash">#</span>{tag}</span>
+                    {renamingTag === tag ? (
+                      <input
+                        ref={tagInputRef}
+                        className="sidebar-group-title-input"
+                        type="text"
+                        defaultValue={tag}
+                        aria-label={t("common:actions.rename", "Rename")}
+                        onFocus={(e) => e.target.select()}
+                        onBlur={(e) => {
+                          setRenamingTag(null);
+                          const title = e.target.value.trim();
+                          if (title) onRenameTag?.(tag, title);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") e.currentTarget.value = tag;
+                          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        autoFocus
+                      />
+                    ) : (
+                      <span className="sb-tag-name"><span className="sb-tag-hash">#</span>{tag}</span>
+                    )}
                     <span className="sb-tag-count">{count}</span>
                     <div className="sb-tag-actions">
                       <button
@@ -2035,10 +2068,16 @@ export default function Sidebar({
           onClick={(e) => e.stopPropagation()}
         >
           {rowMenu.tag ? (
-            <ApplyColorMenuItem
-              hasColor={Boolean(tagColors[rowMenu.tag])}
-              onClick={() => handleRowMenuAction(() => onApplyColorToElements?.({ tag: rowMenu.tag }))}
-            />
+            <>
+              <button className="context-menu-item" onClick={() => handleRowMenuAction(() => setRenamingTag(rowMenu.tag))}>
+                <Edit2 size={16} />
+                <span>{t("common:actions.rename", "Rename")}</span>
+              </button>
+              <ApplyColorMenuItem
+                hasColor={Boolean(tagColors[rowMenu.tag])}
+                onClick={() => handleRowMenuAction(() => onApplyColorToElements?.({ tag: rowMenu.tag }))}
+              />
+            </>
           ) : (
             <GroupMenuItems
               group={rowMenu.group}

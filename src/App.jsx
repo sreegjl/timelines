@@ -3035,6 +3035,7 @@ function App() {
               tagColors={timelineData.file?.tagColors || {}}
               onUpdateTagColor={handleUpdateTagColor}
               onApplyColorToElements={handleApplyColorToElements}
+              onRenameTag={handleRenameTag}
               onAddEvent={handleAddEvent}
               onAddSpan={handleAddSpan}
               onAddEra={handleAddEra}
