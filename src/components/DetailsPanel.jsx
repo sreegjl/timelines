@@ -88,12 +88,13 @@ export function ColorEditRow({ id, color, onChange, ariaLabel }) {
 export default function DetailsPanel({
   item,
   typeLabel,
-  fixedTitle,
+  viewTitle,
   members,
   renderViewRows,
   renderEditRows,
   timelineData,
   onUpdate,
+  onRename,
   onDelete,
   canDelete = false,
   onSelect,
@@ -145,8 +146,9 @@ export default function DetailsPanel({
 
   const commitTitle = () => {
     const title = (formData.title || "").trim();
-    if (!title) setFormData({ ...formData, title: item.title });
-    else if (title !== item.title) commit({ ...formData, title });
+    if (title === item.title) return;
+    if (!title || (onRename && !onRename(item.title, title))) setFormData({ ...formData, title: item.title });
+    else if (!onRename) commit({ ...formData, title });
   };
 
   // The canvas swallows mousedown, so clicking it never blurs the title field
@@ -253,7 +255,7 @@ export default function DetailsPanel({
             <div className="view-group view-group-title">
               <label>{t("fields.name", "Name")}</label>
               <div className="view-separator" />
-              <p>{fixedTitle ?? (formData.title || formData.id)}</p>
+              <p>{viewTitle ?? (formData.title || formData.id)}</p>
             </div>
             {renderViewRows(formData)}
 
@@ -324,20 +326,18 @@ export default function DetailsPanel({
           <form className="edit-form" onSubmit={(e) => e.preventDefault()}>
             <div className="form-group">
               <div className="edit-row edit-row-title">
-                <label htmlFor={fixedTitle ? undefined : "detailsTitle"}>{t("fields.name", "Name")}</label>
+                <label htmlFor="detailsTitle">{t("fields.name", "Name")}</label>
                 <div className="edit-separator" />
-                {fixedTitle ?? (
-                  <input
-                    id="detailsTitle"
-                    type="text"
-                    className="edit-input"
-                    value={formData.title || ""}
-                    maxLength={200}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    onBlur={commitTitle}
-                    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-                  />
-                )}
+                <input
+                  id="detailsTitle"
+                  type="text"
+                  className="edit-input"
+                  value={formData.title || ""}
+                  maxLength={200}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  onBlur={commitTitle}
+                  onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                />
               </div>
             </div>
 

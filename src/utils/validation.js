@@ -7,6 +7,8 @@ export const isValidIdValue = (value) => /^[a-z0-9_-]+$/i.test(value);
 // Any script is fine; these break filter syntax or the spreadsheet's comma column
 const TAG_FORBIDDEN = /[,#|()~"<>]|\p{C}/u;
 
+export const TAG_MAX_LENGTH = 32;
+
 export const isValidTagValue = (value) => value.length > 0 && !TAG_FORBIDDEN.test(value);
 
 // Bare filename or notes-root-relative slash path, matching what resolveNotePath accepts in main

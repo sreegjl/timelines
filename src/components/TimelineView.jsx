@@ -3769,6 +3769,8 @@ const TimelineView = forwardRef(function TimelineView({
     },
     // Full-timeline render at a chosen scale (capped by canvas limits) for video export
     renderExportCanvas: (options) => renderTimelineCanvasRef.current(options),
+    renameTagInFilter: (from, to) => setFilterChips((prev) =>
+      prev.map((c) => (c.kind === "tag" && normalizeTag(c.value) === normalizeTag(from) ? { ...c, value: to } : c))),
     getDetailLevel: () => detailOverrideRef.current ?? committedDetailRef.current,
     // Temporary horizontal scale (the Ctrl+Shift+scroll detail level) for exports; never saved.
     // null restores the timeline's own level. Resolves once the re-laid-out timeline has painted.

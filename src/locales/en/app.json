@@ -461,6 +461,9 @@
     "pngFailed": "PNG export failed: {{error}}",
     "pngSaved": "PNG export saved",
     "screenshotSaved": "Screenshot saved",
+    "tagInvalid": "Tags cannot contain {{characters}}",
+    "tagsMerged": "Merged into the existing tag “{{tag}}”",
+    "tagTooLong": "Tags must be {{max}} characters or fewer",
     "videoFailed": "Video export failed: {{error}}",
     "videoSaved": "Video export saved"
   },

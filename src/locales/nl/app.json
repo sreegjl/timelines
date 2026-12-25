@@ -461,6 +461,9 @@
     "pngFailed": "PNG-export mislukt: {{error}}",
     "pngSaved": "PNG-export opgeslagen",
     "screenshotSaved": "Schermafbeelding opgeslagen",
+    "tagInvalid": "",
+    "tagsMerged": "",
+    "tagTooLong": "",
     "videoFailed": "Video-export mislukt: {{error}}",
     "videoSaved": "Video-export opgeslagen"
   },

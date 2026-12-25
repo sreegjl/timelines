@@ -16,7 +16,7 @@ export default function TagPanel({ tag, elements, isHidden, isLabel, onUpdateCol
       {...panelProps}
       item={item}
       typeLabel={t("tagPanel.type", "Tag")}
-      fixedTitle={(
+      viewTitle={(
         <span className="tag-chip">
           <span className="tag-chip-dot" style={{ background: color || "var(--ui-muted)" }} />
           {tag}

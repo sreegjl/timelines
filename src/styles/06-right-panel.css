@@ -3628,10 +3628,6 @@
 }
 
 /* Group and tag panels */
-.edit-row-title > .tag-chip {
-  justify-self: end;
-}
-
 .group-panel-swatch {
   display: inline-block;
   width: 14px;

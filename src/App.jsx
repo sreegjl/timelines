@@ -6,7 +6,8 @@ import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import GroupPanel from "./components/GroupPanel";
 import TagPanel from "./components/TagPanel";
-import { withTagItem } from "./utils/tagDetails";
+import { renameTag, replaceTag, withTagItem } from "./utils/tagDetails";
+import { TAG_MAX_LENGTH, isValidTagValue, normalizeTagValue } from "./utils/validation";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SettingsModal from "./components/SettingsModal";
 import NewTimelineModal from "./components/NewTimelineModal";
@@ -724,6 +725,7 @@ function App() {
 
     historyLockRef.current = true;
     setTimelineData(previous);
+    setPinnedTags(previous.file?.pinnedTags ?? []);
 
     saveCurrentTimeline(previous).catch(console.error);
   };
@@ -741,6 +743,7 @@ function App() {
 
     historyLockRef.current = true;
     setTimelineData(next);
+    setPinnedTags(next.file?.pinnedTags ?? []);
 
     saveCurrentTimeline(next).catch(console.error);
   };
@@ -952,6 +955,35 @@ function App() {
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
+  };
+
+  const handleRenameTag = (tag, title) => {
+    const nextTag = normalizeTagValue(title);
+    if (nextTag === tag) return false;
+    if ([...nextTag].length > TAG_MAX_LENGTH) {
+      showToast(t("app:toasts.tagTooLong", "Tags must be {{max}} characters or fewer", { max: TAG_MAX_LENGTH }), "error", 4000);
+      return false;
+    }
+    if (!isValidTagValue(nextTag)) {
+      showToast(t("app:toasts.tagInvalid", "Tags cannot contain {{characters}}", { characters: ', # | ( ) ~ " < >' }), "error", 4000);
+      return false;
+    }
+
+    const swap = (tags) => replaceTag(tags, tag, nextTag);
+    const follow = (prev) => (prev?.kind === "tag" && prev.id === tag ? { ...prev, id: nextTag } : prev);
+    setActiveTags(swap);
+    setHiddenTags(swap);
+    setPinnedTags(swap);
+    setSelection(follow);
+    setLastSelection(follow);
+    timelineViewRef.current?.renameTagInFilter(tag, nextTag);
+    setTimelineData((prevData) => {
+      const updatedData = renameTag(prevData, tag, nextTag);
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+    if (allTags.includes(nextTag)) showToast(t("app:toasts.tagsMerged", "Merged into the existing tag “{{tag}}”", { tag: nextTag }), "success", 4000);
+    return true;
   };
 
   const handleSetElementGroup = (elementId, groupTitle) => {
@@ -2693,6 +2725,7 @@ function App() {
   }, [allTags]);
 
   useEffect(() => {
+    setActiveTags((prev) => prev.filter((tag) => allTags.includes(tag)));
     setHiddenTags((prev) => prev.filter((tag) => allTags.includes(tag)));
   }, [allTags]);
 
@@ -3300,6 +3333,7 @@ function App() {
                 onToggleHidden={handleToggleHiddenTag}
                 onToggleLabel={handleTogglePinnedTag}
                 onUpdate={handleReplaceTagItem}
+                onRename={handleRenameTag}
                 onSelect={handleSelect}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}

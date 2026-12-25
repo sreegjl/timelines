@@ -479,6 +479,9 @@
     "pngFailed": "Falha ao exportar PNG: {{error}}",
     "pngSaved": "Exportação PNG salva",
     "screenshotSaved": "Captura de tela salva",
+    "tagInvalid": "",
+    "tagsMerged": "",
+    "tagTooLong": "",
     "videoFailed": "Falha ao exportar vídeo: {{error}}",
     "videoSaved": "Exportação de vídeo salva"
   },
