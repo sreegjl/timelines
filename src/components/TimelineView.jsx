@@ -21,6 +21,7 @@ import {
 import { getEventFontVars, getSpanFontSize, resolveElementFontSize } from "../utils/elementFont";
 import { isFontReady, watchFontLoad } from "../utils/fontGate";
 import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, fractionalYearToDate, daysInMonth, todayFractionalYear, displayDateTimeLabel, formatDuration, formatTimeSince, axisToDisplayYear } from "../utils/dateUtils";
+import GroupMenuItems from "./GroupMenuItems";
 import { withAlpha, blendColors, normalizeColor } from "../utils/colorUtils";
 import { parseFilterQuery, matchesFilter, tokenizeFilterQuery, buildFilterContext, normalizeTag, quoteFilterValue } from "../utils/filterUtils";
 import { FileJson, Image, Video, Settings, Plus, Minus, CopyPlus, Trash2, Edit2, ListFilter, Play, Pause, Tag, Eye, EyeOff, Map as MapIcon, MapPin, GanttChartSquare, Table2, ExternalLink, HelpCircle, Maximize2, X, History, Crosshair, ArrowLeftRight, Repeat, SlidersHorizontal, RotateCw } from "lucide-react";
@@ -506,6 +507,9 @@ const TimelineView = forwardRef(function TimelineView({
   onSelect,
   selectedGroupId = null,
   onSelectGroup,
+  onApplyColorToElements,
+  onUpdateGroup,
+  onDeleteGroup,
   timelineData,
   onZoomChange,
   onHeightChange,
@@ -3067,6 +3071,7 @@ const TimelineView = forwardRef(function TimelineView({
       element,
       groupId,
       clickYear,
+      bandGroup: element ? null : file?.groups?.find((g) => g.id === groupIdAtBandHandle(e.clientX, e.clientY)),
     });
   };
 
@@ -5219,6 +5224,19 @@ const TimelineView = forwardRef(function TimelineView({
           }}
           onClick={(e) => e.stopPropagation()}
         >
+          {contextMenu.bandGroup && (
+            <>
+              <GroupMenuItems
+                group={contextMenu.bandGroup}
+                canDelete={file.groups.length > 1}
+                onAction={handleMenuAction}
+                onApplyColorToElements={onApplyColorToElements}
+                onUpdateGroup={onUpdateGroup}
+                onDeleteGroup={onDeleteGroup}
+              />
+              <div className="context-menu-separator" />
+            </>
+          )}
           <button
             className="context-menu-item"
             onClick={() => handleMenuAction(() => onAddEvent(contextMenu.groupId, contextMenu.clickYear, { lat: contextMenu.lat, lng: contextMenu.lng }))}

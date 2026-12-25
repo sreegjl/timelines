@@ -160,6 +160,7 @@
     "addExistingNote": "Add Existing Note",
     "createNote": "Create Note",
     "elements": "Elements",
+    "hideBand": "Hide Band",
     "no": "No",
     "showBand": "Show Band",
     "visible": "Visible",
@@ -352,6 +353,7 @@
   },
   "sidebar": {
     "applyColor": "Apply Color to Elements",
+    "applyColorDisabled": "Set a color first",
     "collapse": "Collapse",
     "collapseSidebar": "Collapse sidebar",
     "downloadJson": "Download .json (data only)",

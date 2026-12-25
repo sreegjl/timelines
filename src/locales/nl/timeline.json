@@ -160,6 +160,7 @@
     "addExistingNote": "",
     "createNote": "",
     "elements": "",
+    "hideBand": "",
     "no": "",
     "showBand": "",
     "visible": "",
@@ -352,6 +353,7 @@
   },
   "sidebar": {
     "applyColor": "Kleur toepassen op elementen",
+    "applyColorDisabled": "",
     "collapse": "Samenvouwen",
     "collapseSidebar": "Zijbalk samenvouwen",
     "downloadJson": "Download .json (alleen gegevens)",

@@ -162,6 +162,7 @@
     "addExistingNote": "",
     "createNote": "",
     "elements": "",
+    "hideBand": "",
     "no": "",
     "showBand": "",
     "visible": "",
@@ -355,6 +356,7 @@
   },
   "sidebar": {
     "applyColor": "Aplicar cor aos elementos",
+    "applyColorDisabled": "",
     "collapse": "Recolher",
     "collapseSidebar": "Recolher barra lateral",
     "downloadJson": "Baixar .json (somente dados)",

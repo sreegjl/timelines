@@ -1,11 +1,12 @@
 import { useMemo, useState, useEffect, useRef, useLayoutEffect, Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { parseFilterQuery, matchesFilter, buildFilterContext, tokenizeFilterQuery, normalizeTag } from "../utils/filterUtils";
-import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, MoreVertical, Square, SquareDashed, ArrowUpDown, Check, Package, ArrowLeftRight, PaintBucket } from "lucide-react";
+import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, ArrowUpDown, Check, Package, ArrowLeftRight } from "lucide-react";
 import { formatYear, withApproxLabel, formatApproxRange, groupByKey } from "../utils/timelineUtils";
 import { displayDateTimeLabel } from "../utils/dateUtils";
 import { buildParentMap } from "../utils/spanLinks";
 import { ICON_MAP as iconMap } from "../config/elementIcons";
+import GroupMenuItems, { ApplyColorMenuItem } from "./GroupMenuItems";
 import ColorPicker from "./ColorPicker";
 import ElementGlyph from "./ElementGlyph";
 import { getElementNoteContent } from "../hooks/useNoteContents";
@@ -271,12 +272,10 @@ export default function Sidebar({
   const [openSubmenu, setOpenSubmenu] = useState(null);
   const [sidebarTab, setSidebarTab] = useState("timeline");
   const [elementMenu, setElementMenu] = useState(null);
-  const [tagMenu, setTagMenu] = useState(null);
+  const [rowMenu, setRowMenu] = useState(null);
   const [timelineFiles, setTimelineFiles] = useState([]);
   const [submenuPosition, setSubmenuPosition] = useState(null);
   const [editingGroupId, setEditingGroupId] = useState(null);
-  const [groupMenuOpenId, setGroupMenuOpenId] = useState(null);
-  const groupMenuRef = useRef(null);
   const [editingGroupTitle, setEditingGroupTitle] = useState("");
   const [pendingNewGroupEditId, setPendingNewGroupEditId] = useState(null);
   const [draggedGroupId, setDraggedGroupId] = useState(null);
@@ -644,6 +643,19 @@ export default function Sidebar({
     if (action) action();
   };
 
+  const openRowMenu = (e, target) => {
+    if (readOnly) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setElementMenu(null);
+    setRowMenu({ x: e.clientX, y: e.clientY, ...target });
+  };
+
+  const handleRowMenuAction = (action) => {
+    setRowMenu(null);
+    action();
+  };
+
   // Fetch timeline files on mount
   useEffect(() => {
     if (readOnly || !window.electron?.listTimelines) {
@@ -712,19 +724,19 @@ export default function Sidebar({
   }, [timelineMenu, openSubmenu]);
 
   useEffect(() => {
-    if (!elementMenu && !tagMenu) return;
+    if (!elementMenu && !rowMenu) return;
 
     const handleClickOutside = (e) => {
       const menu = document.querySelector('.timeline-context-menu');
       if (menu && !menu.contains(e.target)) {
         setElementMenu(null);
-        setTagMenu(null);
+        setRowMenu(null);
       }
     };
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
       setElementMenu(null);
-      setTagMenu(null);
+      setRowMenu(null);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -733,7 +745,7 @@ export default function Sidebar({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [elementMenu, tagMenu]);
+  }, [elementMenu, rowMenu]);
 
   useEffect(() => {
     if (!newMenuOpen) return;
@@ -743,15 +755,6 @@ export default function Sidebar({
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [newMenuOpen]);
-
-  useEffect(() => {
-    if (!groupMenuOpenId) return;
-    const handleClick = (e) => {
-      if (groupMenuRef.current && !groupMenuRef.current.contains(e.target)) setGroupMenuOpenId(null);
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [groupMenuOpenId]);
 
   useLayoutEffect(() => {
     if (!listRef.current) return;
@@ -787,11 +790,6 @@ export default function Sidebar({
       clearTimeout(submenuCloseTimer.current);
       submenuCloseTimer.current = null;
     }
-  };
-
-  const startGroupTitleEdit = (group) => {
-    setEditingGroupId(group.id);
-    setEditingGroupTitle(group.title || group.id || "");
   };
 
   const handleAddGroupAndEdit = () => {
@@ -1707,13 +1705,7 @@ export default function Sidebar({
                     className={`sb-tag-row${selectedTag === tag ? " is-selected" : ""}${isHidden ? " is-hidden" : ""}${inQuery ? " is-in-query" : ""}`}
                     onMouseDown={blockShiftSelect}
                     onClick={(e) => { if (e.shiftKey) onToggleTagQuery?.(tag); else onSelectTag?.(tag); }}
-                    onContextMenu={(e) => {
-                      if (readOnly || !tagColor) return;
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setElementMenu(null);
-                      setTagMenu({ x: e.clientX, y: e.clientY, tag });
-                    }}
+                    onContextMenu={(e) => openRowMenu(e, { tag })}
                     title={`Open tag details · Shift-click to ${inQuery ? "remove from" : "add to"} the filter query`}
                   >
                     {readOnly ? (
@@ -1789,7 +1781,6 @@ export default function Sidebar({
               )}
               {visibleDisplayGroups.map((group, idx) => {
                 const count = group.visibleCount;
-                const canDelete = displayGroups.length > 1;
                 const groupTint = normalizeColorForInput(group.bgColor) || themeGroupColor;
                 const isFirstBelowLine = group.belowLine && (idx === 0 || !visibleDisplayGroups[idx - 1]?.belowLine);
                 const dividerEl = (
@@ -1899,6 +1890,7 @@ export default function Sidebar({
                     <div
                       className={`sb-group-header${selectedGroupId === group.id ? " is-selected" : ""}`}
                       onClick={() => { onSelectGroup?.(group.id); onCenterGroup?.(group.id); }}
+                      onContextMenu={(e) => openRowMenu(e, { group })}
                       style={{ cursor: "pointer" }}
                     >
                       {readOnly ? (
@@ -1932,16 +1924,6 @@ export default function Sidebar({
                       )}
                       <span className="sb-group-count">{count}</span>
                       <div className="sb-group-actions" onClick={(e) => e.stopPropagation()}>
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            className={`filter-menu-icon-btn${group.hideBand ? " is-active" : ""}`}
-                            title={group.hideBand ? "Show band" : "Hide band"}
-                            onClick={() => onUpdateGroup?.(group.id, { hideBand: !group.hideBand })}
-                          >
-                            {group.hideBand ? <SquareDashed size={12} /> : <Square size={12} />}
-                          </button>
-                        )}
                         <button
                           type="button"
                           className={`filter-menu-icon-btn${group.visible === false ? " filter-menu-hide-btn is-active" : ""}`}
@@ -1950,46 +1932,6 @@ export default function Sidebar({
                         >
                           {group.visible === false ? <EyeOff size={12} /> : <Eye size={12} />}
                         </button>
-                        {!readOnly && (
-                        <div className="sb-group-kebab-wrap" ref={groupMenuOpenId === group.id ? groupMenuRef : null}>
-                          <button
-                            type="button"
-                            className="filter-menu-icon-btn"
-                            title={t("common:actions.moreOptions", "More options")}
-                            onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(groupMenuOpenId === group.id ? null : group.id); }}
-                          >
-                            <MoreVertical size={15} />
-                          </button>
-                          {groupMenuOpenId === group.id && (
-                            <div className="sb-group-kebab-menu">
-                              <button
-                                className="sb-group-kebab-item"
-                                onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); startGroupTitleEdit(group); }}
-                              >
-                                <Edit2 size={13} />
-                                <span>{t("common:actions.rename", "Rename")}</span>
-                              </button>
-                              {group.bgColor && (
-                                <button
-                                  className="sb-group-kebab-item"
-                                  onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); onApplyColorToElements?.({ groupId: group.id }); }}
-                                >
-                                  <PaintBucket size={13} />
-                                  <span>{t("sidebar.applyColor", "Apply Color to Elements")}</span>
-                                </button>
-                              )}
-                              <button
-                                className="sb-group-kebab-item sb-group-kebab-item-danger"
-                                disabled={!canDelete}
-                                onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); onDeleteGroup?.(group.id); }}
-                              >
-                                <Trash2 size={13} />
-                                <span>{t("common:actions.delete", "Delete")}</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -2082,23 +2024,31 @@ export default function Sidebar({
         </div>
       )}
 
-      {!readOnly && tagMenu && (
+      {!readOnly && rowMenu && (
         <div
           className="timeline-context-menu"
           style={{
             position: 'fixed',
-            left: `${tagMenu.x}px`,
-            top: `${tagMenu.y}px`,
+            left: `${rowMenu.x}px`,
+            top: `${rowMenu.y}px`,
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            className="context-menu-item"
-            onClick={() => { setTagMenu(null); onApplyColorToElements?.({ tag: tagMenu.tag }); }}
-          >
-            <PaintBucket size={16} />
-            <span>{t("sidebar.applyColor", "Apply Color to Elements")}</span>
-          </button>
+          {rowMenu.tag ? (
+            <ApplyColorMenuItem
+              hasColor={Boolean(tagColors[rowMenu.tag])}
+              onClick={() => handleRowMenuAction(() => onApplyColorToElements?.({ tag: rowMenu.tag }))}
+            />
+          ) : (
+            <GroupMenuItems
+              group={rowMenu.group}
+              canDelete={displayGroups.length > 1}
+              onAction={handleRowMenuAction}
+              onApplyColorToElements={onApplyColorToElements}
+              onUpdateGroup={onUpdateGroup}
+              onDeleteGroup={onDeleteGroup}
+            />
+          )}
         </div>
       )}
 

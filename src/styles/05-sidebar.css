@@ -553,7 +553,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 2px 4px 9px;
+  padding: 4px 8px 4px 9px;
   border-radius: 6px;
   user-select: none;
 }
@@ -623,60 +623,6 @@
   background: transparent;
   border-color: transparent;
   color: var(--text-primary);
-}
-
-.sb-group-actions .filter-menu-icon-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.sb-group-kebab-wrap {
-  position: relative;
-}
-
-.sb-group-kebab-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--accent-color), transparent 20%);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-  z-index: 50;
-  min-width: 110px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.sb-group-kebab-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: none;
-  text-align: left;
-  padding: 5px 10px;
-  font-size: var(--text-xs);
-  font-family: inherit;
-  color: var(--text-primary);
-  border-radius: 5px;
-  cursor: pointer;
-  width: 100%;
-}
-
-.sb-group-kebab-item:hover {
-  background: var(--accent-color);
-}
-
-.sb-group-kebab-item:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.sb-group-kebab-item-danger {
-  color: var(--danger, #e05252);
 }
 
 .sidebar-group-title-input {

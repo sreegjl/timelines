@@ -3115,6 +3115,9 @@ function App() {
               onSelect={handleSelect}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              onApplyColorToElements={handleApplyColorToElements}
+              onUpdateGroup={handleUpdateGroup}
+              onDeleteGroup={handleDeleteGroup}
               timelineData={filteredTimelineData}
               onAddEvent={handleAddEvent}
               onAddSpan={handleAddSpan}

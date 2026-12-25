@@ -184,6 +184,12 @@
   background: color-mix(in srgb, var(--accent-color), black 8%);
 }
 
+.context-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: transparent;
+}
+
 .context-menu-item-danger {
   color: #b42318;
 }
