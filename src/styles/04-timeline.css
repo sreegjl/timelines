@@ -836,6 +836,15 @@
   line-height: 1.35;
 }
 
+/* Sized in em, so the event height probe can stand in an empty span */
+.pinned-tag-icon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
+}
+
 .span-item .pinned-tags {
   margin-left: 6px;
   display: inline-flex;
@@ -1340,6 +1349,14 @@
   border-radius: 4px;
   padding: 1px 5px;
 }
+.map-popup-tag-icon {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 3px;
+  vertical-align: -1px;
+  line-height: 0;
+}
 
 .timeline-loading {
   position: absolute;
@@ -1413,6 +1430,22 @@
   line-height: 0;
 }
 
+.map-property-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid white;
+  border-radius: 50%;
+  color: white;
+}
+
+.map-property-marker.is-selected {
+  border: 3px solid var(--selection-color, #5282DB);
+}
+
 .timeline-globe-view .maplibregl-marker-covered {
   pointer-events: none;
 }
@@ -1424,6 +1457,7 @@
 
 .timeline-globe-view .maplibregl-popup.map-element-tooltip .maplibregl-popup-content {
   padding: 0;
+  pointer-events: none;
   background: transparent;
   box-shadow: none;
 }

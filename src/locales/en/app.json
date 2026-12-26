@@ -228,6 +228,7 @@
       "ignore": "Don't import",
       "importAs": "Import as",
       "label": "Columns",
+      "property": "Custom property",
       "unnamed": "(unnamed)"
     },
     "create": "Create Timeline",
@@ -248,8 +249,8 @@
       "skipped_one": "{{count}} row will be skipped:",
       "skipped_other": "{{count}} rows will be skipped:",
       "skippedRow": "row {{row}} ({{reason}})",
-      "summary_one": "{{count}} element ({{events}} events, {{spans}} spans, {{eras}} eras)",
-      "summary_other": "{{count}} elements ({{events}} events, {{spans}} spans, {{eras}} eras)"
+      "summary_one": "{{count}} element ({{events}} events, {{spans}} spans)",
+      "summary_other": "{{count}} elements ({{events}} events, {{spans}} spans)"
     },
     "skipReason": {
       "noDate": "no readable date",
@@ -461,6 +462,7 @@
     "pngFailed": "PNG export failed: {{error}}",
     "pngSaved": "PNG export saved",
     "screenshotSaved": "Screenshot saved",
+    "tagInProperty": "“{{tag}}” is already in {{property}}",
     "tagInvalid": "Tags cannot contain {{characters}}",
     "tagsMerged": "Merged into the existing tag “{{tag}}”",
     "tagTooLong": "Tags must be {{max}} characters or fewer",

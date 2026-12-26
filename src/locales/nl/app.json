@@ -228,6 +228,7 @@
       "ignore": "Niet importeren",
       "importAs": "Importeren als",
       "label": "Kolommen",
+      "property": "",
       "unnamed": "(zonder naam)"
     },
     "create": "Tijdlijn aanmaken",
@@ -248,8 +249,8 @@
       "skipped_one": "{{count}} rij wordt overgeslagen:",
       "skipped_other": "{{count}} rijen worden overgeslagen:",
       "skippedRow": "rij {{row}} ({{reason}})",
-      "summary_one": "{{count}} element ({{events}} gebeurtenissen, {{spans}} perioden, {{eras}} tijdperken)",
-      "summary_other": "{{count}} elementen ({{events}} gebeurtenissen, {{spans}} perioden, {{eras}} tijdperken)"
+      "summary_one": "{{count}} element ({{events}} gebeurtenissen, {{spans}} perioden)",
+      "summary_other": "{{count}} elementen ({{events}} gebeurtenissen, {{spans}} perioden)"
     },
     "skipReason": {
       "noDate": "geen leesbare datum",
@@ -461,6 +462,7 @@
     "pngFailed": "PNG-export mislukt: {{error}}",
     "pngSaved": "PNG-export opgeslagen",
     "screenshotSaved": "Schermafbeelding opgeslagen",
+    "tagInProperty": "",
     "tagInvalid": "",
     "tagsMerged": "",
     "tagTooLong": "",

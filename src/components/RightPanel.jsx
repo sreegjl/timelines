@@ -6,9 +6,13 @@ import TimelineLinksSection from "./TimelineLinksSection";
 import NoteFileName from "./NoteFileName";
 import WikiSection from "./WikiSection";
 import SourcesSection from "./SourcesSection";
+import ApproxToggle from "./ApproxToggle";
+import TagField from "./TagField";
 import { useNoteManagement } from "../hooks/useNoteManagement";
 import IconPicker from "./IconPicker";
-import { ICON_MAP } from "../config/elementIcons";
+import { ICON_MAP, getPropertyIcon } from "../config/elementIcons";
+import { collectTags, getProperties, getTagProperties } from "../utils/tagDetails";
+import { getElementPlace, getPlaces } from "../utils/propertyMarkers";
 import { parseTimelineInput, fractionalYearToDate, displayDateTimeLabel, formatDateForInput, formatCalendarDate, formatDuration, formatTimeSince, formatTimeOfDay, isValidTimeOfDay, resolveLabeledDate, formatYearForInput } from "../utils/dateUtils";
 
 const DYNAMIC_DATE_OPTIONS = [
@@ -59,7 +63,7 @@ const parseTypedTime = (raw) => {
   }
   return null;
 };
-import { formatYear, withApproxLabel, formatApproxRange, DEFAULT_APPROX_LABEL } from "../utils/timelineUtils";
+import { formatYear, withApproxLabel, formatApproxRange } from "../utils/timelineUtils";
 import { resolveElementFontSize, ELEMENT_FONT_SIZE_MIN, ELEMENT_FONT_SIZE_MAX } from "../utils/elementFont";
 import { parseCoordinates, parseCoordinate } from "../utils/coordinates";
 import { TAG_MAX_LENGTH, isValidIdValue, isValidTagValue, normalizeTagValue, buildValidatedUpdate, wikiTitleForUnnamed } from "../utils/validation";
@@ -72,7 +76,7 @@ import { canConnect, getConnections, withConnections, withoutConnections } from 
 
 
 // Order of the groups in the "Add property" menu
-const PROPERTY_GROUPS = ["location", "appearance", "visibility", "date", "connections"];
+const PROPERTY_GROUPS = ["custom", "location", "appearance", "visibility", "date", "connections"];
 
 const EVENT_STROKE_STYLE_OPTIONS = [
   { value: "solid", label: "Solid" },
@@ -94,6 +98,8 @@ export default function RightPanel({
   onFilterByTag,
   activeTags = [],
   onToggleTag,
+  onSelectTag,
+  onMoveTag,
   tagColors = {},
   onRequestDelete,
   onSelectPrevious,
@@ -108,7 +114,7 @@ export default function RightPanel({
   localLinksOnly = false,
   onNoteFileRenamed,
 }) {
-  const { t } = useTranslation("timeline");
+  const { t } = useTranslation(["timeline", "common"]);
   // Listed statically so i18next-parser sees every option key.
   const dynamicDateLabels = useMemo(() => ({
     current: t("rightPanel.dynamicDates.today", "Today"),
@@ -188,10 +194,6 @@ export default function RightPanel({
   const [parentQuery, setParentQuery] = useState("");
   const [isParentMenuOpen, setIsParentMenuOpen] = useState(false);
   const parentMenuTimeoutRef = useRef(null);
-  const [tagQuery, setTagQuery] = useState("");
-  const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
-  const tagMenuTimeoutRef = useRef(null);
-  const tagInputRef = useRef(null);
   const [isNoteCollapsed, setIsNoteCollapsed] = useState(false);
   const [thumbnailMeta, setThumbnailMeta] = useState(null);
   const panelRef = useRef(null);
@@ -491,7 +493,7 @@ export default function RightPanel({
 
   useEffect(() => {
     const anyOpen = isSpanParentMenuOpen || isMergeParentMenuOpen || isConnectionMenuOpen ||
-      isParentMenuOpen || isTagMenuOpen || isSpanRelationOpen || isAddPropOpen || openSelectField;
+      isParentMenuOpen || isSpanRelationOpen || isAddPropOpen || openSelectField;
     if (!anyOpen) return;
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
@@ -499,14 +501,13 @@ export default function RightPanel({
       setIsMergeParentMenuOpen(false);
       setIsConnectionMenuOpen(false);
       setIsParentMenuOpen(false);
-      setIsTagMenuOpen(false);
       setIsSpanRelationOpen(false);
       setIsAddPropOpen(false);
       setOpenSelectField(null);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isSpanParentMenuOpen, isMergeParentMenuOpen, isConnectionMenuOpen, isParentMenuOpen, isTagMenuOpen, isSpanRelationOpen, isAddPropOpen, openSelectField]);
+  }, [isSpanParentMenuOpen, isMergeParentMenuOpen, isConnectionMenuOpen, isParentMenuOpen, isSpanRelationOpen, isAddPropOpen, openSelectField]);
 
   useEffect(() => {
     if (selectedElement) {
@@ -523,7 +524,6 @@ export default function RightPanel({
         ? timelineData?.elements?.find((el) => el.id === parentId)?.title || parentId
         : "";
       setParentQuery(parentTitle);
-      setTagQuery("");
       setValidationErrors([]);
       if (prevId !== selectedElement.id) {
         setSpanRelationType(selectedElement.extendFrom ? "extend" : "branch");
@@ -542,7 +542,6 @@ export default function RightPanel({
           setIsParentMenuOpen(false);
           setConnectionQuery("");
           setIsConnectionMenuOpen(false);
-          setIsTagMenuOpen(false);
         }
       }
       prevSelectedIdRef.current = selectedElement.id;
@@ -558,7 +557,6 @@ export default function RightPanel({
       setIsParentMenuOpen(false);
       setConnectionQuery("");
       setIsConnectionMenuOpen(false);
-      setIsTagMenuOpen(false);
     }
   }, [isEditMode]);
 
@@ -593,7 +591,6 @@ export default function RightPanel({
       if (mergeParentMenuTimeoutRef.current) clearTimeout(mergeParentMenuTimeoutRef.current);
       if (connectionMenuTimeoutRef.current) clearTimeout(connectionMenuTimeoutRef.current);
       if (parentMenuTimeoutRef.current) clearTimeout(parentMenuTimeoutRef.current);
-      if (tagMenuTimeoutRef.current) clearTimeout(tagMenuTimeoutRef.current);
     };
   }, []);
 
@@ -882,23 +879,19 @@ export default function RightPanel({
   });
 
   const tagCandidates = useMemo(() => {
-    if (!timelineData) return [];
-    const tags = new Set();
-    timelineData.elements.forEach((element) => {
-      if (Array.isArray(element.tags)) {
-        element.tags.forEach((tag) => {
-          if (tag) tags.add(tag);
-        });
-      }
-    });
-    return Array.from(tags).sort((a, b) => a.localeCompare(b));
+    const eraTags = (timelineData?.elements ?? []).filter((el) => el.type === "era").flatMap((el) => el.tags ?? []);
+    return [...new Set([...collectTags(timelineData), ...eraTags])].filter(Boolean).sort((a, b) => a.localeCompare(b));
   }, [timelineData]);
 
-  const tagSuggestions = useMemo(() => {
-    const needle = tagQuery.trim().toLowerCase();
-    if (!needle) return tagCandidates;
-    return tagCandidates.filter((tag) => tag.toLowerCase().includes(needle));
-  }, [tagCandidates, tagQuery]);
+  // Eras never count toward a property's elements, so they keep plain tags only
+  const isEraForm = formData?.type === "era";
+  const properties = useMemo(() => (isEraForm ? [] : getProperties(timelineData?.file)), [isEraForm, timelineData?.file]);
+  const tagProperties = useMemo(() => (isEraForm ? new Map() : getTagProperties(timelineData?.file)), [isEraForm, timelineData?.file]);
+  const places = useMemo(() => getPlaces(timelineData?.file), [timelineData?.file]);
+  const tagsIn = (property) => (Array.isArray(formData.tags) ? formData.tags : []).filter((tag) => tagProperties.get(tag) === property);
+  const candidatesIn = (property) => (property
+    ? [...tagProperties.keys()].filter((tag) => tagProperties.get(tag) === property).sort((a, b) => a.localeCompare(b))
+    : tagCandidates.filter((tag) => !tagProperties.has(tag)));
 
   const addSpanParent = (spanId) => {
     if (!spanId) return;
@@ -1028,23 +1021,16 @@ export default function RightPanel({
     }, 120);
   };
 
-  const handleTagBlur = () => {
-    if (tagMenuTimeoutRef.current) {
-      clearTimeout(tagMenuTimeoutRef.current);
-    }
-    tagMenuTimeoutRef.current = setTimeout(() => {
-      setIsTagMenuOpen(false);
-    }, 120);
-  };
-
   // Takes one tag or a comma-separated list ("war, politics, rome"); commas can't be part of a tag.
   // Adds them all in one commit, or none if any is invalid. Returns whether it succeeded.
-  const addTags = (raw, { keepOpen = false } = {}) => {
+  const addTags = (raw, property) => {
     const existing = Array.isArray(formData.tags) ? formData.tags : [];
     const nextTags = [...existing];
+    const newToProperty = [];
     for (const part of String(raw).split(",")) {
-      const normalized = normalizeTagValue(part);
+      let normalized = normalizeTagValue(part);
       if (!normalized) continue;
+      if (property) normalized = candidatesIn(property).find((tag) => tag.toLowerCase() === normalized.toLowerCase()) ?? normalized;
       if ([...normalized].length > TAG_MAX_LENGTH) {
         pushValidationError(`Tags must be ${TAG_MAX_LENGTH} characters or fewer.`);
         return false;
@@ -1053,6 +1039,12 @@ export default function RightPanel({
         pushValidationError('Tags cannot contain , # | ( ) ~ " < >');
         return false;
       }
+      const current = tagProperties.get(normalized);
+      if (property && current && current !== property) {
+        pushValidationError(t("app:toasts.tagInProperty", "“{{tag}}” is already in {{property}}", { tag: normalized, property: current.name }));
+        return false;
+      }
+      if (property && !current) newToProperty.push(normalized);
       if (!nextTags.includes(normalized)) nextTags.push(normalized);
     }
     if (validationErrors.length) setValidationErrors([]);
@@ -1060,7 +1052,7 @@ export default function RightPanel({
       setFormData((prev) => ({ ...prev, tags: nextTags }));
       commitDraft({ ...formData, tags: nextTags });
     }
-    if (!keepOpen) setIsTagMenuOpen(false);
+    newToProperty.forEach((tag) => onMoveTag?.(tag, property.id));
     return true;
   };
 
@@ -1150,7 +1142,6 @@ export default function RightPanel({
   };
 
   const showLegacyBreaks = timelineData?.file?.allowLegacyBreaks === true;
-  const approxMarker = (timelineData?.file?.approxID || "").trim() || DEFAULT_APPROX_LABEL;
   const noteWordCountLabel = t("noteEditor.wordCount", {
     count: noteWordCount,
     defaultValue_one: "{{count}} word",
@@ -1183,24 +1174,19 @@ export default function RightPanel({
     commitDraft(next);
   };
 
-  const renderApproxToggle = (field, label) => {
-    const isOn = formData[field] === true;
-    return (
-      <button
-        type="button"
-        className={`edit-approx-toggle${isOn ? " is-active" : ""}`}
-        aria-pressed={isOn}
-        aria-label={label}
-        title={`${label}: ${t("rightPanel.approxToggleHint", "prefixes the displayed date with \"{{marker}}\"", { marker: approxMarker })}`}
-        onClick={() => {
-          const next = { ...formData };
-          if (isOn) { delete next[field]; } else { next[field] = true; }
-          setFormData(next);
-          commitDraft(next);
-        }}
-      >≈</button>
-    );
-  };
+  const renderApproxToggle = (field, label) => (
+    <ApproxToggle
+      label={label}
+      approxID={timelineData?.file?.approxID}
+      isOn={formData[field] === true}
+      onToggle={() => {
+        const next = { ...formData };
+        if (formData[field] === true) { delete next[field]; } else { next[field] = true; }
+        setFormData(next);
+        commitDraft(next);
+      }}
+    />
+  );
 
   if (!selectedElement || !formData) {
     return (
@@ -1222,8 +1208,20 @@ export default function RightPanel({
     span: t("elementTypes.span", "Span"),
   };
   const connectionsLabel = t("fields.connectedEvents", "Connected Events");
+  const hasOwnCoords = formData.lat != null || formData.lng != null;
+  const place = getElementPlace(formData, places);
+  const placeLabel = place && t("rightPanel.coordinatesFrom", "From {{name}}", { name: place.tag });
+  const customPropKey = (property) => `property:${property.id}`;
   const optionalProps = [
-    { key: "coordinates", icon: MapPin, group: "location", label: t("fields.coordinates", "Coordinates"), available: !!timelineData?.file?.useMaps, isSet: formData.lat != null || formData.lng != null },
+    ...properties.map((property) => ({
+      key: customPropKey(property),
+      icon: getPropertyIcon(property),
+      group: "custom",
+      label: property.name,
+      available: true,
+      isSet: tagsIn(property).length > 0,
+    })),
+    { key: "coordinates", icon: MapPin, group: "location", label: t("fields.coordinates", "Coordinates"), available: !!timelineData?.file?.useMaps, isSet: hasOwnCoords || Boolean(place) },
     { key: "thumbnail", icon: ImageIcon, group: "appearance", label: t("fields.thumbnail", "Thumbnail"), available: isEvent, isSet: !!formData.thumbnail },
     { key: "icon", icon: Shapes, group: "appearance", label: t("fields.icon", "Icon"), available: true, isSet: !!formData.icon },
     { key: "fontSize", icon: CaseSensitive, group: "appearance", label: t("fields.fontSize", "Font Size"), available: isEvent || isSpan, isSet: formData.fontSize != null },
@@ -1257,6 +1255,8 @@ export default function RightPanel({
     const { delete: fields = [], set = {} } = clearPropFields[key] ?? {};
     const next = { ...formData, ...set };
     fields.forEach((f) => { delete next[f]; });
+    const property = properties.find((p) => customPropKey(p) === key);
+    if (property) next.tags = (next.tags ?? []).filter((tag) => tagProperties.get(tag) !== property);
     setFormData(next);
     commitDraft(next);
     if (key === "elementConnections") detachFromOthers(incomingConnectionIds);
@@ -1274,6 +1274,7 @@ export default function RightPanel({
   const isPropVisible = (key) => addedProps.includes(key) || optionalProps.some((p) => p.key === key && p.isSet);
   const hiddenProps = optionalProps.filter((p) => !isPropVisible(p.key));
   const propertyGroupLabels = {
+    custom: t("rightPanel.propertyGroups.custom", "Custom"),
     location: t("rightPanel.propertyGroups.location", "Location"),
     appearance: t("rightPanel.propertyGroups.appearance", "Appearance"),
     visibility: t("rightPanel.propertyGroups.visibility", "Visibility"),
@@ -1529,12 +1530,29 @@ export default function RightPanel({
             )}
 
             {/* Tags */}
-            {Array.isArray(formData.tags) && formData.tags.length > 0 && (
+            {properties.filter((property) => tagsIn(property).length > 0).map((property) => {
+              const Icon = getPropertyIcon(property);
+              return (
+                <div key={property.id} className="view-group">
+                  <label className="property-label" title={property.name}>{property.name}</label>
+                  <div className="view-separator" />
+                  <div className="view-link-list view-property-list">
+                    {tagsIn(property).map((tag) => (
+                      <button key={tag} type="button" className="parent-link connection-link" onClick={() => onSelectTag?.(tag)}>
+                        <Icon size={12} />
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            {tagsIn(undefined).length > 0 && (
               <div className="view-group view-group-chips">
                 <label>{t("fields.tags", "Tags")}</label>
                 <div className="view-separator" />
                 <div className="tag-chip-list">
-                  {formData.tags.map((tag) => {
+                  {tagsIn(undefined).map((tag) => {
                     const isSelected = activeTags.includes(tag);
                     const tagColor = tagColors[tag];
                     return (
@@ -1572,11 +1590,13 @@ export default function RightPanel({
               ) : null;
             })()}
 
-            {timelineData?.file?.useMaps && (formData.lat != null || formData.lng != null) && (
+            {timelineData?.file?.useMaps && (hasOwnCoords || place) && (
               <div className="view-group">
                 <label>{t("fields.coordinates", "Coordinates")}</label>
                 <div className="view-separator" />
-                <p>{[formData.lat, formData.lng].filter((v) => v !== "" && v != null).join(", ")}</p>
+                {hasOwnCoords
+                  ? <p>{[formData.lat, formData.lng].filter((v) => v !== "" && v != null).join(", ")}</p>
+                  : <p className="coords-from" title={`${place.lat}, ${place.lng}`}>{placeLabel}</p>}
               </div>
             )}
 
@@ -2038,82 +2058,27 @@ export default function RightPanel({
             )}
 
             {/* Tags */}
-            <div className="form-group">
-              <div className="edit-row edit-row-tags">
-                <label htmlFor="tags">{t("fields.tags", "Tags")}</label>
-                <div className="tag-edit-flow">
-                  {Array.isArray(formData.tags) && formData.tags.map((tag) => (
-                    <div key={tag} className="tag-edit-chip">
-                      <span>{tag}</span>
-                      <button
-                        type="button"
-                        className="tag-edit-remove"
-                        onClick={() => removeTag(tag)}
-                        aria-label={`Remove ${tag}`}
-                      >×</button>
-                    </div>
-                  ))}
-                  <div className="branch-picker tag-picker tag-edit-picker">
-                    {!isTagMenuOpen && (
-                      <button type="button" className="tag-add-chip" onClick={() => {
-                        setIsTagMenuOpen(true);
-                        // the input is display:none until this render commits, so focus it on the next frame
-                        requestAnimationFrame(() => tagInputRef.current?.focus());
-                      }}>
-                        + {t("fields.addTag", "Add tag")}
-                      </button>
-                    )}
-                    <input
-                      ref={tagInputRef}
-                      id="tags"
-                      type="text"
-                      value={tagQuery}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setIsTagMenuOpen(true);
-                        // a comma finishes the tags before it (also covers pasting "a, b, c")
-                        const lastComma = value.lastIndexOf(",");
-                        if (lastComma !== -1 && addTags(value.slice(0, lastComma), { keepOpen: true })) {
-                          setTagQuery(value.slice(lastComma + 1).trimStart());
-                          return;
-                        }
-                        setTagQuery(value);
-                        if (lastComma === -1 && validationErrors.length) setValidationErrors([]);
-                      }}
-                      onFocus={() => { clearTimeout(tagMenuTimeoutRef.current); setIsTagMenuOpen(true); }}
-                      onBlur={handleTagBlur}
-                      placeholder={t("fields.addTag", "add tag...")}
-                      className="tag-edit-input"
-                      style={{display: isTagMenuOpen ? 'block' : 'none'}}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          const trimmed = tagQuery.trim();
-                          if (trimmed && addTags(trimmed)) setTagQuery("");
-                        }
-                      }}
-                    />
-                    {isTagMenuOpen && tagSuggestions.length > 0 && (
-                      <div className="branch-suggestions">
-                        {tagSuggestions.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            className="branch-suggestion-item"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              if (addTags(tag)) setTagQuery("");
-                            }}
-                          >
-                            <span className="branch-suggestion-title">{tag}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+            {[...properties.filter((property) => isPropVisible(customPropKey(property))), undefined].map((property) => (
+              <TagField
+                key={`${formData.id}-${property?.id ?? "tags"}`}
+                id={property?.id ?? "tags"}
+                label={property?.name ?? t("fields.tags", "Tags")}
+                addLabel={property ? t("common:actions.add", "Add") : t("fields.addTag", "Add tag")}
+                placeholder={property ? t("fields.name", "Name") : t("fields.addTag", "add tag...")}
+                isProperty={Boolean(property)}
+                removeButton={property && renderRemoveProp(customPropKey(property))}
+                startAdding={Boolean(property) && tagsIn(property).length === 0}
+                tags={tagsIn(property)}
+                candidates={candidatesIn(property)}
+                onAdd={(raw) => addTags(raw, property)}
+                onRemove={(tag) => {
+                  // Keeps the row when its last name is removed, so another can be picked
+                  if (property) setAddedProps((prev) => [...new Set([...prev, customPropKey(property)])]);
+                  removeTag(tag);
+                }}
+                onInput={() => { if (validationErrors.length) setValidationErrors([]); }}
+              />
+            ))}
 
             {/* Group (events and spans only) */}
             {(formData.type === "event" || formData.type === "span") && (() => {
@@ -2145,7 +2110,7 @@ export default function RightPanel({
             {/* Map */}
             {isPropVisible("coordinates") && (
               <div className="form-group">
-                {renderRemoveProp("coordinates")}
+                {(hasOwnCoords || !place) && renderRemoveProp("coordinates")}
                 <div className="edit-row">
                   <label>{t("fields.coordinates", "Coordinates")}</label>
                   <div className="edit-separator" />
@@ -2176,7 +2141,7 @@ export default function RightPanel({
                       onChange={(e) => handleChange("lat", e.target.value === "" ? null : Number(e.target.value))}
                       onBlur={(e) => commitDraft({ ...formData, lat: e.target.value === "" ? null : Number(e.target.value) })}
                       onPaste={(e) => handleCoordPaste(e, "lat")}
-                      placeholder={t("fields.lat", "lat")}
+                      placeholder={place ? String(place.lat) : t("fields.lat", "lat")}
                       step="any"
                     />
                     <span className="coord-sep">,</span>
@@ -2190,10 +2155,11 @@ export default function RightPanel({
                       onChange={(e) => handleChange("lng", e.target.value === "" ? null : Number(e.target.value))}
                       onBlur={(e) => commitDraft({ ...formData, lng: e.target.value === "" ? null : Number(e.target.value) })}
                       onPaste={(e) => handleCoordPaste(e, "lng")}
-                      placeholder={t("fields.lng", "lng")}
+                      placeholder={place ? String(place.lng) : t("fields.lng", "lng")}
                       step="any"
                     />
                   </div>
+                  {place && <p className="coords-from" title={placeLabel}>{placeLabel}</p>}
                 </div>
               </div>
             )}

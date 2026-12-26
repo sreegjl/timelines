@@ -9,36 +9,12 @@ import ColorPicker from "./ColorPicker";
 import ElementGlyph from "./ElementGlyph";
 import { useNoteManagement } from "../hooks/useNoteManagement";
 import { normalizeColor } from "../utils/colorUtils";
+import { formatElementDate, formatYear } from "../utils/timelineUtils";
 
 const themeAccentColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim();
 
-export function ViewRow({ label, children }) {
-  return (
-    <div className="view-group">
-      <label>{label}</label>
-      <div className="view-separator" />
-      <p>{children}</p>
-    </div>
-  );
-}
-
-export function YesNoViewRow({ label, value }) {
-  const { t } = useTranslation("timeline");
-  return <ViewRow label={label}>{value ? t("groupPanel.yes", "Yes") : t("groupPanel.no", "No")}</ViewRow>;
-}
-
-export function ColorViewRow({ color }) {
-  const { t } = useTranslation("timeline");
-  if (!color) return null;
-  return (
-    <ViewRow label={t("fields.color", "Color")}>
-      <span className="group-panel-swatch" style={{ background: normalizeColor(color) }} title={color} />
-    </ViewRow>
-  );
-}
-
-function EditRow({ id, label, children }) {
+export function EditRow({ id, label, children }) {
   return (
     <div className="form-group">
       <div className="edit-row">
@@ -102,6 +78,8 @@ export default function DetailsPanel({
   onToggleMaximize,
   onClose,
   onNoteFileRenamed,
+  editRequestId = null,
+  onEditRequestHandled,
   readOnly = false,
 }) {
   const { t } = useTranslation("timeline");
@@ -112,6 +90,8 @@ export default function DetailsPanel({
   const [isSourceAdding, setIsSourceAdding] = useState(false);
   const [isWikiAdding, setIsWikiAdding] = useState(false);
   const panelRef = useRef(null);
+  const titleInputRef = useRef(null);
+  const isTitleFocusPendingRef = useRef(false);
 
   const {
     noteInitialContent,
@@ -138,6 +118,21 @@ export default function DetailsPanel({
     setIsSourceAdding(false);
     setIsWikiAdding(false);
   }, [item.id]);
+
+  useEffect(() => {
+    if (readOnly || !editRequestId || item.id !== editRequestId) return;
+    setIsEditMode(true);
+    isTitleFocusPendingRef.current = true;
+    onEditRequestHandled?.();
+  }, [item.id, editRequestId, onEditRequestHandled, readOnly]);
+
+  // Waits for the form to hold the new item, since a later value change would drop the selection
+  useEffect(() => {
+    if (!isTitleFocusPendingRef.current || !titleInputRef.current || formData.id !== item.id) return;
+    isTitleFocusPendingRef.current = false;
+    titleInputRef.current.focus();
+    titleInputRef.current.select();
+  }, [isEditMode, item.id, formData.id, editRequestId]);
 
   const commit = (next) => {
     setFormData(next);
@@ -209,6 +204,9 @@ export default function DetailsPanel({
     () => new Map((timelineData?.elements ?? []).filter((el) => el.type === "span").map((el) => [el.id, el])),
     [timelineData?.elements]
   );
+  const file = timelineData?.file;
+  const fmtYear = (year) => formatYear(year, file?.negID, file?.posID, file?.useCalendar === true, file?.hideDecimals);
+  const sortedMembers = [...members].sort((a, b) => (a.date ?? a.start ?? 0) - (b.date ?? b.start ?? 0));
   const hasSources = Array.isArray(formData.sources) && formData.sources.length > 0;
   const noteWordCountLabel = t("noteEditor.wordCount", {
     count: noteWordCount,
@@ -257,7 +255,7 @@ export default function DetailsPanel({
               <div className="view-separator" />
               <p>{viewTitle ?? (formData.title || formData.id)}</p>
             </div>
-            {renderViewRows(formData)}
+            {renderViewRows?.(formData)}
 
             {formData.noteFile && (
               <>
@@ -311,10 +309,11 @@ export default function DetailsPanel({
                 </button>
                 {!isMembersCollapsed && (
                   <div className="group-panel-members">
-                    {members.map((el) => (
+                    {sortedMembers.map((el) => (
                       <button key={el.id} type="button" className="group-panel-member" onClick={() => onSelect?.(el.id)}>
                         <ElementGlyph element={el} spanById={spanById} tagColors={timelineData?.file?.tagColors} />
                         <span className="group-panel-member-title">{el.title || el.id}</span>
+                        <span className="sb-el-date">{formatElementDate(el, fmtYear, file?.approxID)}</span>
                       </button>
                     ))}
                   </div>
@@ -330,6 +329,7 @@ export default function DetailsPanel({
                 <div className="edit-separator" />
                 <input
                   id="detailsTitle"
+                  ref={titleInputRef}
                   type="text"
                   className="edit-input"
                   value={formData.title || ""}

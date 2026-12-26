@@ -25,13 +25,15 @@ import GroupMenuItems from "./GroupMenuItems";
 import { withAlpha, blendColors, normalizeColor } from "../utils/colorUtils";
 import { parseFilterQuery, matchesFilter, tokenizeFilterQuery, buildFilterContext, normalizeTag, quoteFilterValue } from "../utils/filterUtils";
 import { FileJson, Image, Video, Settings, Plus, Minus, CopyPlus, Trash2, Edit2, ListFilter, Play, Pause, Tag, Eye, EyeOff, Map as MapIcon, MapPin, GanttChartSquare, Table2, ExternalLink, HelpCircle, Maximize2, X, History, Crosshair, ArrowLeftRight, Repeat, SlidersHorizontal, RotateCw } from "lucide-react";
-import { ICON_MAP } from "../config/elementIcons";
+import { ICON_MAP, getPropertyIcon } from "../config/elementIcons";
 import { drawTitleWatermark, saveExportFile } from "../utils/exportUtils";
 import { DETAIL_MIN, DETAIL_MAX, clamp } from "../utils/sliderUtils";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import { matchesKeybind } from "../utils/keybinds";
 import { setLegPath } from "../utils/mapRoutes";
+import { getPlaces, getPropertyMarkers, withPlaceCoords } from "../utils/propertyMarkers";
 import { getExtraParents } from "../utils/spanLinks";
+import { getTagProperties } from "../utils/tagDetails";
 import { ARROW_HEAD_LENGTH, buildConnectionArrows, buildConnectionPairs, fitDashLength } from "../utils/connections";
 
 const FILTER_HISTORY_KEY = "timelines-filter-query-history";
@@ -405,7 +407,17 @@ function assignEraLanes(eras, bandHeight, bandGap) {
   return offsetOf;
 }
 
-function OverflowTags({ tags, tagColors, getReadableTextColor: readableColor }) {
+function PinnedTag({ tag, property, color, className = "" }) {
+  const Icon = getPropertyIcon(property);
+  return (
+    <span className={`pinned-tag${className}`} style={color ? { background: color, color: getReadableTextColor(color) } : undefined}>
+      {Icon && <Icon className="pinned-tag-icon" strokeWidth={2.5} aria-hidden="true" />}
+      {tag}
+    </span>
+  );
+}
+
+function OverflowTags({ tags, tagColors, tagProperties }) {
   const containerRef = useRef(null);
   const [visibleCount, setVisibleCount] = useState(tags.length);
 
@@ -431,13 +443,7 @@ function OverflowTags({ tags, tagColors, getReadableTextColor: readableColor }) 
   return (
     <span className="pinned-tags" ref={containerRef}>
       {tags.slice(0, visibleCount).map((tag) => (
-        <span
-          key={tag}
-          className="pinned-tag pinned-tag-item"
-          style={tagColors?.[tag] ? { background: tagColors[tag], color: readableColor(tagColors[tag]) } : undefined}
-        >
-          {tag}
-        </span>
+        <PinnedTag key={tag} tag={tag} property={tagProperties.get(tag)} color={tagColors?.[tag]} className=" pinned-tag-item" />
       ))}
       {overflow > 0 && <span className="pinned-tag pinned-tag-overflow">+{overflow}</span>}
     </span>
@@ -557,6 +563,8 @@ const TimelineView = forwardRef(function TimelineView({
   noteContents,
   viewMode,
   viewSwitcher = null,
+  selectedTag,
+  onSelectTag,
   readOnly = false,
 }, ref) {
   const { t } = useTranslation(["timeline", "common"]);
@@ -614,9 +622,10 @@ const TimelineView = forwardRef(function TimelineView({
 
   const chipsQuery = useMemo(() => buildChipQuery(filterChips), [filterChips]);
   const parsedChipQuery = useMemo(() => parseFilterQuery(chipsQuery), [chipsQuery]);
+  const tagProperties = useMemo(() => getTagProperties(timelineData?.file), [timelineData?.file]);
   const filterContext = useMemo(
-    () => buildFilterContext(timelineData?.elements ?? []),
-    [timelineData?.elements]
+    () => buildFilterContext(timelineData?.elements ?? [], timelineData?.file),
+    [timelineData?.elements, timelineData?.file]
   );
 
   useEffect(() => {
@@ -716,11 +725,19 @@ const TimelineView = forwardRef(function TimelineView({
     const hiddenGroupIds = new Set(
       (timelineData?.file?.groups ?? []).filter((g) => g.visible === false).map((g) => g.id)
     );
-    return (timelineData?.elements ?? []).filter(
+    const shown = (timelineData?.elements ?? []).filter(
       (el) => (!el.groupId || !hiddenGroupIds.has(el.groupId)) &&
         (!parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(noteContents, el), filterContext))
     );
-  }, [showMap, timelineData?.file?.groups, timelineData?.elements, parsedChipQuery, filterContext, noteContents]);
+    return withPlaceCoords(shown, getPlaces(timelineData?.file));
+  }, [showMap, timelineData?.file, timelineData?.elements, parsedChipQuery, filterContext, noteContents]);
+
+  const propertyMarkers = useMemo(
+    () => (showMap && timelineData?.file?.mapShowProperties === true
+      ? getPropertyMarkers(timelineData.file, { elements: mapElements, hiddenTags, isFiltered: activeTags.length > 0 || Boolean(parsedChipQuery) })
+      : []),
+    [showMap, timelineData?.file, mapElements, hiddenTags, activeTags, parsedChipQuery]
+  );
 
   const [appFontStack, setAppFontStack] = useState(() => readAppFontStack());
   useEffect(() => {
@@ -1115,6 +1132,7 @@ const TimelineView = forwardRef(function TimelineView({
       eventFontSize: evFontSize,
       fontFamily: resolvedFont,
       pinnedTags,
+      iconTags: pinnedTags.filter((tag) => tagProperties.has(tag)),
     });
     const tempGroupLayoutsRaw = groupsByStack.map((group, index) => {
       const spansInGroup = spansByGroup.get(group.id) ?? [];
@@ -1467,7 +1485,7 @@ const TimelineView = forwardRef(function TimelineView({
       evFontSize,
       evHeight,
     };
-  }, [timelineData, pinnedTags, showMap, parsedChipQuery, filterContext, resolvedFont, fontReady, detailOverride, noteContents]);
+  }, [timelineData, pinnedTags, tagProperties, showMap, parsedChipQuery, filterContext, resolvedFont, fontReady, detailOverride, noteContents]);
 
   const ticks = useMemo(() => {
     const minYear = file?.start;
@@ -2646,6 +2664,8 @@ const TimelineView = forwardRef(function TimelineView({
           const isPinned = pinnedTags.includes(tag);
           const count = timelineData?.elements?.filter((el) => el.tags?.includes(tag)).length || 0;
           const inQuery = isTagChipped(tag);
+          const property = tagProperties.get(tag);
+          const PropertyIcon = getPropertyIcon(property);
           return (
             <div
               key={tag}
@@ -2654,7 +2674,7 @@ const TimelineView = forwardRef(function TimelineView({
               onClick={(e) => { if (e.shiftKey) toggleTagChip(tag); else onToggleTag?.(tag); }}
               title={t("filters.tagHint", "{{action}} · Shift-click to {{queryAction}} the query", { action: isShown ? t("filters.removeTagFilter", "Remove tag filter") : t("filters.filterByTag", "Filter by this tag"), queryAction: inQuery ? t("filters.removeFromQuery", "remove from") : t("filters.addToQuery", "add to") })}
             >
-              <span className="sb-tag-name"><span className="sb-tag-hash">#</span>{tag}</span>
+              <span className="sb-tag-name">{PropertyIcon ? <PropertyIcon size={12} className="fm-property-icon" aria-label={property.name} /> : <span className="sb-tag-hash">#</span>}{tag}</span>
               <span className="sb-tag-count">{count}</span>
               <div className="sb-tag-actions">
                 <button
@@ -4689,9 +4709,7 @@ const TimelineView = forwardRef(function TimelineView({
                               {visiblePinnedTags.length > 0 && (
                                 <span className="pinned-tags" style={{ color: spanTextColor }}>
                                   {visiblePinnedTags.map((tag) => (
-                                    <span key={tag} className="pinned-tag" style={tagColors[tag] ? { background: tagColors[tag], color: getReadableTextColor(tagColors[tag]) } : undefined}>
-                                      {tag}
-                                    </span>
+                                    <PinnedTag key={tag} tag={tag} property={tagProperties.get(tag)} color={tagColors[tag]} />
                                   ))}
                                 </span>
                               )}
@@ -4782,16 +4800,14 @@ const TimelineView = forwardRef(function TimelineView({
                                   key={visiblePinnedTags.join(',')}
                                   tags={visiblePinnedTags}
                                   tagColors={tagColors}
-                                  getReadableTextColor={getReadableTextColor}
+                                  tagProperties={tagProperties}
                                 />
                               );
                             }
                             return (
                               <span className="pinned-tags">
                                 {visiblePinnedTags.map((tag) => (
-                                  <span key={tag} className="pinned-tag" style={tagColors[tag] ? { background: tagColors[tag], color: getReadableTextColor(tagColors[tag]) } : undefined}>
-                                    {tag}
-                                  </span>
+                                  <PinnedTag key={tag} tag={tag} property={tagProperties.get(tag)} color={tagColors[tag]} />
                                 ))}
                               </span>
                             );
@@ -4888,9 +4904,7 @@ const TimelineView = forwardRef(function TimelineView({
                   return (
                     <span className="pinned-tags" style={{ color: spanTextColor }}>
                       {visiblePinnedTags.map((tag) => (
-                        <span key={tag} className="pinned-tag" style={tagColors[tag] ? { background: tagColors[tag], color: getReadableTextColor(tagColors[tag]) } : undefined}>
-                          {tag}
-                        </span>
+                        <PinnedTag key={tag} tag={tag} property={tagProperties.get(tag)} color={tagColors[tag]} />
                       ))}
                     </span>
                   );
@@ -5112,16 +5126,14 @@ const TimelineView = forwardRef(function TimelineView({
                           key={visiblePinnedTags.join(',')}
                           tags={visiblePinnedTags}
                           tagColors={tagColors}
-                          getReadableTextColor={getReadableTextColor}
+                          tagProperties={tagProperties}
                         />
                       );
                     }
                     return (
                       <span className="pinned-tags">
                         {visiblePinnedTags.map((tag) => (
-                          <span key={tag} className="pinned-tag">
-                            {tag}
-                          </span>
+                          <PinnedTag key={tag} tag={tag} property={tagProperties.get(tag)} />
                         ))}
                       </span>
                     );
@@ -5314,6 +5326,9 @@ const TimelineView = forwardRef(function TimelineView({
           <MapView
             ref={mapViewRef}
             elements={mapElements}
+            propertyMarkers={propertyMarkers}
+            selectedTag={selectedTag}
+            onSelectTag={onSelectTag}
             onSelect={onSelect}
             onOpenContextMenu={handleMapContextMenu}
             onModifierWheel={stableModifierWheel}

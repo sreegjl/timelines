@@ -13,7 +13,7 @@ import {
   GraduationCap, School, Library, Pencil,
   Music, Music2, AudioLines, Headphones, Mic, Mic2, Film, Clapperboard, Camera, Ticket, Theater, Drama, Palette, Brush, PenLine, Feather, Book, BookMarked, FileText,
   Gamepad, Gamepad2, Joystick, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6,
-  Car, Truck, Bus, Bike, Train, Plane, Rocket, Ship, Sailboat,
+  Car, Truck, Bus, Bike, Train, Plane, Rocket, Ship, Sailboat, Route,
   Sun, Moon, Cloud, Snowflake, Rainbow, Tornado, Thermometer, Umbrella, Waves, Wind, FlameKindling, Leaf, Sprout, Flower2, Trees, TreeDeciduous, Wheat,
   Dog, Cat, Bird, Fish, Rabbit, Squirrel, Turtle, Snail, Bug,
   Coffee, Beer, Wine, UtensilsCrossed, Utensils, Pizza, Apple, Banana, Cherry, Grape,
@@ -23,6 +23,7 @@ import {
   Mail, Phone, Radio, Newspaper, Megaphone, Bell, BellRing, Siren,
   Circle, Square, Triangle, Diamond, Pentagon, Octagon, Hash, Percent, Eye, Search, Info, HelpCircle, AlertTriangle,
 } from "lucide-react";
+import { DEFAULT_PROPERTY_ICON } from "./propertyPresets.js";
 
 export const ICON_CATEGORIES = [
   {
@@ -213,6 +214,7 @@ export const ICON_CATEGORIES = [
       { name: "Rocket", component: Rocket },
       { name: "Ship", component: Ship },
       { name: "Sailboat", component: Sailboat },
+      { name: "Route", component: Route },
       { name: "Anchor", component: Anchor },
     ],
   },
@@ -320,5 +322,7 @@ export const ICON_CATEGORIES = [
 export const ICON_MAP = Object.fromEntries(
   ICON_CATEGORIES.flatMap((cat) => cat.icons.map(({ name, component }) => [name, component]))
 );
+
+export const getPropertyIcon = (property) => property && (ICON_MAP[property.icon] ?? ICON_MAP[DEFAULT_PROPERTY_ICON]);
 
 export const ALL_ICONS = ICON_CATEGORIES.flatMap((cat) => cat.icons);

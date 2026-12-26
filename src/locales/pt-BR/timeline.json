@@ -163,10 +163,8 @@
     "createNote": "",
     "elements": "",
     "hideBand": "",
-    "no": "",
     "showBand": "",
-    "visible": "",
-    "yes": ""
+    "visible": ""
   },
   "iconCategories": {
     "arts": "Artes, mídia e jogos",
@@ -286,6 +284,83 @@
     "speed": "Velocidade",
     "switchDirection": "Alternar direção"
   },
+  "properties": {
+    "add": "",
+    "arcs": "",
+    "artifacts": "",
+    "books": "",
+    "characters": "",
+    "createCustom": "",
+    "delete": "",
+    "edit": "",
+    "editTitle": "",
+    "empty": "",
+    "factions": "",
+    "locations": "",
+    "moveTo": "",
+    "namePlaceholder": "",
+    "nameTaken": "",
+    "newTitle": "",
+    "noMatches": "",
+    "placesEvents": "",
+    "placesEventsHint": "",
+    "presetFields": {
+      "author": "",
+      "born": "",
+      "coordinates": "",
+      "created": "",
+      "dates": "",
+      "died": "",
+      "founded": "",
+      "leader": "",
+      "owner": "",
+      "published": "",
+      "region": "",
+      "role": "",
+      "theme": ""
+    },
+    "presets": "",
+    "thisProperty": ""
+  },
+  "propertyFields": {
+    "add": "",
+    "confirmRemove_one": "",
+    "confirmRemove_many": "",
+    "confirmRemove_other": "",
+    "errors": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": ""
+    },
+    "fromTimeline": "",
+    "name": "",
+    "namePlaceholder": "",
+    "placeholders": {
+      "coordinates": "",
+      "date": "",
+      "end": "",
+      "link": "",
+      "number": "",
+      "start": "",
+      "text": ""
+    },
+    "remove": "",
+    "title": "",
+    "type": "",
+    "typeChangeWarning_one": "",
+    "typeChangeWarning_many": "",
+    "typeChangeWarning_other": "",
+    "types": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": "",
+      "text": ""
+    }
+  },
   "relationType": {
     "branchFrom": "Ramificado de",
     "extendFrom": "Extendido de"
@@ -302,6 +377,7 @@
     },
     "branchFrom": "Criar ramificação a partir de",
     "closePanel": "Fechar painel",
+    "coordinatesFrom": "",
     "dateOptions": {
       "aria": "Abrir opções de data",
       "title": "Escolha uma data ou insira uma data dinâmica"
@@ -333,6 +409,7 @@
     "propertyGroups": {
       "appearance": "Aparência",
       "connections": "Relacionados",
+      "custom": "",
       "date": "Data",
       "location": "Localização",
       "visibility": "Visibilidade"
@@ -380,6 +457,7 @@
     "search": {
       "elements": "Pesquisar períodos, eventos e eras...",
       "groups": "Pesquisar grupos...",
+      "property": "",
       "tags": "Pesquisar etiquetas..."
     },
     "sections": {

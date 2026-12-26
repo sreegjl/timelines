@@ -236,6 +236,7 @@
       "ignore": "Não importar",
       "importAs": "Importar como",
       "label": "Colunas",
+      "property": "",
       "unnamed": "(Sem nome)"
     },
     "create": "Criar linha do tempo",
@@ -257,9 +258,9 @@
       "skipped_many": "{{count}} de linhas serão ignoradas:",
       "skipped_other": "{{count}} linhas serão ignoradas:",
       "skippedRow": "Linha {{row}} ({{reason}})",
-      "summary_one": "{{count}} elemento ({{events}} eventos, {{spans}} períodos, {{eras}} eras)",
-      "summary_many": "{{count}} de elementos ({{events}} eventos, {{spans}} períodos, {{eras}} eras)",
-      "summary_other": "{{count}} elementos ({{events}} eventos, {{spans}} períodos, {{eras}} eras)"
+      "summary_one": "{{count}} elemento ({{events}} eventos, {{spans}} períodos)",
+      "summary_many": "{{count}} de elementos ({{events}} eventos, {{spans}} períodos)",
+      "summary_other": "{{count}} elementos ({{events}} eventos, {{spans}} períodos)"
     },
     "skipReason": {
       "noDate": "Sem data reconhecível",
@@ -479,6 +480,7 @@
     "pngFailed": "Falha ao exportar PNG: {{error}}",
     "pngSaved": "Exportação PNG salva",
     "screenshotSaved": "Captura de tela salva",
+    "tagInProperty": "",
     "tagInvalid": "",
     "tagsMerged": "",
     "tagTooLong": "",

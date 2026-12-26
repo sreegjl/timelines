@@ -363,6 +363,10 @@
       "square": "Carré",
       "triangle": "Triangle"
     },
+    "properties": {
+      "description": "",
+      "label": ""
+    },
     "routeArrows": {
       "description": "Afficher le long des itinéraires des flèches indiquant leur direction.",
       "label": "Flèches d'itinéraire"

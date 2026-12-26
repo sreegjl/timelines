@@ -1,4 +1,4 @@
-import { daysInMonth, displayDateLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear, withEraLabel } from "./dateUtils";
+import { daysInMonth, displayDateLabel, displayDateTimeLabel, getActiveDateFormat, formatCalendarDate, axisToDisplayYear, withEraLabel } from "./dateUtils";
 import i18n from "../i18n";
 import { resolveElementFontSize, scaleEventHeight } from "./elementFont";
 import { buildParentMap, getExtraParents, getMergeParents } from "./spanLinks";
@@ -41,6 +41,19 @@ export function formatApproxRange(el, startText, endText, approxID, separator = 
   const left = withApproxLabel(startText, approxID, el?.approxStart === true);
   const right = withApproxLabel(endText, approxID, el?.approxEnd === true);
   return `${left}${separator}${right}`;
+}
+
+export function formatElementDate(element, fmtYear, approxID) {
+  if (element.type === "event") {
+    return withApproxLabel(displayDateTimeLabel(element.dateLabel, element.time) ?? fmtYear(element.date), approxID, element.approximate === true);
+  }
+  return formatApproxRange(
+    element,
+    displayDateTimeLabel(element.startLabel, element.startTime) ?? fmtYear(element.start),
+    displayDateTimeLabel(element.endLabel, element.endTime) ?? fmtYear(element.end),
+    approxID,
+    "–"
+  );
 }
 
 export function formatYear(axisYear, negID, posID, useCalendar = false, hideDecimals = false) {
@@ -760,6 +773,7 @@ export function createEventMeasurer({
   eventFontSize = 10,
   fontFamily,
   pinnedTags = [],
+  iconTags = [],
 }) {
   // one probe per font size. events with a custom size get their own tape measure, it's only fair
   const probes = [];
@@ -819,6 +833,11 @@ export function createEventMeasurer({
         const span = document.createElement("span");
         span.className = "pinned-tag probe-tag";
         span.textContent = tag;
+        if (iconTags.includes(tag)) {
+          const icon = document.createElement("span");
+          icon.className = "pinned-tag-icon";
+          span.prepend(icon);
+        }
         probeTags.appendChild(span);
       });
     };
@@ -1010,7 +1029,7 @@ export function createEventMeasurer({
 
     // Cache by measurement inputs; probe-derived heights in the config key catch CSS/theme changes
     const configKey = JSON.stringify([
-      fixedEventHeight, eventWidth, eventFontSize, fontFamily || "", pinnedTags,
+      fixedEventHeight, eventWidth, eventFontSize, fontFamily || "", pinnedTags, iconTags,
       singleLineHeight, noYearSingleLineHeight, textContentHeight, probeBorderSize,
     ]);
     let measureCache = measureCaches.get(configKey);

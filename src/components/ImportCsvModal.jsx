@@ -2,7 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { getActiveDateFormat, displayDateLabel } from "../utils/dateUtils";
-import { parseCsv, guessMapping, buildTimelineFromRows, IMPORT_FIELDS } from "../utils/csvImport";
+import { parseCsv, guessMapping, buildTimelineFromRows, IMPORT_FIELDS, PROPERTY_FIELD } from "../utils/csvImport";
+import { COLUMN_WIDTHS } from "../config/spreadsheetColumns";
 import useEscapeKey from "../hooks/useEscapeKey";
 import "../styles/07-modals-menus.css";
 
@@ -28,7 +29,10 @@ export default function ImportCsvModal({ text, fileName, onClose, onCreate }) {
 
   const { headers, rows } = useMemo(() => parseCsv(text), [text]);
   const [title, setTitle] = useState(() => String(fileName || "").replace(/\.(csv|tsv)$/i, ""));
-  const [mapping, setMapping] = useState(() => guessMapping(headers, fieldLabels));
+  const [mapping, setMapping] = useState(() => guessMapping(headers, {
+    ...Object.fromEntries(Object.keys(COLUMN_WIDTHS).map((key) => [key, t(`timeline:columns.${key}`)])),
+    ...fieldLabels,
+  }));
   const [dateFormat, setDateFormat] = useState(() => (getActiveDateFormat() === "DMY" ? "DMY" : "MDY"));
   const [useSpreadsheet, setUseSpreadsheet] = useState(true);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -37,8 +41,8 @@ export default function ImportCsvModal({ text, fileName, onClose, onCreate }) {
   useEscapeKey(true, onClose);
 
   const result = useMemo(
-    () => buildTimelineFromRows(rows, mapping, { dateFormat }),
-    [rows, mapping, dateFormat]
+    () => buildTimelineFromRows(rows, mapping, { dateFormat, headers }),
+    [rows, mapping, dateFormat, headers]
   );
 
   const samples = useMemo(
@@ -58,7 +62,7 @@ export default function ImportCsvModal({ text, fileName, onClose, onCreate }) {
   const setColumnField = (index, field) => {
     setMapping((prev) => prev.map((f, i) => {
       if (i === index) return field;
-      return field && f === field ? "" : f; // a field maps from one column only
+      return field && field !== PROPERTY_FIELD && f === field ? "" : f; // other fields map from one column only
     }));
     if (validationErrors.length) setValidationErrors([]);
   };
@@ -86,6 +90,8 @@ export default function ImportCsvModal({ text, fileName, onClose, onCreate }) {
       useCalendar: result.useCalendar,
       elements: result.elements,
       groups: result.groups,
+      properties: result.properties,
+      tagDetails: result.tagDetails,
     });
     setCreating(false);
     if (response?.error) setValidationErrors([response.error]);
@@ -183,6 +189,7 @@ export default function ImportCsvModal({ text, fileName, onClose, onCreate }) {
                             {IMPORT_FIELDS.map((field) => (
                               <option key={field} value={field}>{fieldLabels[field]}</option>
                             ))}
+                            {header && <option value={PROPERTY_FIELD}>{t("importCsv.columns.property", "Custom property")}</option>}
                           </select>
                         </td>
                       </tr>

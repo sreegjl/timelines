@@ -6,6 +6,7 @@ import Sidebar from "../components/Sidebar";
 import RightPanel from "../components/RightPanel";
 import GroupPanel from "../components/GroupPanel";
 import TagPanel from "../components/TagPanel";
+import { collectTags } from "../utils/tagDetails";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { applyTheme, getInitialThemeKey } from "../utils/theme";
 import { loadThemeConfig } from "../utils/themeLoader";
@@ -330,7 +331,7 @@ export default function ViewerApp() {
     setViewMode("timeline");
     setActiveTags([]);
     setHiddenTags([]);
-    setPinnedTags([]);
+    setPinnedTags(Array.isArray(data.file?.pinnedTags) ? data.file.pinnedTags : []);
     setIsRightMaximized(false);
     setLoadError("");
   }, [setSelectedId]);
@@ -554,17 +555,7 @@ export default function ViewerApp() {
     return { ...timelineData, elements: resolvedElements };
   }, [timelineData, filteredElements]);
 
-  const allTags = useMemo(() => {
-    if (!timelineData?.elements) return [];
-    const tags = new Set();
-    timelineData.elements.forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (Array.isArray(element.tags)) {
-        element.tags.forEach((tag) => { if (tag) tags.add(tag); });
-      }
-    });
-    return Array.from(tags).sort((a, b) => a.localeCompare(b));
-  }, [timelineData]);
+  const allTags = useMemo(() => collectTags(timelineData), [timelineData]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -753,6 +744,8 @@ export default function ViewerApp() {
               onSelect={handleSelect}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               timelineData={filteredTimelineData}
               rightPanelWidth={isRightPanelVisible ? RIGHT_PANEL_WIDTH : 0}
               isRightPanelOpen={isRightPanelVisible}
@@ -806,6 +799,8 @@ export default function ViewerApp() {
               timelineData={timelineData}
               isHidden={hiddenTags.includes(selectedTag)}
               isLabel={pinnedTags.includes(selectedTag)}
+              onSelectTag={handleSelectTag}
+              onSelectGroup={handleSelectGroup}
               onSelect={handleSelect}
               isMaximized={rightMaximized}
               onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
@@ -823,6 +818,7 @@ export default function ViewerApp() {
               onClose={isCompact ? () => setSelectedId(null) : undefined}
               activeTags={activeTags}
               onToggleTag={handleToggleTag}
+              onSelectTag={handleSelectTag}
               tagColors={tagColors}
               onSelectPrevious={handleSelectPrevious}
               onSelectNext={handleSelectNext}

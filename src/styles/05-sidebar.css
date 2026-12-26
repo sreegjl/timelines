@@ -224,11 +224,68 @@
   background: var(--surface);
 }
 
-.sidebar-tabs {
-  display: inline-flex;
+.sidebar-tabs-row {
+  display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  margin-right: 8px;
+}
+
+.sidebar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 26px;
+  --fade-left: 0px;
+  --fade-right: 0px;
+  mask-image: linear-gradient(to right, transparent calc(var(--fade-left) / 2), black var(--fade-left), black calc(100% - var(--fade-right)), transparent calc(100% - var(--fade-right) / 2));
+}
+
+.sidebar-tabs.has-more-left {
+  --fade-left: 32px;
+}
+
+.sidebar-tabs.has-more-right {
+  --fade-right: 32px;
+}
+
+.sidebar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar-tabs-scroller {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.sidebar-tabs-arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 1px;
+  border: none;
+  background: none;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.sidebar-tabs-arrow:hover {
+  color: var(--text-primary);
+}
+
+.sidebar-tabs-arrow.is-left {
+  left: 0;
+}
+
+.sidebar-tabs-arrow.is-right {
+  right: 0;
 }
 
 .sidebar-tab-button {
@@ -238,10 +295,39 @@
   font-family: inherit;
   font-size: var(--text-2xs);
   font-weight: 600;
+  flex-shrink: 0;
   padding: 4px 8px;
   border-radius: 6px;
   cursor: pointer;
   transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-tab-button.is-dragging {
+  opacity: 0.4;
+}
+
+.sidebar-tab-button.is-drop-before,
+.sidebar-tab-button.is-drop-after {
+  position: relative;
+}
+
+.sidebar-tab-button.is-drop-before::before,
+.sidebar-tab-button.is-drop-after::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text-primary);
+}
+
+.sidebar-tab-button.is-drop-after::before {
+  inset: 2px 0 2px auto;
+}
+
+.sidebar-add-property {
+  padding: 4px 6px;
+  opacity: 0.7;
 }
 
 .sidebar-tab-button:hover {
@@ -343,6 +429,10 @@
 
 .sb-tag-list-header {
   padding: 4px 8px 8px 4px;
+}
+
+.sb-tag-list-header .sidebar-group-add-btn {
+  margin-left: auto;
 }
 
 .sb-tag-list-title,
@@ -625,20 +715,6 @@
   color: var(--text-primary);
 }
 
-.sidebar-group-title-input {
-  min-width: 0;
-  flex: 1;
-  width: 100%;
-  border: 1px solid color-mix(in srgb, var(--ui-muted), transparent 45%);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  padding: 1px 5px;
-}
-
 
 /* Era-grouped timeline tab */
 .sb-era-groups {
@@ -895,6 +971,15 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link-color, var(--accent-color)), transparent 30%);
 }
 
+.sb-property-row {
+  min-height: 29px;
+}
+
+.sb-property-icon {
+  flex-shrink: 0;
+  color: var(--ui-muted);
+}
+
 .sb-tag-swatch {
   position: relative;
   width: 18px;
@@ -924,6 +1009,12 @@
 .sb-tag-hash {
   color: var(--ui-muted);
   margin-right: 1px;
+}
+
+.fm-property-icon {
+  color: var(--ui-muted);
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 
 .sb-tag-count {

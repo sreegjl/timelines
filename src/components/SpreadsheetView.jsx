@@ -11,9 +11,13 @@ import { formatYear } from "../utils/timelineUtils";
 import { parseFilterQuery, matchesFilter, buildFilterContext } from "../utils/filterUtils";
 import { applyFieldValue } from "../utils/elementFields";
 import { ICON_MAP } from "../config/elementIcons";
+import { COLUMN_WIDTHS } from "../config/spreadsheetColumns";
 import { pickAndImportImage } from "../utils/electronApi";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import { getMergeParents, getSpanParents, withSpanParents } from "../utils/spanLinks";
+import { getPropertyFieldType, getReferencedProperty } from "../utils/propertyFields";
+import { getProperties, getTagProperties, getTagsIn, withTagsIn } from "../utils/tagDetails";
+import { normalizeTagValue } from "../utils/validation";
 
 const TYPE_LABEL = { event: "Event", span: "Span", era: "Era" };
 
@@ -21,12 +25,8 @@ const TYPE_LABEL = { event: "Event", span: "Span", era: "Era" };
 const approxField = (el, col) =>
   col === "approxEnd" ? "approxEnd" : el.type === "event" ? "approximate" : "approxStart";
 
-const DEFAULT_WIDTHS = {
-  type: 72, title: 200, description: 180, parent: 130, parentType: 90, date: 90, end: 85, mergeInto: 130,
-  group: 85, tags: 160, icon: 80, hideYear: 75, approxStart: 105, approxEnd: 100, color: 110, size: 100,
-  hideDetails: 90, lineStyle: 100, borderStyle: 105,
-  coords: 150, wiki: 160, note: 110, sources: 110, thumbnail: 180, thumbnailStyle: 120,
-};
+const defaultWidth = (key) => COLUMN_WIDTHS[key] ?? (getReferencedProperty(key) ? 140 : 100);
+const isTagField = (field) => field === "tags" || Boolean(getReferencedProperty(field));
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac/.test(navigator.platform || navigator.userAgent);
 // Ctrl+click is a right-click on macOS, so only Cmd adds cells there
@@ -60,6 +60,8 @@ export default function SpreadsheetView({
   onClearTags,
   pinnedTags = [],
   onTogglePinnedTag,
+  onMoveTag,
+  canAddToProperty,
   readOnly = false,
 }) {
   const { t } = useTranslation("timeline");
@@ -145,6 +147,9 @@ export default function SpreadsheetView({
     return map;
   }, [groups]);
 
+  const properties = useMemo(() => getProperties(timelineData?.file), [timelineData?.file]);
+  const tagProperties = useMemo(() => getTagProperties(timelineData?.file), [timelineData?.file]);
+
   const COLS = useMemo(() => {
     const cols = [
       { key: "type",       label: t("columns.type", "Type") },
@@ -156,6 +161,7 @@ export default function SpreadsheetView({
       { key: "parentType", label: t("columns.parentType", "Parent Type") },
       { key: "mergeInto",  label: t("columns.mergeInto", "Merge Into") },
       { key: "group",      label: t("columns.group", "Group") },
+      ...properties.map((property) => ({ key: getPropertyFieldType(property.id), label: property.name })),
       { key: "tags",       label: t("columns.tags", "Tags") },
       { key: "icon",        label: t("columns.icon", "Icon") },
       { key: "hideYear",    label: t("columns.hideYear", "Hide Date") },
@@ -176,7 +182,7 @@ export default function SpreadsheetView({
       { key: "sources", label: t("columns.sources", "Sources") },
     );
     return cols;
-  }, [useMaps, useWiki, t]);
+  }, [useMaps, useWiki, properties, t]);
 
   const OPTIONAL_COLS = useMemo(() => COLS.filter((c) => c.key !== "type" && c.key !== "title"), [COLS]);
 
@@ -223,9 +229,9 @@ export default function SpreadsheetView({
   const searchedElements = useMemo(() => {
     if (!search.trim()) return elements;
     const parsed = parseFilterQuery(search);
-    const context = buildFilterContext(elements);
+    const context = buildFilterContext(elements, timelineData?.file);
     return elements.filter((el) => matchesFilter(el, parsed, getElementNoteContent(noteContents, el), context));
-  }, [elements, search, noteContents]);
+  }, [elements, search, noteContents, timelineData?.file]);
 
   const getCellDisplayValue = useCallback((el, field) => {
     if (!el) return "";
@@ -238,7 +244,7 @@ export default function SpreadsheetView({
     if (field === "date")    return getDateDisplay(el);
     if (field === "end")     return el.type === "event" ? "" : (getEndDisplay(el) ?? "");
     if (field === "group")   return groupById[el.groupId] ?? "";
-    if (field === "tags")    return (el.tags ?? []).join(", ");
+    if (isTagField(field))   return getTagsIn(el, tagProperties, getReferencedProperty(field)).join(", ");
     if (field === "icon")    return el.icon ?? "";
     if (field === "hideYear")    return el.hideYears ? "true" : "";
     if (field === "approxStart") return el[approxField(el, field)] ? "true" : "";
@@ -255,7 +261,7 @@ export default function SpreadsheetView({
     if (field === "thumbnail")      return el.type === "event" ? (el.thumbnail ?? "") : "";
     if (field === "thumbnailStyle") return el.type === "event" ? (el.thumbnailStyle ?? "") : "";
     return "";
-  }, [getParentTitle, getMergeIntoTitle, getDateDisplay, getEndDisplay, groupById]);
+  }, [getParentTitle, getMergeIntoTitle, getDateDisplay, getEndDisplay, groupById, tagProperties]);
 
   const sortedElements = useMemo(() => {
     return [...searchedElements].sort((a, b) => {
@@ -331,7 +337,7 @@ export default function SpreadsheetView({
     e.stopPropagation();
     const startX = e.clientX;
     const th = e.currentTarget.parentElement;
-    const startW = th ? th.getBoundingClientRect().width : (colWidths[key] ?? DEFAULT_WIDTHS[key] ?? 100);
+    const startW = th ? th.getBoundingClientRect().width : (colWidths[key] ?? defaultWidth(key));
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
     const onMove = (me) => {
@@ -385,8 +391,18 @@ export default function SpreadsheetView({
 
   // Defined before the keyboard effect so it's initialized when the dep array is evaluated.
   const computeFieldUpdate = useCallback(
-    (el, field, val) => applyFieldValue(el, field, val, { elements, groups }),
-    [elements, groups]
+    (el, field, val) => {
+      if (el.type === "era" || !isTagField(field)) return applyFieldValue(el, field, val, { elements, groups });
+      const propertyId = getReferencedProperty(field);
+      const typed = val.split(",").map(normalizeTagValue).filter(Boolean);
+      if (!propertyId) return withTagsIn(el, tagProperties, undefined, typed);
+      const existing = [...tagProperties.keys()].filter((tag) => tagProperties.get(tag).id === propertyId);
+      const tags = typed.map((name) => existing.find((tag) => tag.toLowerCase() === name.toLowerCase()) ?? name);
+      if (!tags.every((tag) => canAddToProperty?.(tag, propertyId))) return null;
+      tags.filter((tag) => !tagProperties.has(tag)).forEach((tag) => onMoveTag?.(tag, propertyId));
+      return withTagsIn(el, tagProperties, propertyId, tags);
+    },
+    [elements, groups, tagProperties, canAddToProperty, onMoveTag]
   );
 
   // Keep fixed-position menus inside the window (they open off-screen from the rightmost columns)
@@ -529,10 +545,10 @@ export default function SpreadsheetView({
     const containerW = scrollRef.current.clientWidth;
     if (!containerW) return;
     const cols = COLS.filter((c) => !hiddenCols.has(c.key));
-    const totalDefault = cols.reduce((s, c) => s + (DEFAULT_WIDTHS[c.key] ?? 100), 0);
+    const totalDefault = cols.reduce((s, c) => s + defaultWidth(c.key), 0);
     const scale = Math.max(1, containerW / totalDefault);
     const scaled = {};
-    cols.forEach((c) => { scaled[c.key] = Math.round((DEFAULT_WIDTHS[c.key] ?? 100) * scale); });
+    cols.forEach((c) => { scaled[c.key] = Math.round(defaultWidth(c.key) * scale); });
     setColWidths(scaled);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -597,7 +613,7 @@ export default function SpreadsheetView({
     else if (field === "end")    { if (el.type === "event") return; val = formatYearForInput(el.end); }
     else if (field === "group")    { if (el.type === "era") return; val = groupById[el.groupId] ?? ""; }
     else if (field === "mergeInto") { if (el.type !== "span") return; val = getMergeIntoTitle(el); }
-    else if (field === "tags")   val = (el.tags ?? []).join(", ");
+    else if (isTagField(field))  { if (el.type === "era" && field !== "tags") return; val = getCellDisplayValue(el, field); }
     else if (field === "icon")        val = el.icon ?? "";
     else if (field === "coords")      val = (el.lat != null && el.lng != null) ? `${el.lat}, ${el.lng}` : "";
     else if (field === "wiki")        val = el.wikiUrl ?? "";
@@ -638,7 +654,10 @@ export default function SpreadsheetView({
     const parts = val.split(",");
     const partial = parts[parts.length - 1].trim().toLowerCase();
     const already = parts.slice(0, -1).map((t) => t.trim()).filter(Boolean);
-    const matches = allTags.filter(
+    const propertyId = getReferencedProperty(editCell.field);
+    const isEra = elements.find((x) => x.id === editCell.id)?.type === "era";
+    const candidates = isEra ? allTags : allTags.filter((tag) => tagProperties.get(tag)?.id === propertyId);
+    const matches = candidates.filter(
       (t) => t.toLowerCase().includes(partial) && !already.includes(t)
     );
     setTagDropdown(matches);
@@ -874,7 +893,7 @@ export default function SpreadsheetView({
       : <ChevronDown size={11} className="sheet-sort-icon" />;
   };
 
-  const w = (key) => colWidths[key] ?? DEFAULT_WIDTHS[key] ?? 100;
+  const w = (key) => colWidths[key] ?? defaultWidth(key);
 
   const hasHeaderMenu = Boolean(onBackToHome) || (!readOnly && Boolean(onOpenSettings));
 
@@ -898,9 +917,9 @@ export default function SpreadsheetView({
   };
 
   const exportJson = () => {
-    const keys = visibleCols.map((c) => c.key);
+    const exportKey = ({ key, label }) => (getReferencedProperty(key) && !COLS.some((c) => c.key === label) ? label : key);
     const data = sortedElements.map((el) =>
-      Object.fromEntries(keys.map((k) => [k, getCellDisplayValue(el, k)]))
+      Object.fromEntries(visibleCols.map((c) => [exportKey(c), getCellDisplayValue(el, c.key)]))
     );
     triggerDownload(JSON.stringify(data, null, 2), `${displayName || "timeline"}.json`, "application/json");
   };
@@ -1685,7 +1704,7 @@ export default function SpreadsheetView({
       );
     }
 
-    if (field === "description" && el.type !== "span") {
+    if ((field === "description" && el.type !== "span") || (getReferencedProperty(field) && el.type === "era")) {
       return (
         <td key={field} className={`sheet-cell sheet-cell-muted sheet-cell-disabled${selClass}`} style={{ width: cellW }}
           onClick={(e) => selectCell(e, el.id, field)}>
@@ -1699,7 +1718,7 @@ export default function SpreadsheetView({
     else if (field === "end")    display = getEndDisplay(el) ?? "";
     else if (field === "title")  display = el.title ?? "";
     else if (field === "description") display = el.type === "span" ? (el.description ?? "") : "";
-    else if (field === "tags")   display = (el.tags ?? []).join(", ");
+    else if (isTagField(field))  display = getCellDisplayValue(el, field);
     else if (field === "coords") display = (el.lat != null && el.lng != null) ? `${el.lat}, ${el.lng}` : "";
     else if (field === "wiki")   display = el.wikiUrl ?? "";
 
@@ -1707,11 +1726,11 @@ export default function SpreadsheetView({
       return (
         <td key={field} className="sheet-cell sheet-cell-editing" style={{ width: cellW }}>
           <input
-            ref={field === "tags" ? tagInputRef : undefined}
+            ref={isTagField(field) ? tagInputRef : undefined}
             autoFocus
             className="sheet-input"
             value={editValue}
-            onChange={field === "tags" ? handleTagsChange : (e) => setEditValue(e.target.value)}
+            onChange={isTagField(field) ? handleTagsChange : (e) => setEditValue(e.target.value)}
             onBlur={commitEdit}
             onKeyDown={handleKeyDown}
           />

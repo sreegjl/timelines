@@ -1,5 +1,6 @@
 import { memo, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { createRoot } from "react-dom/client";
 import { Map as MapLibreMap, Marker, Popup, setWorkerUrl, addProtocol } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -17,6 +18,10 @@ import {
   isOpenStreetMapTileUrl,
 } from "../utils/mapMarkers";
 import { buildRoutes, legMidpoint } from "../utils/mapRoutes";
+import { getMarkerOffsets } from "../utils/propertyMarkers";
+import { getTagProperties } from "../utils/tagDetails";
+import { getPropertyIcon } from "../config/elementIcons";
+import MapPropertyMarkers from "./MapPropertyMarkers";
 
 // file:// builds can't guess where the worker lives, so we tell it. directions matter, even for workers
 setWorkerUrl(workerUrl);
@@ -200,10 +205,19 @@ function buildTooltip(el, fileConfig) {
   if (Array.isArray(el.tags) && el.tags.length > 0) {
     const tags = document.createElement("div");
     tags.className = "map-popup-tags";
+    const tagProperties = el.type === "era" ? new Map() : getTagProperties(fileConfig);
     for (const tag of el.tags) {
       const chip = document.createElement("span");
       chip.className = "map-popup-tag";
       chip.textContent = tag;
+      const property = tagProperties.get(tag);
+      if (property) {
+        const Icon = getPropertyIcon(property);
+        const icon = document.createElement("span");
+        icon.className = "map-popup-tag-icon";
+        createRoot(icon).render(<Icon size={10} strokeWidth={2.4} />);
+        chip.prepend(icon);
+      }
       tags.appendChild(chip);
     }
     box.appendChild(tags);
@@ -213,6 +227,9 @@ function buildTooltip(el, fileConfig) {
 
 export default memo(forwardRef(function MapView({
   elements = [],
+  propertyMarkers = [],
+  selectedTag,
+  onSelectTag,
   onSelect,
   onOpenContextMenu,
   onModifierWheel,
@@ -231,7 +248,8 @@ export default memo(forwardRef(function MapView({
   const mapRef = useRef(null);
   const markersRef = useRef(new Map());
   const popupRef = useRef(null);
-  const [isReady, setIsReady] = useState(false);
+  const [readyMap, setReadyMap] = useState(null);
+  const isReady = Boolean(readyMap);
   const lastFlownIdRef = useRef(null);
   const haloRef = useRef(null);
   const [activeLeg, setActiveLeg] = useState(null);
@@ -254,6 +272,8 @@ export default memo(forwardRef(function MapView({
       .map((el) => ({ ...el, resolvedColor: resolveElementColor(el, spanById) })),
     [elements, spanById, viewportYear, fileConfig]
   );
+
+  const markerOffsets = useMemo(() => getMarkerOffsets(markers, propertyMarkers), [markers, propertyMarkers]);
 
   const routes = useMemo(() => buildRoutes(elements, fileConfig?.mapRoutes, {
     isPointVisible: (el) => isMarkerVisibleAtViewportYear(el, viewportYear, fileConfig),
@@ -288,7 +308,7 @@ export default memo(forwardRef(function MapView({
     if (!container) return undefined;
     let map;
     try {
-      const first = markers[0];
+      const first = markers[0] ?? propertyMarkers[0];
       map = new MapLibreMap({
         container,
         style: buildStyle(tileUrl, attribution, globe),
@@ -309,7 +329,7 @@ export default memo(forwardRef(function MapView({
       // tile hiccups are normal life, a dead gl context is not
       if (String(e?.error?.message || "").toLowerCase().includes("webgl")) onUnavailable?.(e.error);
     });
-    map.on("load", () => setIsReady(true));
+    map.on("load", () => setReadyMap(map));
 
     // globe's screen center and radius for the css atmosphere; a point 90° away sits on the rim
     const updateHalo = () => {
@@ -410,7 +430,7 @@ export default memo(forwardRef(function MapView({
       map.remove();
       mapRef.current = null;
       haloRef.current = null;
-      setIsReady(false);
+      setReadyMap(null);
     };
   }, [tileUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -435,6 +455,8 @@ export default memo(forwardRef(function MapView({
     return () => map.off("resize", fitHeight);
   }, [globe, isReady]);
 
+  const coveredOpacity = fileConfig?.mapGlobeHideFarSide === true ? "0" : "0.2";
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -458,7 +480,7 @@ export default memo(forwardRef(function MapView({
           if (!current) return;
           popupRef.current?.remove();
           popupRef.current = new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "map-element-tooltip" })
-            .setLngLat(current.marker.getLngLat())
+            .setLngLat(map.unproject(map.project(current.marker.getLngLat()).add(current.marker.getOffset())))
             .setDOMContent(buildTooltip(current.el, handlersRef.current.fileConfig))
             .addTo(map);
         });
@@ -485,7 +507,10 @@ export default memo(forwardRef(function MapView({
       } else {
         entry.marker.setLngLat(lngLat);
       }
-      const coveredOpacity = fileConfig?.mapGlobeHideFarSide === true ? "0" : "0.2";
+      const [offsetX, offsetY] = markerOffsets.get(el.id) ?? [0, 0];
+      // Pins hang above their spot, so half a pin down centers them in the ring
+      const pinShift = markerOffsets.has(el.id) && markerType === "pin" ? 15 : 0;
+      entry.marker.setOffset([offsetX, offsetY + pinShift]);
       if (entry.coveredOpacity !== coveredOpacity) {
         entry.marker.setOpacity("1", coveredOpacity);
         entry.coveredOpacity = coveredOpacity;
@@ -496,7 +521,7 @@ export default memo(forwardRef(function MapView({
       entry.marker?.remove();
       store.delete(id);
     }
-  }, [markers, selectedId, fileConfig, isReady]);
+  }, [markers, markerOffsets, selectedId, fileConfig, coveredOpacity, isReady]);
 
   const showRouteArrows = fileConfig?.mapHideRouteArrows !== true;
 
@@ -646,6 +671,16 @@ export default memo(forwardRef(function MapView({
   return (
     <div className={`timeline-map-view timeline-globe-view${globe ? "" : " is-flat"}${pickMode ? " is-picking" : ""}${fileConfig?.mapGlobeHideGlow === true ? " no-glow" : ""}${fileConfig?.mapGlobeStars === true ? " stars" : ""}`}>
       <div ref={containerRef} className="globe-container" />
+      {readyMap && (
+        <MapPropertyMarkers
+          map={readyMap}
+          items={propertyMarkers}
+          selectedTag={selectedTag}
+          coveredOpacity={coveredOpacity}
+          buildTooltip={(item) => buildTooltip(item, fileConfig)}
+          onSelectTag={onSelectTag}
+        />
+      )}
       {activeLegData && (
         <div className="map-route-editor" role="group" aria-label={t("map.routeEditor", "Route path")}>
           <span className="map-route-editor-swatch" style={{ background: activeLegData.color }} />

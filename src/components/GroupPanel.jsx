@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import DetailsPanel, { ColorEditRow, ColorViewRow, ToggleEditRow, YesNoViewRow } from "./DetailsPanel";
+import DetailsPanel, { ColorEditRow, ToggleEditRow } from "./DetailsPanel";
 
 export default function GroupPanel({ group, elements, ...panelProps }) {
   const { t } = useTranslation("timeline");
@@ -13,13 +13,6 @@ export default function GroupPanel({ group, elements, ...panelProps }) {
       typeLabel={t("fields.group", "Group")}
       canDelete={(panelProps.timelineData?.file?.groups?.length ?? 0) > 1}
       members={elements.filter((el) => el.type !== "era" && el.groupId === group.id)}
-      renderViewRows={(formData) => (
-        <>
-          <ColorViewRow color={formData.bgColor} />
-          <YesNoViewRow label={visibleLabel} value={formData.visible !== false} />
-          <YesNoViewRow label={showBandLabel} value={!formData.hideBand} />
-        </>
-      )}
       renderEditRows={(formData, commit) => (
         <>
           <ColorEditRow

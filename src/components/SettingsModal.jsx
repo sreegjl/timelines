@@ -134,6 +134,7 @@ export default function SettingsModal({
   const [mapEraMarker, setMapEraMarker] = useState(DEFAULT_ERA_MARKER);
   const [mapRoutes, setMapRoutes] = useState("off");
   const [mapHideRouteArrows, setMapHideRouteArrows] = useState(false);
+  const [mapShowProperties, setMapShowProperties] = useState(false);
   const [mapGlobeHideFarSide, setMapGlobeHideFarSide] = useState(false);
   const [mapGlobeHideGlow, setMapGlobeHideGlow] = useState(false);
   const [mapGlobeStars, setMapGlobeStars] = useState(false);
@@ -203,6 +204,7 @@ export default function SettingsModal({
     mapEraMarker,
     mapRoutes: mapRoutes !== "off" ? mapRoutes : undefined,
     mapHideRouteArrows: mapHideRouteArrows || undefined,
+    mapShowProperties: mapShowProperties || undefined,
     mapGlobeHideFarSide: mapGlobeHideFarSide || undefined,
     mapGlobeHideGlow: mapGlobeHideGlow || undefined,
     mapGlobeStars: mapGlobeStars || undefined,
@@ -392,6 +394,7 @@ export default function SettingsModal({
         setMapEraMarker(timelineData.file.mapEraMarker || DEFAULT_ERA_MARKER);
         setMapRoutes(timelineData.file.mapRoutes || "off");
         setMapHideRouteArrows(timelineData.file.mapHideRouteArrows === true);
+        setMapShowProperties(timelineData.file.mapShowProperties === true);
         setMapGlobeHideFarSide(timelineData.file.mapGlobeHideFarSide === true);
         setMapGlobeHideGlow(timelineData.file.mapGlobeHideGlow === true);
         setMapGlobeStars(timelineData.file.mapGlobeStars === true);
@@ -561,6 +564,7 @@ export default function SettingsModal({
     mapEraMarker,
     mapRoutes,
     mapHideRouteArrows,
+    mapShowProperties,
     mapGlobeHideFarSide,
     mapGlobeHideGlow,
     mapGlobeStars,
@@ -1826,6 +1830,24 @@ export default function SettingsModal({
                       <option key={option.value} value={option.value}>{markerLabels[option.value] || option.label}</option>
                     ))}
                   </select>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("maps.properties.label", "Show Custom Properties")}</div>
+                  <div className="settings-row-description">
+                    {t("maps.properties.description", "Show custom property items that have coordinates, like locations.")}
+                  </div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={mapShowProperties}
+                      onChange={(e) => setMapShowProperties(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
                 </div>
               </div>
               {/* — Globe — */}

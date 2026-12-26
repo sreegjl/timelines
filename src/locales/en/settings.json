@@ -361,6 +361,10 @@
       "square": "Square",
       "triangle": "Triangle"
     },
+    "properties": {
+      "description": "Show custom property items that have coordinates, like locations.",
+      "label": "Show Custom Properties"
+    },
     "routeArrows": {
       "description": "Show arrows along routes pointing the way they go.",
       "label": "Route Arrows"

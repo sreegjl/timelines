@@ -361,6 +361,10 @@
       "square": "Vierkant",
       "triangle": "Driehoek"
     },
+    "properties": {
+      "description": "",
+      "label": ""
+    },
     "routeArrows": {
       "description": "Toon pijlen langs routes die de richting aangeven.",
       "label": "Routepijlen"

@@ -1,3 +1,4 @@
+import { getElementPlace, getPlaces } from "./propertyMarkers.js";
 import { getMergeParents, getSpanParents } from "./spanLinks.js";
 
 // ─── Tokenizer ────────────────────────────────────────────────────────────────
@@ -182,7 +183,7 @@ function parentIdsOf(el) {
   return ids;
 }
 
-export function buildFilterContext(elements) {
+export function buildFilterContext(elements, file) {
   const list = Array.isArray(elements) ? elements : [];
   const childIdsByParent = new Map();
   const nameById = new Map();
@@ -194,7 +195,7 @@ export function buildFilterContext(elements) {
       childIdsByParent.get(parentId).push(lowerId(el.id));
     }
   }
-  return { elements: list, childIdsByParent, nameById, familyCache: new Map() };
+  return { elements: list, childIdsByParent, nameById, familyCache: new Map(), places: getPlaces(file) };
 }
 
 const EMPTY_FAMILY = new Set();
@@ -250,7 +251,7 @@ function evalLeaf(leaf, el, noteContent, context) {
     }
 
     case 'has':
-      if (leaf.value === 'coords') return el.lat != null && el.lng != null;
+      if (leaf.value === 'coords') return (el.lat != null && el.lng != null) || Boolean(getElementPlace(el, context?.places));
       return false;
 
     case 'contains':

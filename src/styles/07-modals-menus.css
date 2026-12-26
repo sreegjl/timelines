@@ -1366,6 +1366,199 @@
   height: auto;
 }
 
+.property-modal .settings-content {
+  overflow: visible;
+}
+
+.property-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.property-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--accent-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.property-preset:hover:not(:disabled) {
+  background: var(--accent-color);
+}
+
+.property-preset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.property-create-custom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px auto 0;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  color: var(--text-primary);
+  background: var(--accent-color);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.property-create-custom:hover {
+  background: color-mix(in srgb, var(--accent-color), black 8%);
+}
+
+.property-section-label {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+  color: var(--ui-muted);
+}
+
+.property-custom ~ .property-section-label {
+  margin-top: 20px;
+}
+
+.property-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 184px;
+  overflow-y: auto;
+  margin-right: -14px;
+  padding-right: 14px;
+}
+
+.property-fields:empty {
+  display: none;
+}
+
+.property-section-label + .property-fields:empty + .property-add-field {
+  margin-top: 0;
+}
+
+.property-field {
+  display: grid;
+  grid-template-columns: 1fr 134px 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-field .settings-input,
+.property-field .settings-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.property-field .settings-select {
+  padding-block: 0;
+}
+
+.property-places {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.property-places .property-field-note {
+  display: block;
+  margin-top: 2px;
+}
+
+.property-field-note {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--ui-muted);
+}
+
+.property-field-confirm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.property-field-confirm span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.property-field-confirm button {
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.property-field-confirm button.is-danger {
+  font-weight: 600;
+  color: #b42318;
+}
+
+.property-add-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.property-add-field:hover {
+  color: var(--text-primary);
+}
+
+.property-custom {
+  display: grid;
+  grid-template-columns: 1fr 150px;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-custom .icon-picker-field {
+  width: 100%;
+}
+
+.property-custom .settings-input,
+.property-custom .edit-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+}
+
 .export-png-modal {
   max-width: 640px;
   height: auto;

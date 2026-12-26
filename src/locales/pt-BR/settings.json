@@ -363,6 +363,10 @@
       "square": "Quadrado",
       "triangle": "Triângulo"
     },
+    "properties": {
+      "description": "",
+      "label": ""
+    },
     "routeArrows": {
       "description": "Exibe setas ao longo das rotas para indicar sua direção.",
       "label": "Setas das rotas"

@@ -6,7 +6,7 @@ import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import GroupPanel from "./components/GroupPanel";
 import TagPanel from "./components/TagPanel";
-import { renameTag, replaceTag, withTagItem } from "./utils/tagDetails";
+import { collectTags, deleteTag, getTagItem, getTagProperties, renameTag, replaceTag, withTagItem } from "./utils/tagDetails";
 import { TAG_MAX_LENGTH, isValidTagValue, normalizeTagValue } from "./utils/validation";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SettingsModal from "./components/SettingsModal";
@@ -907,7 +907,9 @@ function App() {
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
-    return nextId;
+    handleSelectGroup(nextId);
+    setEditRequestFocus("title");
+    setEditRequestId(nextId);
   };
 
   // Replaces instead of merging, so properties removed in the panel stay removed
@@ -957,15 +959,62 @@ function App() {
     });
   };
 
-  const handleRenameTag = (tag, title) => {
-    const nextTag = normalizeTagValue(title);
-    if (nextTag === tag) return false;
-    if ([...nextTag].length > TAG_MAX_LENGTH) {
+  const handleMoveTag = (tag, propertyId) => {
+    handleReplaceTagItem({ ...getTagItem(timelineData.file.tagDetails, tag), property: propertyId });
+  };
+
+  const isTagAllowed = (tag) => {
+    if ([...tag].length > TAG_MAX_LENGTH) {
       showToast(t("app:toasts.tagTooLong", "Tags must be {{max}} characters or fewer", { max: TAG_MAX_LENGTH }), "error", 4000);
       return false;
     }
-    if (!isValidTagValue(nextTag)) {
+    if (!isValidTagValue(tag)) {
       showToast(t("app:toasts.tagInvalid", "Tags cannot contain {{characters}}", { characters: ', # | ( ) ~ " < >' }), "error", 4000);
+      return false;
+    }
+    return true;
+  };
+
+  const showTagInProperty = (tag, property) =>
+    showToast(t("app:toasts.tagInProperty", "“{{tag}}” is already in {{property}}", { tag, property: property.name }), "error", 4000);
+
+  const canAddToProperty = (tag, propertyId) => {
+    if (!isTagAllowed(tag)) return false;
+    const current = getTagProperties(timelineData.file).get(tag);
+    if (!current || current.id === propertyId) return true;
+    showTagInProperty(tag, current);
+    return false;
+  };
+
+  const handleAddTag = (propertyId = null) => {
+    const base = propertyId ? "Untitled" : "New Tag";
+    let tag = base;
+    for (let n = 2; allTags.includes(tag); n += 1) tag = `${base} ${n}`;
+    handleMoveTag(tag, propertyId);
+    handleEditTagName(tag);
+  };
+
+  const handleEditTagName = (tag) => {
+    handleSelectTag(tag);
+    setEditRequestFocus("title");
+    setEditRequestId(getTagItem(timelineData.file.tagDetails, tag).id);
+  };
+
+  const handleDeleteTag = (tag) => {
+    setTimelineData((prevData) => {
+      const updatedData = deleteTag(prevData, tag);
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  };
+
+  const handleRenameTag = (tag, title) => {
+    const nextTag = normalizeTagValue(title);
+    if (nextTag === tag || !isTagAllowed(nextTag)) return false;
+    const tagProperties = getTagProperties(timelineData.file);
+    const current = tagProperties.get(nextTag);
+    if (current && tagProperties.has(tag) && current !== tagProperties.get(tag)) {
+      showTagInProperty(nextTag, current);
       return false;
     }
 
@@ -1104,6 +1153,11 @@ function App() {
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
+  };
+
+  const handleEditRequestHandled = () => {
+    setEditRequestId(null);
+    setEditRequestFocus(null);
   };
 
   const handleEditElement = (id) => {
@@ -1608,6 +1662,7 @@ function App() {
       if (!nextFile.mapGlobeHideGlow) delete nextFile.mapGlobeHideGlow;
       if (!nextFile.mapGlobeStars) delete nextFile.mapGlobeStars;
       if (!nextFile.mapHideRouteArrows) delete nextFile.mapHideRouteArrows;
+      if (!nextFile.mapShowProperties) delete nextFile.mapShowProperties;
       if (!nextFile.approxID) delete nextFile.approxID;
       if (!nextFile.durationUnit) delete nextFile.durationUnit;
       if (!nextFile.noYearZero) delete nextFile.noYearZero;
@@ -1675,6 +1730,7 @@ function App() {
       if (nextFile.panelSortOrder !== "desc") delete nextFile.panelSortOrder;
       if (nextFile.panelTagSortField !== "name") delete nextFile.panelTagSortField;
       if (nextFile.panelTagSortOrder !== "asc") delete nextFile.panelTagSortOrder;
+      if (!nextFile.properties?.length) delete nextFile.properties;
       if (!nextFile.mapGlobe) delete nextFile.mapGlobe;
       if (!nextFile.mapLegPaths) delete nextFile.mapLegPaths;
       const updatedData = { ...prevData, file: nextFile };
@@ -2087,6 +2143,8 @@ function App() {
           useWiki: timelineConfig.useWiki || undefined,
           useCalendar: timelineConfig.useCalendar || undefined,
           groups: [DEFAULT_GROUP, ...(timelineConfig.groups || [])],
+          ...(timelineConfig.properties?.length && { properties: timelineConfig.properties }),
+          ...(timelineConfig.tagDetails?.length && { tagDetails: timelineConfig.tagDetails }),
         },
         elements: timelineConfig.elements || []
       };
@@ -2706,19 +2764,7 @@ function App() {
     return { ...timelineData, elements: resolvedElements };
   }, [timelineData, filteredElements]);
 
-  const allTags = useMemo(() => {
-    if (!timelineData?.elements) return [];
-    const tags = new Set();
-    timelineData.elements.forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (Array.isArray(element.tags)) {
-        element.tags.forEach((tag) => {
-          if (tag) tags.add(tag);
-        });
-      }
-    });
-    return Array.from(tags).sort((a, b) => a.localeCompare(b));
-  }, [timelineData]);
+  const allTags = useMemo(() => collectTags(timelineData), [timelineData]);
 
   useEffect(() => {
     setPinnedTags((prev) => prev.filter((tag) => allTags.includes(tag)));
@@ -3035,7 +3081,10 @@ function App() {
               tagColors={timelineData.file?.tagColors || {}}
               onUpdateTagColor={handleUpdateTagColor}
               onApplyColorToElements={handleApplyColorToElements}
-              onRenameTag={handleRenameTag}
+              onEditTagName={handleEditTagName}
+              onDeleteTag={handleDeleteTag}
+              onAddTag={handleAddTag}
+              onMoveTag={handleMoveTag}
               onAddEvent={handleAddEvent}
               onAddSpan={handleAddSpan}
               onAddEra={handleAddEra}
@@ -3113,6 +3162,8 @@ function App() {
                 onDelete={handleRequestDelete}
                 onDuplicate={handleDuplicateElement}
                 onSetElementGroup={handleSetElementGroup}
+                onMoveTag={handleMoveTag}
+                canAddToProperty={canAddToProperty}
                 activeTags={activeTags}
                 hiddenTags={hiddenTags}
                 allTags={allTags}
@@ -3149,6 +3200,8 @@ function App() {
               onSelect={handleSelect}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               onApplyColorToElements={handleApplyColorToElements}
               onUpdateGroup={handleUpdateGroup}
               onDeleteGroup={handleDeleteGroup}
@@ -3318,6 +3371,8 @@ function App() {
                 timelineData={timelineData}
                 onUpdate={handleReplaceGroup}
                 onDelete={handleDeleteGroup}
+                editRequestId={editRequestId}
+                onEditRequestHandled={handleEditRequestHandled}
                 onSelect={handleSelect}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
@@ -3335,6 +3390,10 @@ function App() {
                 onToggleLabel={handleTogglePinnedTag}
                 onUpdate={handleReplaceTagItem}
                 onRename={handleRenameTag}
+                onSelectTag={handleSelectTag}
+                onSelectGroup={handleSelectGroup}
+                editRequestId={editRequestId}
+                onEditRequestHandled={handleEditRequestHandled}
                 onSelect={handleSelect}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
@@ -3348,12 +3407,14 @@ function App() {
                 timelineData={timelineData}
                 editRequestId={editRequestId}
                 editRequestFocus={editRequestFocus}
-                onEditRequestHandled={() => { setEditRequestId(null); setEditRequestFocus(null); }}
+                onEditRequestHandled={handleEditRequestHandled}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
                 onFilterByTag={handleFilterByTag}
                 activeTags={activeTags}
                 onToggleTag={handleToggleTag}
+                onSelectTag={handleSelectTag}
+                onMoveTag={handleMoveTag}
                 onUpdateGroups={handleUpdateGroups}
                 tagColors={timelineData.file?.tagColors || {}}
                 onRequestDelete={handleRequestDelete}
