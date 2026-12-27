@@ -116,3 +116,24 @@ test("leg midpoint sits halfway along the drawn line", async () => {
   assert.ok(Math.abs(bend.coord[0] - 10) < 0.01);
   assert.strictEqual(legMidpoint([[0, 0]]), null);
 });
+
+test("coordinates that can't be on the map are ignored", async () => {
+  const { buildRoutes, hasCoords } = await import("../src/utils/mapRoutes.js");
+  assert.strictEqual(hasCoords({ lat: 53.35014, lng: -6.266155 }), true);
+  assert.strictEqual(hasCoords({ lat: "53.35014", lng: "-6.266155" }), true);
+  assert.strictEqual(hasCoords({ lat: 0, lng: 190 }), true);
+  // decimal points left out, as in issue #95
+  assert.strictEqual(hasCoords({ lat: 53350140, lng: -6266155 }), false);
+  assert.strictEqual(hasCoords({ lat: -90.5, lng: 0 }), false);
+  assert.strictEqual(hasCoords({ lat: 10, lng: 5000 }), false);
+  for (const missing of [null, undefined, "", "abc"]) {
+    assert.strictEqual(hasCoords({ lat: missing, lng: 0 }), false);
+    assert.strictEqual(hasCoords({ lat: 0, lng: missing }), false);
+  }
+  const events = [
+    { id: "a", type: "event", date: 1900, lat: 51.5, lng: 0 },
+    { id: "b", type: "event", date: 1901, lat: 53350140, lng: -6266155 },
+    { id: "c", type: "event", date: 1902, lat: 48.8, lng: 2.3 },
+  ];
+  assert.deepStrictEqual(buildRoutes(events, "all")[0].points.map((p) => p.id), ["a", "c"]);
+});
