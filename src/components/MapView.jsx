@@ -17,7 +17,7 @@ import {
   DEFAULT_ATTRIBUTION,
   isOpenStreetMapTileUrl,
 } from "../utils/mapMarkers";
-import { buildRoutes, legMidpoint } from "../utils/mapRoutes";
+import { buildRoutes, hasCoords, legMidpoint } from "../utils/mapRoutes";
 import { getMarkerOffsets } from "../utils/propertyMarkers";
 import { getTagProperties } from "../utils/tagDetails";
 import { getPropertyIcon } from "../config/elementIcons";
@@ -267,7 +267,7 @@ export default memo(forwardRef(function MapView({
 
   const markers = useMemo(() =>
     elements
-      .filter((el) => el.lat != null && el.lat !== "" && el.lng != null && el.lng !== "")
+      .filter(hasCoords)
       .filter((el) => isMarkerVisibleAtViewportYear(el, viewportYear, fileConfig))
       .map((el) => ({ ...el, resolvedColor: resolveElementColor(el, spanById) })),
     [elements, spanById, viewportYear, fileConfig]
