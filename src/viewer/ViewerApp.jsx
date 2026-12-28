@@ -4,13 +4,16 @@ import TimelineView from "../components/TimelineView";
 import SpreadsheetView from "../components/SpreadsheetView";
 import Sidebar from "../components/Sidebar";
 import RightPanel from "../components/RightPanel";
+import GroupPanel from "../components/GroupPanel";
+import TagPanel from "../components/TagPanel";
+import { collectTags } from "../utils/tagDetails";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { applyTheme, getInitialThemeKey } from "../utils/theme";
 import { loadThemeConfig } from "../utils/themeLoader";
 import { isZipBuffer, readPackage } from "../utils/packageReader";
 import { setViewerPackage, getPackageNote, resolvePackageAssetSrc } from "../utils/viewerPackageStore";
 import { ensureUniqueElementIds } from "../utils/idUtils";
-import { setActiveDateFormat, getActiveDateFormat, setActiveNoYearZero, getActiveNoYearZero, normalizeLegacyDateLabel } from "../utils/dateUtils";
+import { setActiveDateFormat, getActiveDateFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "../utils/dateUtils";
 import { parseFilterQuery } from "../utils/filterUtils";
 
 const DEFAULT_GROUP_ID = "g-main";
@@ -212,6 +215,14 @@ function sanitizeForBrowser(data) {
     return next;
   });
   const file = { ...(data.file ?? {}) };
+  for (const key of ["groups", "tagDetails"]) {
+    if (!Array.isArray(file[key])) continue;
+    file[key] = file[key].map((item) => {
+      if (!item?.noteFile || getPackageNote(item.noteFile) !== null) return item;
+      const { noteFile: _noteFile, ...rest } = item;
+      return rest;
+    });
+  }
   if (typeof file.startLabel === "string") file.startLabel = normalizeLegacyDateLabel(file.startLabel);
   if (typeof file.endLabel === "string") file.endLabel = normalizeLegacyDateLabel(file.endLabel);
   return { ...data, file, elements };
@@ -226,11 +237,15 @@ export default function ViewerApp() {
   if (getActiveDateFormat() !== viewerDateFormat) setActiveDateFormat(viewerDateFormat);
   const viewerNoYearZero = timelineData?.file?.noYearZero === true;
   if (getActiveNoYearZero() !== viewerNoYearZero) setActiveNoYearZero(viewerNoYearZero);
+  setActiveEraPrefix(timelineData?.file?.negIDPrefix, timelineData?.file?.posIDPrefix);
   const [loadError, setLoadError] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const [ghInput, setGhInput] = useState("");
   const [isRemoteLoading, setIsRemoteLoading] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selection, setSelection] = useState(null); // { kind: "element" | "group" | "tag", id }
+  const selectedId = selection?.kind === "element" ? selection.id : null;
+  const selectedGroupId = selection?.kind === "group" ? selection.id : null;
+  const setSelectedId = useCallback((id) => setSelection(id ? { kind: "element", id } : null), []);
   const [viewMode, setViewMode] = useState("timeline");
   const [activeTags, setActiveTags] = useState([]);
   const [hiddenTags, setHiddenTags] = useState([]);
@@ -316,10 +331,10 @@ export default function ViewerApp() {
     setViewMode("timeline");
     setActiveTags([]);
     setHiddenTags([]);
-    setPinnedTags([]);
+    setPinnedTags(Array.isArray(data.file?.pinnedTags) ? data.file.pinnedTags : []);
     setIsRightMaximized(false);
     setLoadError("");
-  }, []);
+  }, [setSelectedId]);
 
   const loadTimelineText = useCallback((text) => {
     setViewerPackage(null);
@@ -433,7 +448,9 @@ export default function ViewerApp() {
     };
   }, [handleFile]);
 
-  const handleSelect = useCallback((id) => setSelectedId(id), []);
+  const handleSelect = setSelectedId;
+  const handleSelectTag = useCallback((tag) => setSelection({ kind: "tag", id: tag }), []);
+  const handleSelectGroup = useCallback((id) => setSelection({ kind: "group", id }), []);
 
   // only this timeline is loaded here, so links can only land on its own elements
   const handleFollowLink = useCallback((link) => {
@@ -441,7 +458,7 @@ export default function ViewerApp() {
     if (!id || !timelineData?.elements?.some((el) => el.id === id)) return;
     setSelectedId(id);
     requestAnimationFrame(() => timelineViewRef.current?.scrollToElement?.(id));
-  }, [timelineData]);
+  }, [timelineData, setSelectedId]);
 
   const handlePatchFile = useCallback((patch) => {
     setTimelineData((prev) => prev ? { ...prev, file: { ...(prev.file ?? {}), ...patch } } : prev);
@@ -538,22 +555,12 @@ export default function ViewerApp() {
     return { ...timelineData, elements: resolvedElements };
   }, [timelineData, filteredElements]);
 
-  const allTags = useMemo(() => {
-    if (!timelineData?.elements) return [];
-    const tags = new Set();
-    timelineData.elements.forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (Array.isArray(element.tags)) {
-        element.tags.forEach((tag) => { if (tag) tags.add(tag); });
-      }
-    });
-    return Array.from(tags).sort((a, b) => a.localeCompare(b));
-  }, [timelineData]);
+  const allTags = useMemo(() => collectTags(timelineData), [timelineData]);
 
   useEffect(() => {
     if (!selectedId) return;
     if (!filteredElements.some((el) => el.id === selectedId)) setSelectedId(null);
-  }, [filteredElements, selectedId]);
+  }, [filteredElements, selectedId, setSelectedId]);
 
   useEffect(() => {
     if (viewMode === "spreadsheet" && !timelineData?.file?.useSpreadsheet) {
@@ -598,11 +605,11 @@ export default function ViewerApp() {
 
   const handleSelectPrevious = useCallback(() => {
     if (selectionNavigation.prevElement) setSelectedId(selectionNavigation.prevElement.id);
-  }, [selectionNavigation.prevElement]);
+  }, [selectionNavigation.prevElement, setSelectedId]);
 
   const handleSelectNext = useCallback(() => {
     if (selectionNavigation.nextElement) setSelectedId(selectionNavigation.nextElement.id);
-  }, [selectionNavigation.nextElement]);
+  }, [selectionNavigation.nextElement, setSelectedId]);
 
   if (!timelineData) {
     return (
@@ -659,7 +666,9 @@ export default function ViewerApp() {
   }
 
   const selectedElement = timelineData.elements.find((el) => el.id === selectedId);
-  const isRightPanelVisible = Boolean(selectedElement) && viewMode !== "spreadsheet";
+  const selectedGroup = timelineData.file?.groups?.find((g) => g.id === selectedGroupId);
+  const selectedTag = selection?.kind === "tag" ? allTags.find((tag) => tag === selection.id) : undefined;
+  const isRightPanelVisible = Boolean(selectedElement || selectedGroup || selectedTag) && viewMode !== "spreadsheet";
   const currentLeftWidth = isLeftCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
   // Compact = both panels open would leave too little canvas to be usable
   const isCompact = viewportWidth - currentLeftWidth - RIGHT_PANEL_WIDTH < MIN_CANVAS_WIDTH;
@@ -693,6 +702,10 @@ export default function ViewerApp() {
               onPatchFile={handlePatchFile}
               onUpdateGroup={handleUpdateGroup}
               onCenterGroup={handleCenterGroup}
+              selectedGroupId={selectedGroupId}
+              onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               onFocusSpan={handleFocusSpan}
             />
           </ErrorBoundary>
@@ -729,6 +742,10 @@ export default function ViewerApp() {
               ref={timelineViewRef}
               selectedId={selectedId}
               onSelect={handleSelect}
+              selectedGroupId={selectedGroupId}
+              onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               timelineData={filteredTimelineData}
               rightPanelWidth={isRightPanelVisible ? RIGHT_PANEL_WIDTH : 0}
               isRightPanelOpen={isRightPanelVisible}
@@ -763,6 +780,33 @@ export default function ViewerApp() {
           }}
         >
           <ErrorBoundary name={t("common:panels.rightPanel", "Right panel")}>
+            {selectedGroup ? (
+            <GroupPanel
+              readOnly
+              group={selectedGroup}
+              elements={filteredTimelineData.elements}
+              timelineData={timelineData}
+              onSelect={handleSelect}
+              isMaximized={rightMaximized}
+              onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+              onClose={isCompact ? () => setSelectedId(null) : undefined}
+            />
+            ) : selectedTag ? (
+            <TagPanel
+              readOnly
+              tag={selectedTag}
+              elements={filteredTimelineData.elements}
+              timelineData={timelineData}
+              isHidden={hiddenTags.includes(selectedTag)}
+              isLabel={pinnedTags.includes(selectedTag)}
+              onSelectTag={handleSelectTag}
+              onSelectGroup={handleSelectGroup}
+              onSelect={handleSelect}
+              isMaximized={rightMaximized}
+              onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+              onClose={isCompact ? () => setSelectedId(null) : undefined}
+            />
+            ) : (
             <RightPanel
               readOnly
               onSelect={handleSelect}
@@ -774,6 +818,7 @@ export default function ViewerApp() {
               onClose={isCompact ? () => setSelectedId(null) : undefined}
               activeTags={activeTags}
               onToggleTag={handleToggleTag}
+              onSelectTag={handleSelectTag}
               tagColors={tagColors}
               onSelectPrevious={handleSelectPrevious}
               onSelectNext={handleSelectNext}
@@ -782,6 +827,7 @@ export default function ViewerApp() {
               onFollowLink={handleFollowLink}
               localLinksOnly
             />
+            )}
           </ErrorBoundary>
         </aside>
       )}

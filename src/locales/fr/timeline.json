@@ -163,6 +163,14 @@
     "toggleAndOr": "Basculer ET / OU",
     "useAsLabel": "Utiliser comme libellé"
   },
+  "groupPanel": {
+    "addExistingNote": "",
+    "createNote": "",
+    "elements": "",
+    "hideBand": "",
+    "showBand": "",
+    "visible": ""
+  },
   "iconCategories": {
     "arts": "Arts, médias et jeux",
     "events": "Événements et jalons",
@@ -281,6 +289,83 @@
     "speed": "Vitesse",
     "switchDirection": "Changer de sens"
   },
+  "properties": {
+    "add": "",
+    "arcs": "",
+    "artifacts": "",
+    "books": "",
+    "characters": "",
+    "createCustom": "",
+    "delete": "",
+    "edit": "",
+    "editTitle": "",
+    "empty": "",
+    "factions": "",
+    "locations": "",
+    "moveTo": "",
+    "namePlaceholder": "",
+    "nameTaken": "",
+    "newTitle": "",
+    "noMatches": "",
+    "placesEvents": "",
+    "placesEventsHint": "",
+    "presetFields": {
+      "author": "",
+      "born": "",
+      "coordinates": "",
+      "created": "",
+      "dates": "",
+      "died": "",
+      "founded": "",
+      "leader": "",
+      "owner": "",
+      "published": "",
+      "region": "",
+      "role": "",
+      "theme": ""
+    },
+    "presets": "",
+    "thisProperty": ""
+  },
+  "propertyFields": {
+    "add": "",
+    "confirmRemove_one": "",
+    "confirmRemove_many": "",
+    "confirmRemove_other": "",
+    "errors": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": ""
+    },
+    "fromTimeline": "",
+    "name": "",
+    "namePlaceholder": "",
+    "placeholders": {
+      "coordinates": "",
+      "date": "",
+      "end": "",
+      "link": "",
+      "number": "",
+      "start": "",
+      "text": ""
+    },
+    "remove": "",
+    "title": "",
+    "type": "",
+    "typeChangeWarning_one": "",
+    "typeChangeWarning_many": "",
+    "typeChangeWarning_other": "",
+    "types": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": "",
+      "text": ""
+    }
+  },
   "relationType": {
     "branchFrom": "",
     "extendFrom": ""
@@ -297,6 +382,7 @@
     },
     "branchFrom": "Brancher depuis",
     "closePanel": "Fermer le panneau",
+    "coordinatesFrom": "",
     "dateOptions": {
       "aria": "Ouvrir les options de date",
       "title": "Choisir une date, ou insérer une date dynamique"
@@ -332,6 +418,7 @@
     "propertyGroups": {
       "appearance": "Apparence",
       "connections": "Liés",
+      "custom": "",
       "date": "Date",
       "location": "Emplacement",
       "visibility": "Visibilité"
@@ -355,6 +442,7 @@
   },
   "sidebar": {
     "applyColor": "Appliquer la couleur aux éléments",
+    "applyColorDisabled": "",
     "collapse": "Réduire",
     "collapseSidebar": "Réduire la barre latérale",
     "downloadJson": "Télécharger le .json (données uniquement)",
@@ -378,6 +466,7 @@
     "search": {
       "elements": "Rechercher des intervalles, événements, ères...",
       "groups": "Rechercher des groupes...",
+      "property": "",
       "tags": "Rechercher des étiquettes..."
     },
     "sections": {
@@ -445,6 +534,10 @@
     "imageUrl": "Collez l'URL ou le chemin de l'image",
     "noteFilename": "nomdefichier.md",
     "searchExisting": "Rechercher dans l'existant…"
+  },
+  "tagPanel": {
+    "type": "",
+    "useAsLabel": ""
   },
   "thumbnailFit": {
     "fill": "Remplir",

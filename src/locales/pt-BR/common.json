@@ -1,6 +1,7 @@
 {
   "actions": {
     "add": "Adicionar",
+    "back": "",
     "cancel": "Cancelar",
     "change": "Alterar",
     "clear": "Limpar",

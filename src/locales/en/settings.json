@@ -105,6 +105,10 @@
       "description": "Tint event backgrounds to match their parent span's color.",
       "label": "Color Events by Parent Span"
     },
+    "spanLabelsOutside": {
+      "description": "When a span's name doesn't fit inside it, show the name just past the span's end instead of cutting it off.",
+      "label": "Labels Beside Short Spans"
+    },
     "theme": {
       "default": "Default (App Theme)",
       "description": "Choose a color theme for the timeline.",
@@ -221,6 +225,10 @@
       "label": "Negative Era",
       "placeholder": "e.g., BCE"
     },
+    "negativeEraPrefix": {
+      "description": "Put the negative era label in front of the year (e.g., BCE 500).",
+      "label": "Negative Era Before Year"
+    },
     "noYearZero": {
       "description": "Count years historically, with 1 BCE followed directly by 1 CE, so durations across the boundary are correct. Existing dates keep their labels; anything at year 0 moves to 1 BCE.",
       "label": "No Year Zero"
@@ -229,6 +237,10 @@
       "description": "Optional label for positive years (e.g., CE).",
       "label": "Positive Era",
       "placeholder": "e.g., CE"
+    },
+    "positiveEraPrefix": {
+      "description": "Put the positive era label in front of the year (e.g., AD 500).",
+      "label": "Positive Era Before Year"
     },
     "scaleSections": {
       "add": "Add Section",
@@ -349,6 +361,10 @@
       "pin": "Pin",
       "square": "Square",
       "triangle": "Triangle"
+    },
+    "properties": {
+      "description": "Show custom property items that have coordinates, like locations.",
+      "label": "Show Custom Properties"
     },
     "routeArrows": {
       "description": "Show arrows along routes pointing the way they go.",

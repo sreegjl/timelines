@@ -1,9 +1,13 @@
-import { useMemo, useState, useRef, useEffect, useCallback, startTransition } from "react";
+import { useMemo, useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import TimelineView from "./components/TimelineView";
 import SpreadsheetView from "./components/SpreadsheetView";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
+import GroupPanel from "./components/GroupPanel";
+import TagPanel from "./components/TagPanel";
+import { collectTags, deleteTag, getTagItem, getTagProperties, renameTag, replaceTag, withTagItem } from "./utils/tagDetails";
+import { TAG_MAX_LENGTH, isValidTagValue, normalizeTagValue } from "./utils/validation";
 import ErrorBoundary from "./components/ErrorBoundary";
 import SettingsModal from "./components/SettingsModal";
 import NewTimelineModal from "./components/NewTimelineModal";
@@ -35,7 +39,7 @@ import {
   importTimeline,
   updateTimelineTitle,
 } from "./utils/electronApi";
-import { getMergeParents, withMergeParents, withoutMergeParents } from "./utils/spanLinks";
+import { getMergeParents, getSpanParents, withMergeParents, withoutMergeParents, withoutSpanParents } from "./utils/spanLinks";
 import { withConnections, withoutConnections } from "./utils/connections";
 import { updateElementWithNewId, generateUniqueRandomElementId, generateIdFromTitle, generateStorageUid, getStorageId, ensureUniqueElementIds } from "./utils/idUtils";
 import { applyTheme, getInitialThemeKey } from "./utils/theme";
@@ -43,7 +47,7 @@ import { loadThemeConfig } from "./utils/themeLoader";
 import { countOldFormatThemes, isOldFormatTheme, migrateThemeColors } from "./utils/themeMigration";
 import { getAppSettings, saveAppSettings } from "./utils/appSettings";
 import { cloneDefaultKeybinds, loadKeybinds, matchesKeybind } from "./utils/keybinds";
-import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, daysInMonth, fractionalYearToDate, setActiveDateFormat, getActiveDateFormat, setActiveTimeFormat, getActiveTimeFormat, setActiveNoYearZero, getActiveNoYearZero, normalizeLegacyDateLabel } from "./utils/dateUtils";
+import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, daysInMonth, fractionalYearToDate, setActiveDateFormat, getActiveDateFormat, setActiveTimeFormat, getActiveTimeFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "./utils/dateUtils";
 import { migrateElementYears, migrateFileYears } from "./utils/yearNumbering";
 import { parseFilterQuery } from "./utils/filterUtils";
 import useEscapeKey from "./hooks/useEscapeKey";
@@ -239,9 +243,13 @@ function App() {
   const [rightLockState, setRightLockState] = useState(null); // null | "open" | "closed"
   const [viewMode, setViewMode] = useState("timeline"); // "timeline" | "map" | "spreadsheet" | "calendar"
   const [isRightMaximized, setIsRightMaximized] = useState(false);
-  const [lastSelectedId, setLastSelectedId] = useState(null);
+  const [lastSelection, setLastSelection] = useState(null);
 
-  const [selectedId, setSelectedId] = useState(null);
+  const [selection, setSelection] = useState(null); // { kind: "element" | "group" | "tag", id }
+  const selectedId = selection?.kind === "element" ? selection.id : null;
+  const selectedGroupId = selection?.kind === "group" ? selection.id : null;
+  const selectedTag = selection?.kind === "tag" ? selection.id : null;
+  const setSelectedId = useCallback((id) => setSelection(id ? { kind: "element", id } : null), []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsRenameError, setSettingsRenameError] = useState("");
   const [toast, setToast] = useState(null); // { message, tone }
@@ -269,6 +277,7 @@ function App() {
   if (getActiveTimeFormat() !== fileTimeFormat) setActiveTimeFormat(fileTimeFormat);
   const fileNoYearZero = timelineData?.file?.noYearZero === true;
   if (getActiveNoYearZero() !== fileNoYearZero) setActiveNoYearZero(fileNoYearZero);
+  setActiveEraPrefix(timelineData?.file?.negIDPrefix, timelineData?.file?.posIDPrefix);
   const [currentTimelineId, setCurrentTimelineId] = useState(null);
   const currentTimelineIdRef = useRef(null);
   const [isNewTimelineModalOpen, setIsNewTimelineModalOpen] = useState(false);
@@ -316,11 +325,10 @@ function App() {
     // picking coordinates only makes sense on a map, so go there
     setViewMode((mode) => (mode === "calendar" ? "map" : mode));
   }, []);
-  const [viewportYear, setViewportYear] = useState(null);
+  // Not state: it changes on every pan
+  const viewportYearRef = useRef(null);
   const handleViewportYearChange = useCallback((year) => {
-    startTransition(() => {
-      setViewportYear(year);
-    });
+    viewportYearRef.current = year;
   }, []);
   const [homeSettingsSignal, setHomeSettingsSignal] = useState(0);
   const [isAppSettingsOverlayOpen, setIsAppSettingsOverlayOpen] = useState(false);
@@ -334,9 +342,13 @@ function App() {
   const [pendingLinkSelect, setPendingLinkSelect] = useState(null);
   const [noteSearchRefresh, setNoteSearchRefresh] = useState(0);
   // notes get re-read every time search opens so fresh edits show up. no stale gossip here
+  const noteOwners = useMemo(
+    () => [...(timelineData?.elements ?? []), ...(timelineData?.file?.groups ?? []), ...(timelineData?.file?.tagDetails ?? [])],
+    [timelineData?.elements, timelineData?.file?.groups, timelineData?.file?.tagDetails]
+  );
   const noteContents = useNoteContents({
     timelineFile: timelineData?.file,
-    elements: timelineData?.elements,
+    elements: noteOwners,
     enabled: Boolean(timelineData),
     refreshKey: noteSearchRefresh,
   });
@@ -356,7 +368,7 @@ function App() {
   const prevTimelineRef = useRef(null);
   const lastTimelineIdRef = useRef(null);
   const timelineDataRef = useRef(null);
-  const selectedIdRef = useRef(null);
+  const selectionRef = useRef(null);
   const selectionNavRepeatRef = useRef({ previous: 0, next: 0 });
   const leftWidthRef = useRef(DEFAULT_LEFT_WIDTH);
   const rightWidthRef = useRef(DEFAULT_RIGHT_WIDTH);
@@ -400,7 +412,7 @@ function App() {
         }
       } else if (isDraggingRight.current) {
         e.preventDefault();
-        if (!selectedIdRef.current) return;
+        if (!selectionRef.current) return;
         const windowWidth = window.innerWidth;
         const distanceFromRight = windowWidth - e.clientX;
         const maximizeThreshold = MAX_WIDTH + 24;
@@ -466,8 +478,8 @@ function App() {
   }, [timelineData]);
 
   useEffect(() => {
-    selectedIdRef.current = selectedId;
-  }, [selectedId]);
+    selectionRef.current = selection;
+  }, [selection]);
 
   useEffect(() => {
     leftWidthRef.current = currentLeftWidth;
@@ -713,6 +725,7 @@ function App() {
 
     historyLockRef.current = true;
     setTimelineData(previous);
+    setPinnedTags(previous.file?.pinnedTags ?? []);
 
     saveCurrentTimeline(previous).catch(console.error);
   };
@@ -730,6 +743,7 @@ function App() {
 
     historyLockRef.current = true;
     setTimelineData(next);
+    setPinnedTags(next.file?.pinnedTags ?? []);
 
     saveCurrentTimeline(next).catch(console.error);
   };
@@ -805,13 +819,21 @@ function App() {
 
     window.addEventListener("keydown", handleAddShortcuts);
     return () => window.removeEventListener("keydown", handleAddShortcuts);
-  }, [timelineData, keybinds, viewportYear]);
+  }, [timelineData, keybinds]);
 
   const handleSelect = (id) => {
     setSelectedId(id);
-    if (id) setLastSelectedId(id);
+    if (id) setLastSelection({ kind: "element", id });
     if (id && rightLockState !== "closed") setIsRightCollapsed(false);
   };
+
+  const selectKind = (kind, id) => {
+    setSelection({ kind, id });
+    setLastSelection({ kind, id });
+    if (rightLockState !== "closed") setIsRightCollapsed(false);
+  };
+  const handleSelectGroup = (id) => selectKind("group", id);
+  const handleSelectTag = (tag) => selectKind("tag", tag);
 
   const handleSearchSelect = (id) => {
     handleSelect(id);
@@ -825,15 +847,10 @@ function App() {
   };
 
   useEffect(() => {
-    if (!selectedId && isRightMaximized && rightLockState !== "open") {
+    if (!selection && isRightMaximized && rightLockState !== "open") {
       setIsRightMaximized(false);
     }
-    if (!selectedId && rightLockState !== "open") {
-      if (!isRightCollapsed) {
-        // default: collapse when nothing selected
-      }
-    }
-  }, [selectedId, isRightMaximized, isRightCollapsed, rightLockState]);
+  }, [selection, isRightMaximized, rightLockState]);
 
   const handleToggleTag = (tag) => {
     setActiveTags((prev) => {
@@ -860,16 +877,14 @@ function App() {
     setHiddenTags([]);
   };
 
+  // Random ids: note files are named after them, so a reused id would adopt a deleted group's note
   const handleAddGroup = () => {
+    const nextId = generateUniqueRandomElementId(timelineData?.file?.groups, "group");
     setTimelineData((prevData) => {
       const existing = Array.isArray(prevData.file?.groups) ? prevData.file.groups : [];
-      const existingIds = new Set(existing.map((group) => group?.id).filter(Boolean));
+      const existingTitles = new Set(existing.map((group) => group?.title));
       let nextIndex = existing.length + 1;
-      let nextId = `g-${nextIndex}`;
-      while (existingIds.has(nextId)) {
-        nextIndex += 1;
-        nextId = `g-${nextIndex}`;
-      }
+      while (existingTitles.has(`Group ${nextIndex}`)) nextIndex += 1;
 
       const nextGroup = {
         id: nextId,
@@ -878,6 +893,7 @@ function App() {
         stack: existing.length,
         visible: true,
         locked: false,
+        hideBand: false,
       };
 
       const updatedData = {
@@ -888,6 +904,24 @@ function App() {
         },
       };
 
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+    handleSelectGroup(nextId);
+    setEditRequestFocus("title");
+    setEditRequestId(nextId);
+  };
+
+  // Replaces instead of merging, so properties removed in the panel stay removed
+  const handleReplaceGroup = (nextGroup) => {
+    setTimelineData((prevData) => {
+      const updatedData = {
+        ...prevData,
+        file: {
+          ...prevData.file,
+          groups: (prevData.file?.groups ?? []).map((group) => (group.id === nextGroup.id ? nextGroup : group)),
+        },
+      };
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
@@ -917,6 +951,90 @@ function App() {
     });
   };
 
+  const handleReplaceTagItem = (item) => {
+    setTimelineData((prevData) => {
+      const updatedData = { ...prevData, file: withTagItem(prevData.file, item) };
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  };
+
+  const handleMoveTag = (tag, propertyId) => {
+    handleReplaceTagItem({ ...getTagItem(timelineData.file.tagDetails, tag), property: propertyId });
+  };
+
+  const isTagAllowed = (tag) => {
+    if ([...tag].length > TAG_MAX_LENGTH) {
+      showToast(t("app:toasts.tagTooLong", "Tags must be {{max}} characters or fewer", { max: TAG_MAX_LENGTH }), "error", 4000);
+      return false;
+    }
+    if (!isValidTagValue(tag)) {
+      showToast(t("app:toasts.tagInvalid", "Tags cannot contain {{characters}}", { characters: ', # | ( ) ~ " < >' }), "error", 4000);
+      return false;
+    }
+    return true;
+  };
+
+  const showTagInProperty = (tag, property) =>
+    showToast(t("app:toasts.tagInProperty", "“{{tag}}” is already in {{property}}", { tag, property: property.name }), "error", 4000);
+
+  const canAddToProperty = (tag, propertyId) => {
+    if (!isTagAllowed(tag)) return false;
+    const current = getTagProperties(timelineData.file).get(tag);
+    if (!current || current.id === propertyId) return true;
+    showTagInProperty(tag, current);
+    return false;
+  };
+
+  const handleAddTag = (propertyId = null) => {
+    const base = propertyId ? "Untitled" : "New Tag";
+    let tag = base;
+    for (let n = 2; allTags.includes(tag); n += 1) tag = `${base} ${n}`;
+    handleMoveTag(tag, propertyId);
+    handleEditTagName(tag);
+  };
+
+  const handleEditTagName = (tag) => {
+    handleSelectTag(tag);
+    setEditRequestFocus("title");
+    setEditRequestId(getTagItem(timelineData.file.tagDetails, tag).id);
+  };
+
+  const handleDeleteTag = (tag) => {
+    setTimelineData((prevData) => {
+      const updatedData = deleteTag(prevData, tag);
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  };
+
+  const handleRenameTag = (tag, title) => {
+    const nextTag = normalizeTagValue(title);
+    if (nextTag === tag || !isTagAllowed(nextTag)) return false;
+    const tagProperties = getTagProperties(timelineData.file);
+    const current = tagProperties.get(nextTag);
+    if (current && tagProperties.has(tag) && current !== tagProperties.get(tag)) {
+      showTagInProperty(nextTag, current);
+      return false;
+    }
+
+    const swap = (tags) => replaceTag(tags, tag, nextTag);
+    const follow = (prev) => (prev?.kind === "tag" && prev.id === tag ? { ...prev, id: nextTag } : prev);
+    setActiveTags(swap);
+    setHiddenTags(swap);
+    setPinnedTags(swap);
+    setSelection(follow);
+    setLastSelection(follow);
+    timelineViewRef.current?.renameTagInFilter(tag, nextTag);
+    setTimelineData((prevData) => {
+      const updatedData = renameTag(prevData, tag, nextTag);
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+    if (allTags.includes(nextTag)) showToast(t("app:toasts.tagsMerged", "Merged into the existing tag “{{tag}}”", { tag: nextTag }), "success", 4000);
+    return true;
+  };
+
   const handleSetElementGroup = (elementId, groupTitle) => {
     if (!elementId || !groupTitle?.trim()) return;
     const title = groupTitle.trim();
@@ -925,10 +1043,7 @@ function App() {
       let group = existing.find((g) => g.title.toLowerCase() === title.toLowerCase());
       let updatedGroups = existing;
       if (!group) {
-        const existingIds = new Set(existing.map((g) => g.id).filter(Boolean));
-        let nextIndex = existing.length + 1;
-        let nextId = `g-${nextIndex}`;
-        while (existingIds.has(nextId)) { nextIndex++; nextId = `g-${nextIndex}`; }
+        const nextId = generateUniqueRandomElementId(existing, "group");
         group = { id: nextId, title, order: existing.length, stack: existing.length, visible: true, locked: false, hideBand: true };
         updatedGroups = [...existing, group];
       }
@@ -1040,6 +1155,11 @@ function App() {
     });
   };
 
+  const handleEditRequestHandled = () => {
+    setEditRequestId(null);
+    setEditRequestFocus(null);
+  };
+
   const handleEditElement = (id) => {
     setSelectedId(id);
     setEditRequestFocus(null);
@@ -1109,15 +1229,19 @@ function App() {
     });
   };
 
-  // every element pointing at the old note follows it to its new name. loyal little things
+  // every element, group and tag pointing at the old note follows it to its new name. loyal little things
   const handleNoteFileRenamed = useCallback((oldRef, newRef) => {
     if (!oldRef || !newRef || oldRef === newRef) return;
     setTimelineData((prevData) => {
-      if (!prevData?.elements?.some((el) => el.noteFile === oldRef)) return prevData;
+      const usesNote = (item) => item?.noteFile === oldRef;
+      const fileKeys = ["groups", "tagDetails"].filter((key) => prevData?.file?.[key]?.some(usesNote));
+      if (!prevData?.elements?.some(usesNote) && fileKeys.length === 0) return prevData;
+      const relink = (item) => (usesNote(item) ? { ...item, noteFile: newRef } : item);
       const updatedData = {
         ...prevData,
-        elements: prevData.elements.map((el) => (el.noteFile === oldRef ? { ...el, noteFile: newRef } : el)),
+        elements: prevData.elements.map(relink),
       };
+      for (const key of fileKeys) updatedData.file = { ...updatedData.file, [key]: prevData.file[key].map(relink) };
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
     });
@@ -1165,7 +1289,7 @@ function App() {
     if (!timelineData?.file) return;
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
     const fallbackMid = (timelineData.file.start + timelineData.file.end) / 2;
-    const baseYear = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYear) ? viewportYear : fallbackMid;
+    const baseYear = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYearRef.current) ? viewportYearRef.current : fallbackMid;
     const clampedYear = clamp(baseYear, timelineData.file.start, timelineData.file.end);
     const snappedYear = timelineData.file.useCalendar === true ? snapToDayGrid(clampedYear) : Math.round(clampedYear);
     const eventId = generateUniqueRandomElementId(timelineData.elements, "event");
@@ -1205,7 +1329,7 @@ function App() {
     const range = timelineData.file.end - timelineData.file.start;
     const duration = Math.max(1, Math.floor(range / 4));
     const fallbackStart = timelineData.file.start + Math.floor(range / 2);
-    const baseStart = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYear) ? viewportYear : fallbackStart;
+    const baseStart = Number.isFinite(clickYear) ? clickYear : Number.isFinite(viewportYearRef.current) ? viewportYearRef.current : fallbackStart;
     const start = clamp(baseStart, timelineData.file.start, timelineData.file.end);
     const snappedStart = timelineData.file.useCalendar === true ? snapToDayGrid(start) : Math.round(start);
     const end = Number.isFinite(endYear)
@@ -1322,6 +1446,7 @@ function App() {
       if (original.type === "span") {
         delete baseCopy.parent;
         delete baseCopy.extendFrom;
+        delete baseCopy.extraParents;
         delete baseCopy.mergeParent;
         delete baseCopy.mergeParents;
       }
@@ -1371,7 +1496,7 @@ function App() {
       if (approximate) converted.approxStart = true;
     } else if (toType === "event") {
       // eslint-disable-next-line no-unused-vars
-      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, mergeParent, mergeParents, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
+      const { start, end, startLabel, endLabel, startTime, endTime, approxStart, approxEnd, parent, extendFrom, extraParents, mergeParent, mergeParents, spanSize, fuzzyStart, fuzzyEnd, breaks, ...rest } = original;
       converted = {
         ...rest,
         type: "event",
@@ -1397,11 +1522,9 @@ function App() {
         if (el.type === "event" && el.parents?.includes(elementId)) {
           return { ...el, parents: el.parents.filter((id) => id !== elementId) };
         }
-        if (el.type === "span" && [el.parent, el.extendFrom, ...getMergeParents(el)].includes(elementId)) {
-          const cleaned = withoutMergeParents({ ...el }, new Set([elementId]));
-          if (cleaned.parent === elementId) delete cleaned.parent;
-          if (cleaned.extendFrom === elementId) delete cleaned.extendFrom;
-          return cleaned;
+        if (el.type === "span" && [...getSpanParents(el), ...getMergeParents(el)].includes(elementId)) {
+          const removed = new Set([elementId]);
+          return withoutSpanParents(withoutMergeParents(el, removed), removed);
         }
         return el;
       });
@@ -1431,14 +1554,7 @@ function App() {
           };
         }
 
-        if (el.type === "span" && (toDelete.has(el.parent) || toDelete.has(el.extendFrom) || getMergeParents(el).some((id) => toDelete.has(id)))) {
-          const cleaned = withoutMergeParents({ ...el }, toDelete);
-          if (toDelete.has(cleaned.parent)) delete cleaned.parent;
-          if (toDelete.has(cleaned.extendFrom)) delete cleaned.extendFrom;
-          return cleaned;
-        }
-
-        return el;
+        return el.type === "span" ? withoutSpanParents(withoutMergeParents(el, toDelete), toDelete) : el;
       });
 
       const updatedData = {
@@ -1515,6 +1631,7 @@ function App() {
       if (!nextFile.eventWidth || nextFile.eventWidth === 150) delete nextFile.eventWidth;
       if (!nextFile.eventFontSize || nextFile.eventFontSize === 10) delete nextFile.eventFontSize;
       if (!nextFile.thinConnectors) delete nextFile.thinConnectors;
+      if (!nextFile.spanLabelsOutside) delete nextFile.spanLabelsOutside;
       if (!nextFile.curvedConnections) delete nextFile.curvedConnections;
       if (!nextFile.eventLinesToGroupBottom) delete nextFile.eventLinesToGroupBottom;
       if (!nextFile.hideDecimals) delete nextFile.hideDecimals;
@@ -1545,9 +1662,12 @@ function App() {
       if (!nextFile.mapGlobeHideGlow) delete nextFile.mapGlobeHideGlow;
       if (!nextFile.mapGlobeStars) delete nextFile.mapGlobeStars;
       if (!nextFile.mapHideRouteArrows) delete nextFile.mapHideRouteArrows;
+      if (!nextFile.mapShowProperties) delete nextFile.mapShowProperties;
       if (!nextFile.approxID) delete nextFile.approxID;
       if (!nextFile.durationUnit) delete nextFile.durationUnit;
       if (!nextFile.noYearZero) delete nextFile.noYearZero;
+      if (!nextFile.negIDPrefix) delete nextFile.negIDPrefix;
+      if (!nextFile.posIDPrefix) delete nextFile.posIDPrefix;
       if (!nextFile.font || String(nextFile.font).toLowerCase() === "default") delete nextFile.font;
 
       const updatedData = {
@@ -1610,6 +1730,7 @@ function App() {
       if (nextFile.panelSortOrder !== "desc") delete nextFile.panelSortOrder;
       if (nextFile.panelTagSortField !== "name") delete nextFile.panelTagSortField;
       if (nextFile.panelTagSortOrder !== "asc") delete nextFile.panelTagSortOrder;
+      if (!nextFile.properties?.length) delete nextFile.properties;
       if (!nextFile.mapGlobe) delete nextFile.mapGlobe;
       if (!nextFile.mapLegPaths) delete nextFile.mapLegPaths;
       const updatedData = { ...prevData, file: nextFile };
@@ -2022,6 +2143,8 @@ function App() {
           useWiki: timelineConfig.useWiki || undefined,
           useCalendar: timelineConfig.useCalendar || undefined,
           groups: [DEFAULT_GROUP, ...(timelineConfig.groups || [])],
+          ...(timelineConfig.properties?.length && { properties: timelineConfig.properties }),
+          ...(timelineConfig.tagDetails?.length && { tagDetails: timelineConfig.tagDetails }),
         },
         elements: timelineConfig.elements || []
       };
@@ -2641,25 +2764,14 @@ function App() {
     return { ...timelineData, elements: resolvedElements };
   }, [timelineData, filteredElements]);
 
-  const allTags = useMemo(() => {
-    if (!timelineData?.elements) return [];
-    const tags = new Set();
-    timelineData.elements.forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (Array.isArray(element.tags)) {
-        element.tags.forEach((tag) => {
-          if (tag) tags.add(tag);
-        });
-      }
-    });
-    return Array.from(tags).sort((a, b) => a.localeCompare(b));
-  }, [timelineData]);
+  const allTags = useMemo(() => collectTags(timelineData), [timelineData]);
 
   useEffect(() => {
     setPinnedTags((prev) => prev.filter((tag) => allTags.includes(tag)));
   }, [allTags]);
 
   useEffect(() => {
+    setActiveTags((prev) => prev.filter((tag) => allTags.includes(tag)));
     setHiddenTags((prev) => prev.filter((tag) => allTags.includes(tag)));
   }, [allTags]);
 
@@ -2669,7 +2781,7 @@ function App() {
     if (!isVisible) {
       setSelectedId(null);
     }
-  }, [filteredElements, selectedId]);
+  }, [filteredElements, selectedId, setSelectedId]);
 
   const availableViews = useMemo(() => getAvailableViews(timelineData?.file), [timelineData?.file]);
   // the title bar owns the switcher, but it only exists in electron
@@ -2881,13 +2993,20 @@ function App() {
   }
 
   const selectedElement = timelineData.elements.find((el) => el.id === selectedId);
+  const fileGroups = timelineData.file?.groups ?? [];
+  const selectedGroup = fileGroups.find((g) => g.id === selectedGroupId);
+  const hasSelection = Boolean(selectedElement || selectedGroup || allTags.includes(selectedTag));
+  const pinnedSelection = !hasSelection && rightLockState === "open" ? lastSelection : null;
   const displayedElement = selectedElement
-    || (rightLockState === "open" ? timelineData.elements.find((el) => el.id === lastSelectedId) : null);
+    || (pinnedSelection?.kind === "element" ? timelineData.elements.find((el) => el.id === pinnedSelection.id) : null);
+  const displayedGroup = selectedGroup
+    || (pinnedSelection?.kind === "group" ? fileGroups.find((g) => g.id === pinnedSelection.id) : null);
+  const displayedTag = [selectedTag, pinnedSelection?.kind === "tag" ? pinnedSelection.id : null].find((tag) => allTags.includes(tag));
   const isRightPanelVisible = rightLockState === "closed"
     ? false
     : rightLockState === "open"
-      ? Boolean(displayedElement) && !isRightCollapsed
-      : Boolean(selectedElement) && !isRightCollapsed;
+      ? Boolean(displayedElement || displayedGroup || displayedTag) && !isRightCollapsed
+      : hasSelection && !isRightCollapsed;
 
   return (
     <TimelineColorsContext.Provider value={timelineColors}>
@@ -2955,9 +3074,17 @@ function App() {
               onUpdateGroups={handleUpdateGroups}
               onDeleteGroup={handleDeleteGroup}
               onCenterGroup={handleCenterGroup}
+              selectedGroupId={selectedGroupId}
+              onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
               tagColors={timelineData.file?.tagColors || {}}
               onUpdateTagColor={handleUpdateTagColor}
               onApplyColorToElements={handleApplyColorToElements}
+              onEditTagName={handleEditTagName}
+              onDeleteTag={handleDeleteTag}
+              onAddTag={handleAddTag}
+              onMoveTag={handleMoveTag}
               onAddEvent={handleAddEvent}
               onAddSpan={handleAddSpan}
               onAddEra={handleAddEra}
@@ -3035,6 +3162,8 @@ function App() {
                 onDelete={handleRequestDelete}
                 onDuplicate={handleDuplicateElement}
                 onSetElementGroup={handleSetElementGroup}
+                onMoveTag={handleMoveTag}
+                canAddToProperty={canAddToProperty}
                 activeTags={activeTags}
                 hiddenTags={hiddenTags}
                 allTags={allTags}
@@ -3057,7 +3186,7 @@ function App() {
                 onDuplicateElement={handleDuplicateElement}
                 onConvertElement={handleConvertElement}
                 onDelete={handleRequestDelete}
-                focusYear={viewportYear}
+                focusYear={viewportYearRef.current}
                 leftInset={isLeftCollapsed ? COLLAPSED_WIDTH : sidebarWidth}
                 rightInset={isRightPanelVisible ? rightWidth : 0}
                 viewSwitcher={inViewSwitcher}
@@ -3069,6 +3198,13 @@ function App() {
               ref={timelineViewRef}
               selectedId={selectedId}
               onSelect={handleSelect}
+              selectedGroupId={selectedGroupId}
+              onSelectGroup={handleSelectGroup}
+              selectedTag={selectedTag}
+              onSelectTag={handleSelectTag}
+              onApplyColorToElements={handleApplyColorToElements}
+              onUpdateGroup={handleUpdateGroup}
+              onDeleteGroup={handleDeleteGroup}
               timelineData={filteredTimelineData}
               onAddEvent={handleAddEvent}
               onAddSpan={handleAddSpan}
@@ -3228,6 +3364,42 @@ function App() {
               }}
             >
               <ErrorBoundary name={t("common:panels.rightPanel", "Right panel")}>
+              {displayedGroup ? (
+              <GroupPanel
+                group={displayedGroup}
+                elements={filteredTimelineData.elements}
+                timelineData={timelineData}
+                onUpdate={handleReplaceGroup}
+                onDelete={handleDeleteGroup}
+                editRequestId={editRequestId}
+                onEditRequestHandled={handleEditRequestHandled}
+                onSelect={handleSelect}
+                isMaximized={isRightMaximized}
+                onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+                onNoteFileRenamed={handleNoteFileRenamed}
+              />
+              ) : displayedTag ? (
+              <TagPanel
+                tag={displayedTag}
+                elements={filteredTimelineData.elements}
+                timelineData={timelineData}
+                isHidden={hiddenTags.includes(displayedTag)}
+                isLabel={pinnedTags.includes(displayedTag)}
+                onUpdateColor={handleUpdateTagColor}
+                onToggleHidden={handleToggleHiddenTag}
+                onToggleLabel={handleTogglePinnedTag}
+                onUpdate={handleReplaceTagItem}
+                onRename={handleRenameTag}
+                onSelectTag={handleSelectTag}
+                onSelectGroup={handleSelectGroup}
+                editRequestId={editRequestId}
+                onEditRequestHandled={handleEditRequestHandled}
+                onSelect={handleSelect}
+                isMaximized={isRightMaximized}
+                onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
+                onNoteFileRenamed={handleNoteFileRenamed}
+              />
+              ) : (
               <RightPanel
                 onSelect={handleSelect}
                 selectedElement={displayedElement}
@@ -3235,12 +3407,14 @@ function App() {
                 timelineData={timelineData}
                 editRequestId={editRequestId}
                 editRequestFocus={editRequestFocus}
-                onEditRequestHandled={() => { setEditRequestId(null); setEditRequestFocus(null); }}
+                onEditRequestHandled={handleEditRequestHandled}
                 isMaximized={isRightMaximized}
                 onToggleMaximize={() => setIsRightMaximized((prev) => !prev)}
                 onFilterByTag={handleFilterByTag}
                 activeTags={activeTags}
                 onToggleTag={handleToggleTag}
+                onSelectTag={handleSelectTag}
+                onMoveTag={handleMoveTag}
                 onUpdateGroups={handleUpdateGroups}
                 tagColors={timelineData.file?.tagColors || {}}
                 onRequestDelete={handleRequestDelete}
@@ -3253,6 +3427,7 @@ function App() {
                 onFollowLink={handleFollowLink}
                 onNoteFileRenamed={handleNoteFileRenamed}
               />
+              )}
               </ErrorBoundary>
             </aside>
           )}

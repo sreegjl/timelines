@@ -217,3 +217,19 @@ test("parseTimelineInput reads era-marked years and rejects ambiguous written da
     assert.strictEqual(parseTimelineInput(raw).value, null, raw);
   }
 });
+
+test("era labels are placed before or after the year independently (issue #88)", async () => {
+  const { withEraLabel, setActiveEraPrefix } = await load();
+  try {
+    assert.strictEqual(withEraLabel(500, "AD", false), "500 AD");
+    setActiveEraPrefix(false, true);
+    assert.strictEqual(withEraLabel(500, "AD", false), "AD 500");
+    assert.strictEqual(withEraLabel(500, "BC", true), "500 BC");
+    setActiveEraPrefix(true, false);
+    assert.strictEqual(withEraLabel(500, "AD", false), "500 AD");
+    assert.strictEqual(withEraLabel(500, "BC", true), "BC 500");
+    assert.strictEqual(withEraLabel(500, "", true), "500");
+  } finally {
+    setActiveEraPrefix(false, false);
+  }
+});

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, CalendarDays, Edit2, CopyPlus, ArrowLeftRight, Trash2 } from "lucide-react";
-import { fractionalYearToDate, todayFractionalYear, formatTimeOfDay, isValidTimeOfDay, axisToDisplayYear } from "../utils/dateUtils";
+import { fractionalYearToDate, todayFractionalYear, formatTimeOfDay, isValidTimeOfDay, axisToDisplayYear, withEraLabel } from "../utils/dateUtils";
 import {
   getCalendarNames,
   buildMonthGrid,
@@ -23,8 +23,8 @@ const DAY_HEADER_HEIGHT = 24;
 
 const formatYearLabel = (axisYear, negID, posID) => {
   const year = axisToDisplayYear(axisYear);
-  if (year < 0) return `${Math.abs(year)} ${negID || "BCE"}`;
-  return posID ? `${year} ${posID}` : String(year);
+  if (year < 0) return withEraLabel(Math.abs(year), negID || "BCE", true);
+  return withEraLabel(year, posID, false);
 };
 
 function MiniMonth({ year, month, monthName, dayDots, todayN, onPickMonth, disabled = false }) {

@@ -60,3 +60,50 @@ test("family and parent filters count every merge target", async () => {
   assert.deepStrictEqual(run("family:b").sort(), ["b", "x"]);
   assert.deepStrictEqual(run('parent:"kingdom b"'), ["x"]);
 });
+
+test("span parents keep the first one as parent or extendFrom", async () => {
+  const { getSpanParents, withSpanParents } = await import("../src/utils/spanLinks.js");
+  assert.deepStrictEqual(getSpanParents({ parent: "a" }), ["a"]);
+  assert.deepStrictEqual(getSpanParents({ extendFrom: "a", extraParents: ["b", "a"] }), ["a", "b"]);
+  assert.deepStrictEqual(withSpanParents({ id: "x", parent: "a" }, ["a", "b", "x", "b"]), { id: "x", parent: "a", extraParents: ["b"] });
+  assert.deepStrictEqual(withSpanParents({ id: "x", extendFrom: "a" }, ["a", "b"]), { id: "x", extendFrom: "a", extraParents: ["b"] });
+  assert.deepStrictEqual(withSpanParents({ id: "x", parent: "a", extraParents: ["b"] }, []), { id: "x" });
+});
+
+test("removing the first parent promotes the next one", async () => {
+  const { withoutSpanParents } = await import("../src/utils/spanLinks.js");
+  assert.deepStrictEqual(withoutSpanParents({ id: "x", extendFrom: "a", extraParents: ["b", "c"] }, new Set(["a"])), { id: "x", parent: "b", extraParents: ["c"] });
+  assert.deepStrictEqual(withoutSpanParents({ id: "x", parent: "a", extraParents: ["b"] }, new Set(["b"])), { id: "x", parent: "a" });
+  const untouched = { id: "x", parent: "a", extraParents: ["b"] };
+  assert.strictEqual(withoutSpanParents(untouched, new Set(["z"])), untouched);
+});
+
+test("a parent loop is broken instead of followed forever", async () => {
+  const { buildParentMap } = await import("../src/utils/spanLinks.js");
+  assert.deepStrictEqual([...buildParentMap([["a", "b"], ["b", "c"], ["c", "a"]])], [["a", "b"], ["b", "c"]]);
+  assert.deepStrictEqual([...buildParentMap([["a", "a"]])], []);
+});
+
+test("parent column takes several comma-separated titles", async () => {
+  const { applyFieldValue } = await import("../src/utils/elementFields.js");
+  const opts = { elements: SPANS };
+  const both = applyFieldValue(SPANS[3], "parent", "Kingdom A, Kingdom B", opts);
+  assert.deepStrictEqual([both.parent, both.extraParents], ["a", ["b"]]);
+  assert.strictEqual(applyFieldValue(both, "parent", "Kingdom A, Kingdom B", opts), null);
+  assert.strictEqual(applyFieldValue(both, "parent", "Kingdom A, Nowhere", opts), null);
+  const extended = applyFieldValue({ ...SPANS[3], extendFrom: "a" }, "parent", "Kingdom B, Kingdom A", opts);
+  assert.deepStrictEqual([extended.extendFrom, extended.parent, extended.extraParents], ["b", undefined, ["a"]]);
+  const cleared = applyFieldValue(both, "parent", "", opts);
+  assert.strictEqual("parent" in cleared || "extraParents" in cleared, false);
+});
+
+test("filters and lineage routes include extra parents", async () => {
+  const { parseFilterQuery, matchesFilter, buildFilterContext } = await import("../src/utils/filterUtils.js");
+  const { buildRoutes } = await import("../src/utils/mapRoutes.js");
+  const els = [...SPANS.slice(0, 2), { ...SPANS[3], parent: "a", extraParents: ["b"] }].map((el, i) => ({ ...el, lat: i, lng: i }));
+  const context = buildFilterContext(els);
+  const run = (q) => els.filter((el) => matchesFilter(el, parseFilterQuery(q), null, context)).map((el) => el.id);
+  assert.deepStrictEqual(run("family:b").sort(), ["b", "x"]);
+  assert.deepStrictEqual(run('parent:"kingdom b"'), ["x"]);
+  assert.deepStrictEqual(buildRoutes(els, "lineage").map((r) => r.id).sort(), ["lineage:a>x", "lineage:b>x"]);
+});

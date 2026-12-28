@@ -105,6 +105,10 @@
       "description": "Kleur de achtergrond van gebeurtenissen in de kleur van hun bovenliggende periode.",
       "label": "Gebeurtenissen kleuren op bovenliggende periode"
     },
+    "spanLabelsOutside": {
+      "description": "",
+      "label": ""
+    },
     "theme": {
       "default": "Standaard (app-thema)",
       "description": "Kies een kleurthema voor de tijdlijn.",
@@ -221,6 +225,10 @@
       "label": "Negatieve jaartelling",
       "placeholder": "bijv. v.Chr."
     },
+    "negativeEraPrefix": {
+      "description": "",
+      "label": ""
+    },
     "noYearZero": {
       "description": "Tel jaren historisch, waarbij 1 v.Chr. direct gevolgd wordt door 1 n.Chr., zodat duren over de grens heen kloppen. Bestaande datums behouden hun labels; alles op jaar 0 verschuift naar 1 v.Chr.",
       "label": "Geen jaar nul"
@@ -229,6 +237,10 @@
       "description": "Optioneel label voor positieve jaren (bijv. n.Chr.).",
       "label": "Positieve jaartelling",
       "placeholder": "bijv. n.Chr."
+    },
+    "positiveEraPrefix": {
+      "description": "",
+      "label": ""
     },
     "scaleSections": {
       "add": "Sectie toevoegen",
@@ -349,6 +361,10 @@
       "pin": "Speld",
       "square": "Vierkant",
       "triangle": "Driehoek"
+    },
+    "properties": {
+      "description": "",
+      "label": ""
     },
     "routeArrows": {
       "description": "Toon pijlen langs routes die de richting aangeven.",

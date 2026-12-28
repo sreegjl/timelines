@@ -1,11 +1,18 @@
 import { useMemo, useState, useEffect, useRef, useLayoutEffect, Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { parseFilterQuery, matchesFilter, buildFilterContext, tokenizeFilterQuery, normalizeTag } from "../utils/filterUtils";
-import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, MoreVertical, Square, SquareDashed, ArrowUpDown, Check, Package, ArrowLeftRight, PaintBucket } from "lucide-react";
-import { formatYear, withApproxLabel, formatApproxRange } from "../utils/timelineUtils";
+import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Image, Video, Settings, ChevronRight, ArrowLeft, Edit2, Trash2, Plus, Tag, Eye, EyeOff, Target, List, Layers3, Search, ArrowUpDown, Check, Package, ArrowLeftRight } from "lucide-react";
+import { formatYear, withApproxLabel, formatApproxRange, formatElementDate, groupByKey } from "../utils/timelineUtils";
 import { displayDateTimeLabel } from "../utils/dateUtils";
-import { ICON_MAP as iconMap } from "../config/elementIcons";
+import { buildParentMap } from "../utils/spanLinks";
+import { ICON_MAP as iconMap, getPropertyIcon } from "../config/elementIcons";
+import GroupMenuItems, { ApplyColorMenuItem } from "./GroupMenuItems";
 import ColorPicker from "./ColorPicker";
+import ElementGlyph from "./ElementGlyph";
+import PropertyModal from "./PropertyModal";
+import ScrollableTabs from "./ScrollableTabs";
+import { collectTags, getProperties, getTagProperties } from "../utils/tagDetails";
+import { getFields, moveProperty, withoutFields, withoutProperty } from "../utils/propertyFields";
 import { getElementNoteContent } from "../hooks/useNoteContents";
 import "../styles/07-modals-menus.css";
 
@@ -144,25 +151,7 @@ function SidebarRow({ item, rightText, level = 0, selectedId, onSelect, listRef,
 
 function ElementRow({ element, selectedId, onSelect, listRef, lastScrollTopRef, setElementMenu, tagColors = {}, spanById, fmtYear, approxID, spanFocus }) {
   const isSelected = selectedId === element.id;
-  const isSpan = element.type === "span";
-  const isEra = element.type === "era";
-  const firstTag = element.tags?.[0];
-  const tagColor = (firstTag && tagColors[firstTag]) || null;
-  const parentSpanColor = (!isSpan && !isEra && element.parents?.[0])
-    ? spanById?.get(element.parents[0])?.color
-    : null;
-  const glyphColor = isEra || isSpan
-    ? (element.color || tagColor || "var(--ui-muted)")
-    : (parentSpanColor || tagColor || "var(--ui-muted)");
-  const dateText = (isSpan || isEra)
-    ? formatApproxRange(
-        element,
-        displayDateTimeLabel(element.startLabel, element.startTime) ?? fmtYear(element.start),
-        displayDateTimeLabel(element.endLabel, element.endTime) ?? fmtYear(element.end),
-        approxID,
-        "–"
-      )
-    : withApproxLabel(displayDateTimeLabel(element.dateLabel, element.time) ?? fmtYear(element.date), approxID, element.approximate === true);
+  const dateText = formatElementDate(element, fmtYear, approxID);
   return (
     <button
       className={`sb-el-row${isSelected ? " is-selected" : ""}`}
@@ -182,13 +171,7 @@ function ElementRow({ element, selectedId, onSelect, listRef, lastScrollTopRef, 
         setElementMenu({ x: e.clientX, y: e.clientY, element });
       }}
     >
-      <span className="sb-el-glyph" style={{ color: isSelected ? "var(--text-primary)" : glyphColor }}>
-        {isSpan
-          ? <span className="sb-el-glyph-span-bar" style={{ background: isSelected ? "var(--text-primary)" : glyphColor }} />
-          : isEra
-            ? <span className="sb-el-glyph-era-box" style={{ borderColor: isSelected ? "var(--text-primary)" : glyphColor }} />
-            : "●"}
-      </span>
+      <ElementGlyph element={element} spanById={spanById} tagColors={tagColors} isSelected={isSelected} />
       <span className="sb-el-name">{element.title || element.id}</span>
       <span className="sb-el-date">{dateText}</span>
     </button>
@@ -216,11 +199,19 @@ export default function Sidebar({
   tagColors = {},
   onUpdateTagColor,
   onApplyColorToElements,
+  onEditTagName,
+  onDeleteTag,
+  onAddTag,
+  onMoveTag,
   onAddGroup,
   onUpdateGroup,
   onUpdateGroups,
   onDeleteGroup,
   onCenterGroup,
+  selectedGroupId = null,
+  onSelectGroup,
+  selectedTag = null,
+  onSelectTag,
   onAddEvent,
   onAddSpan,
   onAddEra,
@@ -242,7 +233,7 @@ export default function Sidebar({
   keybinds = {},
   readOnly = false,
 }) {
-  const { t } = useTranslation("timeline");
+  const { t } = useTranslation(["timeline", "common"]);
   const isMac = navigator.userAgent?.includes("Mac");
   const formatKeybind = (bind) => {
     if (!bind?.keys?.length) return "";
@@ -253,9 +244,11 @@ export default function Sidebar({
     }).join("+");
   };
   const file = timelineData.file;
-  const events = timelineData.elements.filter(e => e.type === "event");
-  const spans = timelineData.elements.filter(e => e.type === "span");
-  const eras = timelineData.elements.filter(e => e.type === "era");
+  const { events, spans, eras } = useMemo(() => ({
+    events: timelineData.elements.filter(e => e.type === "event"),
+    spans: timelineData.elements.filter(e => e.type === "span"),
+    eras: timelineData.elements.filter(e => e.type === "era"),
+  }), [timelineData.elements]);
 
   const [openEras, setOpenEras] = useState(true);
   const [openSpans, setOpenSpans] = useState(true);
@@ -275,20 +268,27 @@ export default function Sidebar({
   const newMenuRef = useRef(null);
   const [timelineMenu, setTimelineMenu] = useState(null);
   const [openSubmenu, setOpenSubmenu] = useState(null);
-  const [sidebarTab, setSidebarTab] = useState("timeline");
+  const [selectedTab, setSidebarTab] = useState("timeline");
+  const properties = useMemo(() => getProperties(file), [file]);
+  const activeProperty = properties.find((property) => property.id === selectedTab);
+  const sidebarTab = activeProperty || selectedTab === "tags" || selectedTab === "groups" ? selectedTab : "timeline";
+  const PropertyIcon = getPropertyIcon(activeProperty);
+  const isTagList = sidebarTab === "tags" || Boolean(activeProperty);
+  const activeTabRef = useRef(null);
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [sidebarTab]);
+  const [draggedPropertyId, setDraggedPropertyId] = useState(null);
+  const [propertyDropIndex, setPropertyDropIndex] = useState(null);
+  // A property to edit, or {} for a new one
+  const [propertyDraft, setPropertyDraft] = useState(null);
   const [elementMenu, setElementMenu] = useState(null);
-  const [tagMenu, setTagMenu] = useState(null);
+  const [rowMenu, setRowMenu] = useState(null);
   const [timelineFiles, setTimelineFiles] = useState([]);
   const [submenuPosition, setSubmenuPosition] = useState(null);
-  const [editingGroupId, setEditingGroupId] = useState(null);
-  const [groupMenuOpenId, setGroupMenuOpenId] = useState(null);
-  const groupMenuRef = useRef(null);
-  const [editingGroupTitle, setEditingGroupTitle] = useState("");
-  const [pendingNewGroupEditId, setPendingNewGroupEditId] = useState(null);
   const [draggedGroupId, setDraggedGroupId] = useState(null);
   const [dragOverPlacement, setDragOverPlacement] = useState(null);
   const [dividerDragOver, setDividerDragOver] = useState(false);
-  const [openGroupContents, setOpenGroupContents] = useState({});
   const menuRef = useRef(null);
   const submenuRef = useRef(null);
   const openTimelineRef = useRef(null);
@@ -485,11 +485,10 @@ export default function Sidebar({
 
   const spanGroups = useMemo(() => {
     const sortByDate = (items) => [...items].sort((a, b) => (a.date ?? a.start) - (b.date ?? b.start));
-    const rootSpans = spans.filter((s) => !s.parent);
-    const childSpans = spans.filter((s) => !!s.parent);
-
     // Map each span to its root ancestor
-    const spanParentMap = new Map(childSpans.map((s) => [s.id, s.parent]));
+    const spanParentMap = buildParentMap(spans.filter((s) => s.parent).map((s) => [s.id, s.parent]));
+    const rootSpans = spans.filter((s) => !spanParentMap.has(s.id));
+    const childSpans = spans.filter((s) => spanParentMap.has(s.id));
     const getRootSpanId = (spanId) => {
       let current = spanId;
       while (spanParentMap.has(current)) current = spanParentMap.get(current);
@@ -502,7 +501,7 @@ export default function Sidebar({
       if (!ev.parents?.length) return;
       let bestSpan = null, bestDuration = Infinity;
       ev.parents.forEach((pid) => {
-        const sp = spans.find((s) => s.id === pid);
+        const sp = spanById.get(pid);
         if (!sp) return;
         const dur = sp.end - sp.start;
         if (dur < bestDuration) { bestDuration = dur; bestSpan = sp; }
@@ -510,14 +509,15 @@ export default function Sidebar({
       if (bestSpan) eventToSpanId.set(ev.id, bestSpan.id);
     });
 
+    const eventsBySpanId = groupByKey(events, (ev) => eventToSpanId.get(ev.id));
+    const childrenByRootId = groupByKey(childSpans, (cs) => getRootSpanId(cs.id));
     const groups = rootSpans.sort((a, b) => a.start - b.start).map((span) => {
-      const directEvents = sortByDate(events.filter((ev) => eventToSpanId.get(ev.id) === span.id));
-      const children = childSpans
-        .filter((cs) => getRootSpanId(cs.id) === span.id)
+      const directEvents = sortByDate(eventsBySpanId.get(span.id) ?? []);
+      const children = (childrenByRootId.get(span.id) ?? [])
         .sort((a, b) => a.start - b.start)
         .map((cs) => ({
           span: cs,
-          items: sortByDate(events.filter((ev) => eventToSpanId.get(ev.id) === cs.id)),
+          items: sortByDate(eventsBySpanId.get(cs.id) ?? []),
         }));
       return { span, items: directEvents, subGroups: children };
     });
@@ -530,7 +530,7 @@ export default function Sidebar({
       ...childSpans.filter((s) => !assignedChildSpanIds.has(s.id)),
     ]);
     return { groups, ungrouped };
-  }, [spans, events, eras]);
+  }, [spans, events, eras, spanById]);
 
   const groups = useMemo(() => {
     const fallback = [{ id: "g-main", title: "Main", order: 0, stack: 0, visible: true, locked: false }];
@@ -605,30 +605,6 @@ export default function Sidebar({
     return counts;
   }, [allElements]);
 
-  const groupElements = useMemo(() => {
-    const grouped = new Map();
-    (allElements || []).forEach((element) => {
-      if (element.type !== "event" && element.type !== "span") return;
-      if (!element.groupId) return;
-      const current = grouped.get(element.groupId) || [];
-      current.push(element);
-      grouped.set(element.groupId, current);
-    });
-
-    grouped.forEach((elements, groupId) => {
-      const sorted = [...elements].sort((a, b) => {
-        if (a.type !== b.type) return a.type === "span" ? -1 : 1;
-        const aStart = a.type === "event" ? a.date : a.start;
-        const bStart = b.type === "event" ? b.date : b.start;
-        if (aStart !== bStart) return aStart - bStart;
-        return (a.title || a.id).localeCompare(b.title || b.id);
-      });
-      grouped.set(groupId, sorted);
-    });
-
-    return grouped;
-  }, [allElements]);
-
   const { allTags, tagCounts } = useMemo(() => {
     const counts = new Map();
     (allElements || []).forEach((element) => {
@@ -639,15 +615,17 @@ export default function Sidebar({
         });
       }
     });
-    const tags = Array.from(counts.keys()).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+    const tags = collectTags({ file, elements: allElements }).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
     return { allTags: tags, tagCounts: counts };
-  }, [allElements]);
+  }, [allElements, file]);
+  const tagProperties = useMemo(() => getTagProperties(file), [file]);
 
   const stripTags = useMemo(() => {
-    const pinned = allTags.filter((t) => pinnedTags.includes(t));
-    const rest = allTags.filter((t) => !pinnedTags.includes(t));
+    const used = allTags.filter((t) => tagCounts.has(t) && !tagProperties.has(t));
+    const pinned = used.filter((t) => pinnedTags.includes(t));
+    const rest = used.filter((t) => !pinnedTags.includes(t));
     return [...pinned, ...rest].slice(0, 4);
-  }, [allTags, pinnedTags]);
+  }, [allTags, tagCounts, tagProperties, pinnedTags]);
 
   const formatRange = (el) => formatApproxRange(
     el,
@@ -673,6 +651,19 @@ export default function Sidebar({
   const handleElementMenuAction = (action) => {
     setElementMenu(null);
     if (action) action();
+  };
+
+  const openRowMenu = (e, target) => {
+    if (readOnly) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setElementMenu(null);
+    setRowMenu({ x: e.clientX, y: e.clientY, ...target });
+  };
+
+  const handleRowMenuAction = (action) => {
+    setRowMenu(null);
+    action();
   };
 
   // Fetch timeline files on mount
@@ -743,19 +734,19 @@ export default function Sidebar({
   }, [timelineMenu, openSubmenu]);
 
   useEffect(() => {
-    if (!elementMenu && !tagMenu) return;
+    if (!elementMenu && !rowMenu) return;
 
     const handleClickOutside = (e) => {
       const menu = document.querySelector('.timeline-context-menu');
       if (menu && !menu.contains(e.target)) {
         setElementMenu(null);
-        setTagMenu(null);
+        setRowMenu(null);
       }
     };
     const handleKeyDown = (e) => {
       if (e.key !== "Escape") return;
       setElementMenu(null);
-      setTagMenu(null);
+      setRowMenu(null);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -764,7 +755,7 @@ export default function Sidebar({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [elementMenu, tagMenu]);
+  }, [elementMenu, rowMenu]);
 
   useEffect(() => {
     if (!newMenuOpen) return;
@@ -774,15 +765,6 @@ export default function Sidebar({
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [newMenuOpen]);
-
-  useEffect(() => {
-    if (!groupMenuOpenId) return;
-    const handleClick = (e) => {
-      if (groupMenuRef.current && !groupMenuRef.current.contains(e.target)) setGroupMenuOpenId(null);
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [groupMenuOpenId]);
 
   useLayoutEffect(() => {
     if (!listRef.current) return;
@@ -820,57 +802,47 @@ export default function Sidebar({
     }
   };
 
-  const startGroupTitleEdit = (group) => {
-    setEditingGroupId(group.id);
-    setEditingGroupTitle(group.title || group.id || "");
+  const handleSaveProperty = (property) => {
+    const { id } = property;
+    const previous = properties.find((item) => item.id === id);
+    const keptIds = getFields(property).map((field) => field.id);
+    const removedIds = getFields(previous).map((field) => field.id).filter((fieldId) => !keptIds.includes(fieldId));
+    onPatchFile?.({
+      properties: previous ? properties.map((item) => (item === previous ? property : item)) : [...properties, property],
+      ...(removedIds.length > 0 && file?.tagDetails && { tagDetails: withoutFields(file.tagDetails, removedIds) }),
+    });
+    setPropertyDraft(null);
+    setSidebarTab(id);
   };
 
-  const handleAddGroupAndEdit = () => {
-    if (typeof onAddGroup !== "function") return;
-    const existingIds = new Set(groups.map((group) => group?.id).filter(Boolean));
-    let nextIndex = groups.length + 1;
-    let nextId = `g-${nextIndex}`;
-    while (existingIds.has(nextId)) {
-      nextIndex += 1;
-      nextId = `g-${nextIndex}`;
-    }
-    setPendingNewGroupEditId(nextId);
-    onAddGroup();
+  const endPropertyDrag = () => {
+    setDraggedPropertyId(null);
+    setPropertyDropIndex(null);
   };
 
-  const cancelGroupTitleEdit = () => {
-    setEditingGroupId(null);
-    setEditingGroupTitle("");
+  const handlePropertyDragOver = (e) => {
+    if (!draggedPropertyId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const tabs = [...e.currentTarget.querySelectorAll("[data-property-tab]")];
+    const index = tabs.filter((tab) => {
+      const rect = tab.getBoundingClientRect();
+      return rect.left + rect.width / 2 < e.clientX;
+    }).length;
+    setPropertyDropIndex(moveProperty(properties, draggedPropertyId, index) === properties ? null : index);
   };
 
-  const commitGroupTitleEdit = (groupId) => {
-    const group = groups.find((item) => item.id === groupId);
-    if (!group) {
-      cancelGroupTitleEdit();
-      return;
-    }
-    const trimmedTitle = editingGroupTitle.trim();
-    if (trimmedTitle && trimmedTitle !== (group.title || group.id)) {
-      updateGroupPatch(groupId, { title: trimmedTitle });
-    }
-    cancelGroupTitleEdit();
+  const handlePropertyDrop = (e) => {
+    if (!draggedPropertyId) return;
+    e.preventDefault();
+    if (propertyDropIndex !== null) onPatchFile?.({ properties: moveProperty(properties, draggedPropertyId, propertyDropIndex) });
+    endPropertyDrag();
   };
 
-  const toggleGroupContents = (groupId) => {
-    setOpenGroupContents((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
+  const handleDeleteProperty = (id) => {
+    onPatchFile?.({ properties: withoutProperty(properties, id) });
+    if (sidebarTab === id) setSidebarTab("tags");
   };
-
-  useEffect(() => {
-    if (!pendingNewGroupEditId) return;
-    const newGroup = groups.find((group) => group.id === pendingNewGroupEditId);
-    if (!newGroup) return;
-    setEditingGroupId(newGroup.id);
-    setEditingGroupTitle(newGroup.title || newGroup.id || "");
-    setPendingNewGroupEditId(null);
-  }, [groups, pendingNewGroupEditId]);
 
   const eraRoots = useMemo(
     () => [...eras].sort((a, b) => a.start - b.start),
@@ -897,8 +869,8 @@ export default function Sidebar({
   );
   const parsedFilter = useMemo(() => parseFilterQuery(searchQuery), [searchQuery]);
   const filterContext = useMemo(
-    () => buildFilterContext(allElements ?? timelineData?.elements ?? []),
-    [allElements, timelineData?.elements]
+    () => buildFilterContext(allElements ?? timelineData?.elements ?? [], timelineData?.file),
+    [allElements, timelineData?.elements, timelineData?.file]
   );
   // Combine the sidebar's own search with the timeline's active chip filter (AND semantics).
   const elMatches = (el) =>
@@ -906,8 +878,10 @@ export default function Sidebar({
     (!hasChipFilter || matchesFilter(el, chipFilter, getElementNoteContent(noteContents, el), filterContext));
   const searchPlaceholder = sidebarTab === "timeline"
     ? t("sidebar.search.elements", "Search spans, events, eras...")
-    : sidebarTab === "tags"
-      ? t("sidebar.search.tags", "Search tags...")
+    : isTagList
+      ? activeProperty
+        ? t("sidebar.search.property", "Search {{name}}...", { name: activeProperty.name })
+        : t("sidebar.search.tags", "Search tags...")
       : t("sidebar.search.groups", "Search groups...");
 
   const applySidebarSort = (items, dateField) => {
@@ -1028,8 +1002,10 @@ export default function Sidebar({
   }));
   const sortedVisibleSpanUngrouped = applySidebarSort(visibleSpanUngrouped, null);
 
+  const tagNote = (tag) => getElementNoteContent(noteContents, file?.tagDetails?.find((entry) => entry.tag === tag));
   const visibleTags = (() => {
-    const base = searchActive ? allTags.filter((tag) => matchesSearch(tag)) : allTags;
+    const inTab = allTags.filter((tag) => tagProperties.get(tag) === activeProperty);
+    const base = searchActive ? inTab.filter((tag) => matchesSearch(tag) || matchesSearch(tagNote(tag))) : inTab;
     const dir = tagSortOrder === "desc" ? -1 : 1;
     return [...base].sort((a, b) => {
       if (tagSortField === "name") return dir * a.localeCompare(b);
@@ -1038,27 +1014,15 @@ export default function Sidebar({
       return diff !== 0 ? dir * diff : a.localeCompare(b);
     });
   })();
-  const visibleDisplayGroups = searchActive
-    ? displayGroups
-        .map((group) => {
-          const groupMatches = matchesSearch(group.title || group.id);
-          const items = groupElements.get(group.id) || [];
-          const visibleItems = groupMatches
-            ? items
-            : items.filter((element) => matchesSearch(element.title || element.id));
-          if (!groupMatches && visibleItems.length === 0) return null;
-          return {
-            ...group,
-            visibleItems,
-            visibleCount: visibleItems.length,
-          };
-        })
-        .filter(Boolean)
-    : displayGroups.map((group) => ({
-        ...group,
-        visibleItems: groupElements.get(group.id) || [],
-        visibleCount: groupCounts.get(group.id) || 0,
-      }));
+  const visibleDisplayGroups = displayGroups
+    .map((group) => {
+      const groupMatches = matchesSearch(group.title || group.id) || matchesSearch(getElementNoteContent(noteContents, group));
+      const visibleCount = groupMatches
+        ? groupCounts.get(group.id) || 0
+        : (allElements || []).filter((el) => el.type !== "era" && el.groupId === group.id && matchesSearch(el.title || el.id)).length;
+      return groupMatches || visibleCount > 0 ? { ...group, visibleCount } : null;
+    })
+    .filter(Boolean);
 
   const countEraTreeItems = (node) => node.items.length + node.children.reduce((s, c) => s + countEraTreeItems(c), 0);
   const renderEraTreeNode = (node, depth) => {
@@ -1308,7 +1272,13 @@ export default function Sidebar({
       {!isCollapsed && (
         <>
         <div className="sidebar-controls">
-          <div className="sidebar-tabs">
+          <div
+            className="sidebar-tabs-row"
+            onDragOver={handlePropertyDragOver}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPropertyDropIndex(null); }}
+            onDrop={handlePropertyDrop}
+          >
+          <ScrollableTabs>
             <button type="button" className={`sidebar-tab-button${sidebarTab === "timeline" ? " is-active" : ""}`} onClick={() => setSidebarTab("timeline")} aria-label={t("sidebar.tabs.timelineAria", "Timeline tab")} title={t("sidebar.tabs.timeline", "Timeline")}>
               <List size={15} strokeWidth={2.2} />
             </button>
@@ -1318,6 +1288,39 @@ export default function Sidebar({
             <button type="button" className={`sidebar-tab-button${sidebarTab === "groups" ? " is-active" : ""}`} onClick={() => setSidebarTab("groups")} aria-label={t("sidebar.tabs.groupsAria", "Groups tab")} title={t("sidebar.tabs.groups", "Groups")}>
               <Layers3 size={15} strokeWidth={2.2} />
             </button>
+            {properties.map((property, index) => {
+              const Icon = getPropertyIcon(property);
+              const isActive = property === activeProperty;
+              const dropClass = propertyDropIndex === index ? " is-drop-before" : propertyDropIndex === properties.length && index === properties.length - 1 ? " is-drop-after" : "";
+              return (
+                <button
+                  key={property.id}
+                  ref={isActive ? activeTabRef : undefined}
+                  type="button"
+                  data-property-tab
+                  className={`sidebar-tab-button${isActive ? " is-active" : ""}${draggedPropertyId === property.id ? " is-dragging" : ""}${dropClass}`}
+                  draggable={!readOnly}
+                  onDragStart={(e) => {
+                    setDraggedPropertyId(property.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("application/x-timeline-property", property.id);
+                  }}
+                  onDragEnd={endPropertyDrag}
+                  onClick={() => setSidebarTab(property.id)}
+                  onContextMenu={(e) => openRowMenu(e, { property })}
+                  aria-label={property.name}
+                  title={property.name}
+                >
+                  <Icon size={15} strokeWidth={2.2} />
+                </button>
+              );
+            })}
+          </ScrollableTabs>
+          {!readOnly && (
+            <button type="button" className="sidebar-tab-button sidebar-add-property" onClick={() => setPropertyDraft({})} aria-label={t("properties.add", "New property")} title={t("properties.add", "New property")}>
+              <Plus size={13} strokeWidth={2.2} />
+            </button>
+          )}
           </div>
           {!readOnly && (
           <div className="sb-new-wrapper" ref={newMenuRef}>
@@ -1361,7 +1364,7 @@ export default function Sidebar({
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-          {(sidebarTab === "timeline" || sidebarTab === "tags") && (
+          {(sidebarTab === "timeline" || isTagList) && (
             <div className="sb-sort-wrap" ref={sortMenuRef}>
               <button
                 className={`sb-sort-btn${sortMenuOpen ? " is-active" : ""}`}
@@ -1371,7 +1374,7 @@ export default function Sidebar({
               >
                 <ArrowUpDown size={14} strokeWidth={2} />
               </button>
-              {sortMenuOpen && sidebarTab === "tags" && (
+              {sortMenuOpen && isTagList && (
                 <div className="sb-sort-menu timeline-context-menu">
                   <div className="sb-sort-menu-header">{t("sidebar.sort.sortBy", "Sort by")}</div>
                   <button className="context-menu-item" onClick={() => { onPatchFile?.({ panelTagSortField: "name" }); setSortMenuOpen(false); }}>
@@ -1443,7 +1446,7 @@ export default function Sidebar({
           )}
         </div>
 
-        {allTags.length > 0 && file?.showPopularTags !== false && (
+        {stripTags.length > 0 && file?.showPopularTags !== false && (
           <div className="sb-tag-strip">
             <button
               type="button"
@@ -1740,16 +1743,26 @@ export default function Sidebar({
           )}
         </div>
         )
-        ) : sidebarTab === "tags" ? (
+        ) : isTagList ? (
           <div className="sidebar-tags-panel">
             <div className="sidebar-tags-dropdown">
               <div className="sb-tag-list-header">
-                <span className="sb-tag-list-title">{t("sidebar.tags.allTags", "All Tags")}</span>
+                <span className="sb-tag-list-title">{activeProperty?.name ?? t("sidebar.tags.allTags", "All Tags")}</span>
                 <span className="sb-tag-list-separator">·</span>
                 <span className="sb-tag-list-count">{visibleTags.length}</span>
+                {!readOnly && (
+                  <button className="sidebar-group-add-btn" type="button" onClick={() => onAddTag?.(activeProperty?.id)}>
+                    <Plus size={10} strokeWidth={2.5} />
+                    <span>{t("common:actions.add", "Add")}</span>
+                  </button>
+                )}
               </div>
               {visibleTags.length === 0 && (
-                <div className="filter-menu-empty">{searchActive ? t("sidebar.tags.noMatches", "No matching tags") : t("sidebar.tags.none", "No tags found")}</div>
+                <div className="filter-menu-empty">
+                  {activeProperty
+                    ? searchActive ? t("properties.noMatches", "No matches") : t("properties.empty", "Nothing here yet")
+                    : searchActive ? t("sidebar.tags.noMatches", "No matching tags") : t("sidebar.tags.none", "No tags found")}
+                </div>
               )}
               {visibleTags.map((tag) => {
                 const isShown = activeTags.includes(tag);
@@ -1761,19 +1774,15 @@ export default function Sidebar({
                 return (
                   <div
                     key={tag}
-                    className={`sb-tag-row${isHidden ? " is-hidden" : ""}${inQuery ? " is-in-query" : ""}`}
+                    className={`sb-tag-row${activeProperty ? " sb-property-row" : ""}${selectedTag === tag ? " is-selected" : ""}${isHidden ? " is-hidden" : ""}${inQuery ? " is-in-query" : ""}`}
                     onMouseDown={blockShiftSelect}
-                    onClick={(e) => { if (e.shiftKey) onToggleTagQuery?.(tag); else onToggleTag?.(tag); }}
-                    onContextMenu={(e) => {
-                      if (readOnly || !tagColor) return;
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setElementMenu(null);
-                      setTagMenu({ x: e.clientX, y: e.clientY, tag });
-                    }}
-                    title={`${isShown ? "Disable spotlight filter" : "Spotlight this tag"} · Shift-click to ${inQuery ? "remove from" : "add to"} the filter query`}
+                    onClick={(e) => { if (e.shiftKey) onToggleTagQuery?.(tag); else onSelectTag?.(tag); }}
+                    onContextMenu={(e) => openRowMenu(e, { tag })}
+                    title={`Open ${activeProperty ? "" : "tag "}details · Shift-click to ${inQuery ? "remove from" : "add to"} the filter query`}
                   >
-                    {readOnly ? (
+                    {PropertyIcon ? (
+                      <PropertyIcon className="sb-property-icon" size={16} style={{ color: getEraLabelColor(tagColor, sidebarBgHex) || undefined }} />
+                    ) : readOnly ? (
                       <span
                         className="sb-tag-swatch"
                         style={{ background: tagColor || "var(--accent-color)" }}
@@ -1788,9 +1797,9 @@ export default function Sidebar({
                         ariaLabel={`Set color for tag ${tag}`}
                       />
                     )}
-                    <span className="sb-tag-name"><span className="sb-tag-hash">#</span>{tag}</span>
+                    <span className="sb-tag-name">{!activeProperty && <span className="sb-tag-hash">#</span>}{tag}</span>
                     <span className="sb-tag-count">{count}</span>
-                    <div className="sb-tag-actions">
+                    {!activeProperty && <div className="sb-tag-actions">
                       <button
                         type="button"
                         className={`filter-menu-icon-btn filter-menu-hide-btn${isHidden ? " is-active" : ""}`}
@@ -1815,7 +1824,7 @@ export default function Sidebar({
                       >
                         <Tag size={12} />
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 );
               })}
@@ -1834,7 +1843,7 @@ export default function Sidebar({
                   <button
                     className="sidebar-group-add-btn"
                     type="button"
-                    onClick={handleAddGroupAndEdit}
+                    onClick={() => onAddGroup?.()}
                   >
                     <Plus size={10} strokeWidth={2.5} />
                     <span>{t("sidebar.groups.add", "Add Group")}</span>
@@ -1846,10 +1855,7 @@ export default function Sidebar({
               )}
               {visibleDisplayGroups.map((group, idx) => {
                 const count = group.visibleCount;
-                const canDelete = displayGroups.length > 1;
                 const groupTint = normalizeColorForInput(group.bgColor) || themeGroupColor;
-                const itemsInGroup = group.visibleItems;
-                const isGroupOpen = searchActive || !!openGroupContents[group.id];
                 const isFirstBelowLine = group.belowLine && (idx === 0 || !visibleDisplayGroups[idx - 1]?.belowLine);
                 const dividerEl = (
                   <div
@@ -1895,7 +1901,7 @@ export default function Sidebar({
                     {isFirstBelowLine && dividerEl}
                     <div
                       className={`sb-group-item${draggedGroupId === group.id ? " is-dragging" : ""}${dragOverPlacement?.id === group.id ? ` is-drag-over-${dragOverPlacement.position}` : ""}`}
-                      draggable={!readOnly && editingGroupId !== group.id}
+                      draggable={!readOnly}
                       onDragStart={(e) => {
                         setDraggedGroupId(group.id);
                         e.dataTransfer.effectAllowed = "move";
@@ -1956,8 +1962,9 @@ export default function Sidebar({
                       }}
                     >
                     <div
-                      className={`sb-group-header${isGroupOpen ? " is-open" : ""}`}
-                      onClick={() => { onCenterGroup?.(group.id); if (itemsInGroup.length > 0) toggleGroupContents(group.id); }}
+                      className={`sb-group-header${selectedGroupId === group.id ? " is-selected" : ""}`}
+                      onClick={() => { onSelectGroup?.(group.id); onCenterGroup?.(group.id); }}
+                      onContextMenu={(e) => openRowMenu(e, { group })}
                       style={{ cursor: "pointer" }}
                     >
                       {readOnly ? (
@@ -1972,35 +1979,9 @@ export default function Sidebar({
                           ariaLabel={`Set color for group ${group.title || group.id}`}
                         />
                       )}
-                      {editingGroupId === group.id ? (
-                        <input
-                          className="sidebar-group-title-input"
-                          type="text"
-                          value={editingGroupTitle}
-                          onChange={(e) => setEditingGroupTitle(e.target.value)}
-                          onBlur={() => commitGroupTitleEdit(group.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") commitGroupTitleEdit(group.id);
-                            if (e.key === "Escape") cancelGroupTitleEdit();
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                          autoFocus
-                        />
-                      ) : (
-                        <span className="sb-group-title">{group.title || group.id}</span>
-                      )}
+                      <span className="sb-group-title">{group.title || group.id}</span>
                       <span className="sb-group-count">{count}</span>
                       <div className="sb-group-actions" onClick={(e) => e.stopPropagation()}>
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            className={`filter-menu-icon-btn${group.hideBand ? " is-active" : ""}`}
-                            title={group.hideBand ? "Show band" : "Hide band"}
-                            onClick={() => onUpdateGroup?.(group.id, { hideBand: !group.hideBand })}
-                          >
-                            {group.hideBand ? <SquareDashed size={12} /> : <Square size={12} />}
-                          </button>
-                        )}
                         <button
                           type="button"
                           className={`filter-menu-icon-btn${group.visible === false ? " filter-menu-hide-btn is-active" : ""}`}
@@ -2009,76 +1990,8 @@ export default function Sidebar({
                         >
                           {group.visible === false ? <EyeOff size={12} /> : <Eye size={12} />}
                         </button>
-                        {!readOnly && (
-                        <div className="sb-group-kebab-wrap" ref={groupMenuOpenId === group.id ? groupMenuRef : null}>
-                          <button
-                            type="button"
-                            className="filter-menu-icon-btn"
-                            title={t("common:actions.moreOptions", "More options")}
-                            onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(groupMenuOpenId === group.id ? null : group.id); }}
-                          >
-                            <MoreVertical size={15} />
-                          </button>
-                          {groupMenuOpenId === group.id && (
-                            <div className="sb-group-kebab-menu">
-                              <button
-                                className="sb-group-kebab-item"
-                                onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); startGroupTitleEdit(group); }}
-                              >
-                                <Edit2 size={13} />
-                                <span>{t("common:actions.rename", "Rename")}</span>
-                              </button>
-                              {group.bgColor && (
-                                <button
-                                  className="sb-group-kebab-item"
-                                  onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); onApplyColorToElements?.({ groupId: group.id }); }}
-                                >
-                                  <PaintBucket size={13} />
-                                  <span>{t("sidebar.applyColor", "Apply Color to Elements")}</span>
-                                </button>
-                              )}
-                              <button
-                                className="sb-group-kebab-item sb-group-kebab-item-danger"
-                                disabled={!canDelete}
-                                onClick={(e) => { e.stopPropagation(); setGroupMenuOpenId(null); onDeleteGroup?.(group.id); }}
-                              >
-                                <Trash2 size={13} />
-                                <span>{t("common:actions.delete", "Delete")}</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        )}
                       </div>
                     </div>
-                    {isGroupOpen && itemsInGroup.length > 0 && (
-                      <div className="sidebar-group-elements">
-                        {itemsInGroup.map((element) => (
-                          <button
-                            key={element.id}
-                            type="button"
-                            className={`sidebar-group-element-row${selectedId === element.id ? " is-selected" : ""}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (listRef.current) lastScrollTopRef.current = listRef.current.scrollTop;
-                              onSelect?.(element.id);
-                            }}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setElementMenu({ x: e.clientX, y: e.clientY, element });
-                            }}
-                          >
-                            <span className="sidebar-group-element-title">{element.title || element.id}</span>
-                            <span className="sidebar-group-element-range">
-                              {element.type === "event"
-                                ? withApproxLabel(displayDateTimeLabel(element.dateLabel, element.time) ?? fmtYear(element.date), file?.approxID, element.approximate === true)
-                                : formatRange(element)}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                   </Fragment>
                 );
@@ -2169,26 +2082,73 @@ export default function Sidebar({
         </div>
       )}
 
-      {!readOnly && tagMenu && (
+      {!readOnly && rowMenu && (
         <div
           className="timeline-context-menu"
           style={{
             position: 'fixed',
-            left: `${tagMenu.x}px`,
-            top: `${tagMenu.y}px`,
+            left: `${rowMenu.x}px`,
+            top: `${rowMenu.y}px`,
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            className="context-menu-item"
-            onClick={() => { setTagMenu(null); onApplyColorToElements?.({ tag: tagMenu.tag }); }}
-          >
-            <PaintBucket size={16} />
-            <span>{t("sidebar.applyColor", "Apply Color to Elements")}</span>
-          </button>
+          {rowMenu.property ? (
+            <>
+              <button className="context-menu-item" onClick={() => handleRowMenuAction(() => setPropertyDraft(rowMenu.property))}>
+                <Edit2 size={16} />
+                <span>{t("properties.edit", "Edit Property")}</span>
+              </button>
+              <button className="context-menu-item context-menu-item-danger" onClick={() => handleRowMenuAction(() => handleDeleteProperty(rowMenu.property.id))}>
+                <Trash2 size={16} />
+                <span>{t("properties.delete", "Delete Property")}</span>
+              </button>
+            </>
+          ) : rowMenu.tag ? (
+            <>
+              <button className="context-menu-item" onClick={() => handleRowMenuAction(() => onEditTagName?.(rowMenu.tag))}>
+                <Edit2 size={16} />
+                <span>{t("common:actions.rename", "Rename")}</span>
+              </button>
+              <ApplyColorMenuItem
+                hasColor={Boolean(tagColors[rowMenu.tag])}
+                onClick={() => handleRowMenuAction(() => onApplyColorToElements?.({ tag: rowMenu.tag }))}
+              />
+              {!tagProperties.has(rowMenu.tag) && properties.map((property) => {
+                const Icon = getPropertyIcon(property);
+                return (
+                  <button key={property.id} className="context-menu-item" onClick={() => handleRowMenuAction(() => onMoveTag?.(rowMenu.tag, property.id))}>
+                    <Icon size={16} />
+                    <span>{t("properties.moveTo", "Move to {{name}}", { name: property.name })}</span>
+                  </button>
+                );
+              })}
+              <button className="context-menu-item context-menu-item-danger" onClick={() => handleRowMenuAction(() => onDeleteTag?.(rowMenu.tag))}>
+                <Trash2 size={16} />
+                <span>{t("common:actions.delete", "Delete")}</span>
+              </button>
+            </>
+          ) : (
+            <GroupMenuItems
+              group={rowMenu.group}
+              canDelete={displayGroups.length > 1}
+              onAction={handleRowMenuAction}
+              onApplyColorToElements={onApplyColorToElements}
+              onUpdateGroup={onUpdateGroup}
+              onDeleteGroup={onDeleteGroup}
+            />
+          )}
         </div>
       )}
 
+      {propertyDraft && (
+        <PropertyModal
+          property={propertyDraft}
+          properties={properties}
+          tagDetails={file?.tagDetails}
+          onSave={handleSaveProperty}
+          onClose={() => setPropertyDraft(null)}
+        />
+      )}
     </div>
   );
 }

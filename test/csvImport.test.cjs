@@ -84,3 +84,32 @@ test("buildTimelineFromRows honours the chosen slash date order and flags calend
   assert.strictEqual(mdy.elements[0].dateLabel, "2024-04-03");
   assert.strictEqual(dmy.useCalendar, true);
 });
+
+test("the app's own exports bring custom property columns back", async () => {
+  const { guessMapping } = await load();
+  const labels = { ...LABELS, type: "Type", parent: "Parent" };
+  assert.deepStrictEqual(
+    guessMapping(["Type", "Title", "Date / Start", "Parent", "Characters", "Category", "Tags"], labels),
+    ["", "title", "date", "", "property", "property", "tags"]
+  );
+  assert.deepStrictEqual(guessMapping(["Title", "Year", "Characters"], labels), ["title", "date", ""]);
+});
+
+test("property columns become custom properties with their names as items", async () => {
+  const { buildTimelineFromRows } = await load();
+  const headers = ["Title", "Year", "Tags", "Characters", "Species", ""];
+  const mapping = ["title", "date", "tags", "property", "property", "property"];
+  const rows = [
+    ["Council", "20", "war", "Frodo, Sam", "Hobbit", "x"],
+    ["Doom", "60", "", "frodo,  Gollum ", "Gollum", ""],
+    ["", "70", "", "Nobody", "", ""],
+  ];
+  const { elements, properties, tagDetails } = buildTimelineFromRows(rows, mapping, { headers });
+  assert.deepStrictEqual(properties.map(({ name, icon }) => [name, icon]), [["Characters", "Users"], ["Species", "Bookmark"]]);
+  const [characters, species] = properties.map(({ id }) => id);
+  assert.deepStrictEqual(elements.map((el) => el.tags), [["war", "Frodo", "Sam", "Hobbit"], ["Frodo", "Gollum"]]);
+  assert.deepStrictEqual(tagDetails, [
+    { tag: "Frodo", property: characters }, { tag: "Sam", property: characters },
+    { tag: "Hobbit", property: species }, { tag: "Gollum", property: characters },
+  ]);
+});

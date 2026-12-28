@@ -1,4 +1,4 @@
-import { getMergeParents } from "./spanLinks.js";
+import { getExtraParents, getMergeParents } from "./spanLinks.js";
 
 // routes connect the dots in date order, so journeys stop looking like confetti dropped on europe
 
@@ -7,7 +7,9 @@ export const ROUTE_MODES = ["off", "span", "lineage", "tag", "group", "all"];
 const ROUTE_PALETTE = ["#5282DB", "#C65D3B", "#6AA84F", "#8E7CC3", "#E69138", "#3D85C6", "#A64D79", "#45818E"];
 const FALLBACK_COLOR = "#6b7280";
 
-const hasCoords = (el) => Number.isFinite(Number(el?.lat)) && Number.isFinite(Number(el?.lng)) && el.lat !== "" && el.lng !== "" && el.lat != null && el.lng != null;
+const isNumeric = (value) => value != null && value !== "" && Number.isFinite(Number(value));
+// a latitude past the poles makes the map library throw, and a far-off longitude is a typo too
+export const hasCoords = (el) => isNumeric(el?.lat) && isNumeric(el?.lng) && Math.abs(Number(el.lat)) <= 90 && Math.abs(Number(el.lng)) <= 360;
 const dateKey = (el) => (el?.type === "event" ? el.date : el?.start);
 
 // shift each longitude so the line takes the short way around instead of crossing the whole planet
@@ -173,7 +175,9 @@ function buildLineageRoutes(located, byId, legPaths) {
   for (const el of located) {
     if (el.type !== "span") continue;
     if (el.extendFrom) add(byId.get(el.extendFrom), el);
-    if (el.parent && byId.get(el.parent)?.type === "span") add(byId.get(el.parent), el);
+    for (const parentId of [el.parent, ...getExtraParents(el)]) {
+      if (parentId && byId.get(parentId)?.type === "span") add(byId.get(parentId), el);
+    }
     for (const targetId of getMergeParents(el)) add(el, byId.get(targetId));
   }
   return routes;

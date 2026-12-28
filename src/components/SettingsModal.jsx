@@ -97,6 +97,8 @@ export default function SettingsModal({
   const [logScaleFactor, setLogScaleFactor] = useState(10);
   const [negID, setNegID] = useState("");
   const [posID, setPosID] = useState("");
+  const [negIDPrefix, setNegIDPrefix] = useState(false);
+  const [posIDPrefix, setPosIDPrefix] = useState(false);
   const [noYearZero, setNoYearZero] = useState(false);
   const [approxID, setApproxID] = useState("");
   const [durationUnit, setDurationUnit] = useState("");
@@ -105,6 +107,7 @@ export default function SettingsModal({
   const [eventWidth, setEventWidth] = useState(150);
   const [eventFontSize, setEventFontSize] = useState(10);
   const [thinConnectors, setThinConnectors] = useState(false);
+  const [spanLabelsOutside, setSpanLabelsOutside] = useState(false);
   const [curvedConnections, setCurvedConnections] = useState(false);
   const [hideSpanConnectors, setHideSpanConnectors] = useState(false);
   const [eventLinesToGroupBottom, setEventLinesToGroupBottom] = useState(false);
@@ -131,6 +134,7 @@ export default function SettingsModal({
   const [mapEraMarker, setMapEraMarker] = useState(DEFAULT_ERA_MARKER);
   const [mapRoutes, setMapRoutes] = useState("off");
   const [mapHideRouteArrows, setMapHideRouteArrows] = useState(false);
+  const [mapShowProperties, setMapShowProperties] = useState(false);
   const [mapGlobeHideFarSide, setMapGlobeHideFarSide] = useState(false);
   const [mapGlobeHideGlow, setMapGlobeHideGlow] = useState(false);
   const [mapGlobeStars, setMapGlobeStars] = useState(false);
@@ -154,6 +158,8 @@ export default function SettingsModal({
     tickDensity: Number(tickDensity) !== 1 ? Number(tickDensity) : undefined,
     negID,
     posID,
+    negIDPrefix: negIDPrefix || undefined,
+    posIDPrefix: posIDPrefix || undefined,
     noYearZero: noYearZero || undefined,
     approxID,
     durationUnit,
@@ -170,6 +176,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    spanLabelsOutside,
     curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
@@ -197,6 +204,7 @@ export default function SettingsModal({
     mapEraMarker,
     mapRoutes: mapRoutes !== "off" ? mapRoutes : undefined,
     mapHideRouteArrows: mapHideRouteArrows || undefined,
+    mapShowProperties: mapShowProperties || undefined,
     mapGlobeHideFarSide: mapGlobeHideFarSide || undefined,
     mapGlobeHideGlow: mapGlobeHideGlow || undefined,
     mapGlobeStars: mapGlobeStars || undefined,
@@ -346,6 +354,8 @@ export default function SettingsModal({
         setLogScaleFactor(Number.isFinite(Number(timelineData.file.logScaleFactor)) && Number(timelineData.file.logScaleFactor) >= 1 ? Number(timelineData.file.logScaleFactor) : 10);
         setNegID(timelineData.file.negID || "");
         setPosID(timelineData.file.posID || "");
+        setNegIDPrefix(timelineData.file.negIDPrefix === true);
+        setPosIDPrefix(timelineData.file.posIDPrefix === true);
         setNoYearZero(fileNoYearZero);
         setApproxID(timelineData.file.approxID || "");
         setDurationUnit(timelineData.file.durationUnit || "");
@@ -357,6 +367,7 @@ export default function SettingsModal({
         setEventWidth(rawWidth ?? 150);
         setEventFontSize(rawFontSize ?? 10);
         setThinConnectors(Boolean(timelineData.file.thinConnectors));
+        setSpanLabelsOutside(Boolean(timelineData.file.spanLabelsOutside));
         setCurvedConnections(Boolean(timelineData.file.curvedConnections));
         setHideSpanConnectors(Boolean(timelineData.file.hideSpanConnectors));
         setEventLinesToGroupBottom(Boolean(timelineData.file.eventLinesToGroupBottom));
@@ -383,6 +394,7 @@ export default function SettingsModal({
         setMapEraMarker(timelineData.file.mapEraMarker || DEFAULT_ERA_MARKER);
         setMapRoutes(timelineData.file.mapRoutes || "off");
         setMapHideRouteArrows(timelineData.file.mapHideRouteArrows === true);
+        setMapShowProperties(timelineData.file.mapShowProperties === true);
         setMapGlobeHideFarSide(timelineData.file.mapGlobeHideFarSide === true);
         setMapGlobeHideGlow(timelineData.file.mapGlobeHideGlow === true);
         setMapGlobeStars(timelineData.file.mapGlobeStars === true);
@@ -506,6 +518,8 @@ export default function SettingsModal({
     tickDensity,
     negID,
     posID,
+    negIDPrefix,
+    posIDPrefix,
     noYearZero,
     approxID,
     durationUnit,
@@ -523,6 +537,7 @@ export default function SettingsModal({
     eventWidth,
     eventFontSize,
     thinConnectors,
+    spanLabelsOutside,
     curvedConnections,
     hideSpanConnectors,
     eventLinesToGroupBottom,
@@ -549,6 +564,7 @@ export default function SettingsModal({
     mapEraMarker,
     mapRoutes,
     mapHideRouteArrows,
+    mapShowProperties,
     mapGlobeHideFarSide,
     mapGlobeHideGlow,
     mapGlobeStars,
@@ -1204,6 +1220,24 @@ export default function SettingsModal({
                 </div>
               </div>
 
+              {/* Span Labels Outside */}
+              <div className="settings-row">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("appearance.spanLabelsOutside.label", "Labels Beside Short Spans")}</div>
+                  <div className="settings-row-description">{t("appearance.spanLabelsOutside.description", "When a span's name doesn't fit inside it, show the name just past the span's end instead of cutting it off.")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={spanLabelsOutside}
+                      onChange={(e) => setSpanLabelsOutside(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
               {/* Curved Connections */}
               <div className="settings-row">
                 <div className="settings-row-left">
@@ -1353,6 +1387,24 @@ export default function SettingsModal({
                 </div>
               </div>
 
+              {/* Negative Era Before Year */}
+              <div className="settings-row no-border-bottom">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("general.negativeEraPrefix.label", "Negative Era Before Year")}</div>
+                  <div className="settings-row-description">{t("general.negativeEraPrefix.description", "Put the negative era label in front of the year (e.g., BCE 500).")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={negIDPrefix}
+                      onChange={(e) => setNegIDPrefix(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
               {/* Positive Era */}
               <div className="settings-row no-border-bottom">
                 <div className="settings-row-left">
@@ -1368,6 +1420,24 @@ export default function SettingsModal({
                     placeholder={t("general.positiveEra.placeholder", "e.g., CE")}
                     maxLength={10}
                   />
+                </div>
+              </div>
+
+              {/* Positive Era Before Year */}
+              <div className="settings-row no-border-bottom">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("general.positiveEraPrefix.label", "Positive Era Before Year")}</div>
+                  <div className="settings-row-description">{t("general.positiveEraPrefix.description", "Put the positive era label in front of the year (e.g., AD 500).")}</div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={posIDPrefix}
+                      onChange={(e) => setPosIDPrefix(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
                 </div>
               </div>
 
@@ -1763,6 +1833,24 @@ export default function SettingsModal({
                       <option key={option.value} value={option.value}>{markerLabels[option.value] || option.label}</option>
                     ))}
                   </select>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-left">
+                  <div className="settings-row-label">{t("maps.properties.label", "Show Custom Properties")}</div>
+                  <div className="settings-row-description">
+                    {t("maps.properties.description", "Show custom property items that have coordinates, like locations.")}
+                  </div>
+                </div>
+                <div className="settings-row-right">
+                  <label className="settings-toggle">
+                    <input
+                      type="checkbox"
+                      checked={mapShowProperties}
+                      onChange={(e) => setMapShowProperties(e.target.checked)}
+                    />
+                    <span className="settings-toggle-slider"></span>
+                  </label>
                 </div>
               </div>
               {/* — Globe — */}

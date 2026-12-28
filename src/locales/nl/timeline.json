@@ -161,6 +161,14 @@
     "toggleAndOr": "Wisselen tussen EN / OF",
     "useAsLabel": "Gebruiken als label"
   },
+  "groupPanel": {
+    "addExistingNote": "",
+    "createNote": "",
+    "elements": "",
+    "hideBand": "",
+    "showBand": "",
+    "visible": ""
+  },
   "iconCategories": {
     "arts": "Kunst, media en games",
     "events": "Gebeurtenissen en mijlpalen",
@@ -278,6 +286,81 @@
     "speed": "Snelheid",
     "switchDirection": "Richting wisselen"
   },
+  "properties": {
+    "add": "",
+    "arcs": "",
+    "artifacts": "",
+    "books": "",
+    "characters": "",
+    "createCustom": "",
+    "delete": "",
+    "edit": "",
+    "editTitle": "",
+    "empty": "",
+    "factions": "",
+    "locations": "",
+    "moveTo": "",
+    "namePlaceholder": "",
+    "nameTaken": "",
+    "newTitle": "",
+    "noMatches": "",
+    "placesEvents": "",
+    "placesEventsHint": "",
+    "presetFields": {
+      "author": "",
+      "born": "",
+      "coordinates": "",
+      "created": "",
+      "dates": "",
+      "died": "",
+      "founded": "",
+      "leader": "",
+      "owner": "",
+      "published": "",
+      "region": "",
+      "role": "",
+      "theme": ""
+    },
+    "presets": "",
+    "thisProperty": ""
+  },
+  "propertyFields": {
+    "add": "",
+    "confirmRemove_one": "",
+    "confirmRemove_other": "",
+    "errors": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": ""
+    },
+    "fromTimeline": "",
+    "name": "",
+    "namePlaceholder": "",
+    "placeholders": {
+      "coordinates": "",
+      "date": "",
+      "end": "",
+      "link": "",
+      "number": "",
+      "start": "",
+      "text": ""
+    },
+    "remove": "",
+    "title": "",
+    "type": "",
+    "typeChangeWarning_one": "",
+    "typeChangeWarning_other": "",
+    "types": {
+      "coordinates": "",
+      "date": "",
+      "link": "",
+      "number": "",
+      "range": "",
+      "text": ""
+    }
+  },
   "relationType": {
     "branchFrom": "",
     "extendFrom": ""
@@ -294,6 +377,7 @@
     },
     "branchFrom": "Aftakken van",
     "closePanel": "Paneel sluiten",
+    "coordinatesFrom": "",
     "dateOptions": {
       "aria": "Datumopties openen",
       "title": "Kies een datum of voeg een dynamische datum in"
@@ -329,6 +413,7 @@
     "propertyGroups": {
       "appearance": "Uiterlijk",
       "connections": "Gerelateerd",
+      "custom": "",
       "date": "Datum",
       "location": "Locatie",
       "visibility": "Zichtbaarheid"
@@ -352,6 +437,7 @@
   },
   "sidebar": {
     "applyColor": "Kleur toepassen op elementen",
+    "applyColorDisabled": "",
     "collapse": "Samenvouwen",
     "collapseSidebar": "Zijbalk samenvouwen",
     "downloadJson": "Download .json (alleen gegevens)",
@@ -375,6 +461,7 @@
     "search": {
       "elements": "Zoek perioden, gebeurtenissen, tijdperken...",
       "groups": "Groepen zoeken...",
+      "property": "",
       "tags": "Tags zoeken..."
     },
     "sections": {
@@ -442,6 +529,10 @@
     "imageUrl": "Plak afbeeldings-URL of pad",
     "noteFilename": "bestandsnaam.md",
     "searchExisting": "Bestaande zoeken…"
+  },
+  "tagPanel": {
+    "type": "",
+    "useAsLabel": ""
   },
   "thumbnailFit": {
     "fill": "Vullen",

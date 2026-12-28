@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, ChevronDown, Pencil, Trash2, ExternalLink } from "lucide-react";
 
-export default function SourcesSection({ sources, sourceLink, isEditMode, onSourcesChange, startFormOpen = false, onCancelAdd }) {
+export default function SourcesSection({ sources, sourceLink, isEditMode, onSourcesChange, startFormOpen = false, onCancelAdd, canFeature = true }) {
   const { t } = useTranslation("timeline");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(startFormOpen);
@@ -131,7 +131,7 @@ export default function SourcesSection({ sources, sourceLink, isEditMode, onSour
                   {(src.description || src.citation) && <span className="source-citation">{src.description || src.citation}</span>}
                 </div>
                 <div className="source-item-actions">
-                  {src.url && (
+                  {canFeature && src.url && (
                     <button
                       type="button"
                       className={`wiki-url-card-btn${sourceLink === src.url ? " source-link-active" : ""}`}

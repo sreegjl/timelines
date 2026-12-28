@@ -161,6 +161,14 @@
     "toggleAndOr": "Toggle AND / OR",
     "useAsLabel": "Use as label"
   },
+  "groupPanel": {
+    "addExistingNote": "Add Existing Note",
+    "createNote": "Create Note",
+    "elements": "Elements",
+    "hideBand": "Hide Band",
+    "showBand": "Show Band",
+    "visible": "Visible"
+  },
   "iconCategories": {
     "arts": "Arts, Media & Gaming",
     "events": "Events & Milestones",
@@ -278,6 +286,81 @@
     "speed": "Speed",
     "switchDirection": "Switch direction"
   },
+  "properties": {
+    "add": "New property",
+    "arcs": "Arcs",
+    "artifacts": "Artifacts",
+    "books": "Books",
+    "characters": "Characters",
+    "createCustom": "Create custom",
+    "delete": "Delete Property",
+    "edit": "Edit Property",
+    "editTitle": "EDIT PROPERTY",
+    "empty": "Nothing here yet",
+    "factions": "Factions",
+    "locations": "Locations",
+    "moveTo": "Move to {{name}}",
+    "namePlaceholder": "Species, Themes...",
+    "nameTaken": "You already have a property with this name.",
+    "newTitle": "NEW PROPERTY",
+    "noMatches": "No matches",
+    "placesEvents": "Place events on the map",
+    "placesEventsHint": "For events and spans without their own coordinates",
+    "presetFields": {
+      "author": "Author",
+      "born": "Born",
+      "coordinates": "Coordinates",
+      "created": "Created",
+      "dates": "Dates",
+      "died": "Died",
+      "founded": "Founded",
+      "leader": "Leader",
+      "owner": "Owner",
+      "published": "Published",
+      "region": "Region",
+      "role": "Role",
+      "theme": "Theme"
+    },
+    "presets": "Presets",
+    "thisProperty": "This property"
+  },
+  "propertyFields": {
+    "add": "Add field",
+    "confirmRemove_one": "Remove {{field}} from {{count}} item?",
+    "confirmRemove_other": "Remove {{field}} from {{count}} items?",
+    "errors": {
+      "coordinates": "Enter coordinates like 51.5, -0.12.",
+      "date": "Enter a year or a date.",
+      "link": "Enter a web address.",
+      "number": "Enter a number.",
+      "range": "Enter years or dates, with the start before the end."
+    },
+    "fromTimeline": "From this timeline",
+    "name": "Field name",
+    "namePlaceholder": "Born, Species...",
+    "placeholders": {
+      "coordinates": "Lat, lng",
+      "date": "Year or date",
+      "end": "End",
+      "link": "Add link",
+      "number": "Add number",
+      "start": "Start",
+      "text": "Add text"
+    },
+    "remove": "Remove field",
+    "title": "Fields",
+    "type": "Field type",
+    "typeChangeWarning_one": "{{count}} item has a value that won't show with this type. Switch back to see it again.",
+    "typeChangeWarning_other": "{{count}} items have a value that won't show with this type. Switch back to see them again.",
+    "types": {
+      "coordinates": "Coordinates",
+      "date": "Date",
+      "link": "Link",
+      "number": "Number",
+      "range": "Start & end",
+      "text": "Text"
+    }
+  },
   "relationType": {
     "branchFrom": "Branch from",
     "extendFrom": "Extend from"
@@ -294,6 +377,7 @@
     },
     "branchFrom": "Branch from",
     "closePanel": "Close panel",
+    "coordinatesFrom": "From {{name}}",
     "dateOptions": {
       "aria": "Open date options",
       "title": "Pick a date, or insert a dynamic date"
@@ -329,6 +413,7 @@
     "propertyGroups": {
       "appearance": "Appearance",
       "connections": "Related",
+      "custom": "Custom",
       "date": "Date",
       "location": "Location",
       "visibility": "Visibility"
@@ -352,6 +437,7 @@
   },
   "sidebar": {
     "applyColor": "Apply Color to Elements",
+    "applyColorDisabled": "Set a color first",
     "collapse": "Collapse",
     "collapseSidebar": "Collapse sidebar",
     "downloadJson": "Download .json (data only)",
@@ -375,6 +461,7 @@
     "search": {
       "elements": "Search spans, events, eras...",
       "groups": "Search groups...",
+      "property": "Search {{name}}...",
       "tags": "Search tags..."
     },
     "sections": {
@@ -442,6 +529,10 @@
     "imageUrl": "Paste image URL or path",
     "noteFilename": "filename.md",
     "searchExisting": "Search existing…"
+  },
+  "tagPanel": {
+    "type": "Tag",
+    "useAsLabel": "Use as Label"
   },
   "thumbnailFit": {
     "fill": "Fill",

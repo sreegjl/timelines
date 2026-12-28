@@ -64,7 +64,11 @@
     }
   },
   "overrides": {
-    "shell-quote": "^1.12.0"
+    "shell-quote": "^1.12.0",
+    "tar": "^8.1.12",
+    "plist": "^5.2.2",
+    "semver@~7.7": "^7.8.6",
+    "minimatch@>=9": "^11.0.22"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -78,13 +82,13 @@
     "electron-updater": "^6.8.9",
     "fflate": "^0.8.3",
     "html2canvas": "^1.4.1",
-    "i18next": "^26.4.5",
+    "i18next": "^26.4.7",
     "isomorphic-git": "^1.38.8",
     "lucide-react": "^0.553.0",
     "maplibre-gl": "^6.15.0",
     "marked": "^12.0.2",
     "mp4-muxer": "^5.2.2",
-    "papaparse": "^5.7.0",
+    "papaparse": "^5.7.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-i18next": "^17.0.15"
