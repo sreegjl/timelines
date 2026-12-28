@@ -11,7 +11,6 @@ import {
   formatElementDate,
   normalizeLng,
   roundCoord,
-  TYPE_LABEL,
   DEFAULT_TILE_URL,
   DEFAULT_ATTRIBUTION,
   isOpenStreetMapTileUrl,
@@ -175,7 +174,7 @@ const nearLng = (lng, ref) => {
 const mercatorMid = (a, b) => legMidpoint([a, b])?.coord ?? a;
 
 // hover card, built with dom nodes so titles can't sneak html in
-function buildTooltip(el, fileConfig) {
+function buildTooltip(el, fileConfig, typeLabel) {
   const box = document.createElement("div");
   box.className = "map-popup-box";
   box.style.borderColor = el.resolvedColor;
@@ -184,7 +183,7 @@ function buildTooltip(el, fileConfig) {
   const type = document.createElement("span");
   type.className = "map-popup-type";
   type.style.background = el.resolvedColor;
-  type.textContent = TYPE_LABEL[el.type] ?? el.type;
+  type.textContent = typeLabel ?? el.type;
   header.appendChild(type);
   const dateStr = formatElementDate(el, fileConfig);
   if (dateStr) {
@@ -227,6 +226,11 @@ export default memo(forwardRef(function MapView({
   onUpdateLegPath,
 }, ref) {
   const { t } = useTranslation(["timeline"]);
+  const typeLabels = {
+    event: t("elementTypes.event", "Event"),
+    span: t("elementTypes.span", "Span"),
+    era: t("elementTypes.era", "Era"),
+  };
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef(new Map());
@@ -239,7 +243,7 @@ export default memo(forwardRef(function MapView({
 
   // callbacks live in a ref so the map listeners never go stale and never need re-wiring
   const handlersRef = useRef({});
-  handlersRef.current = { onSelect, onOpenContextMenu, onModifierWheel, onPickCoordinate, pickMode, fileConfig, globe, canEditRoutes };
+  handlersRef.current = { onSelect, onOpenContextMenu, onModifierWheel, onPickCoordinate, pickMode, fileConfig, globe, canEditRoutes, typeLabels };
 
   const spanById = useMemo(() => {
     const map = new Map();
@@ -459,7 +463,7 @@ export default memo(forwardRef(function MapView({
           popupRef.current?.remove();
           popupRef.current = new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "map-element-tooltip" })
             .setLngLat(current.marker.getLngLat())
-            .setDOMContent(buildTooltip(current.el, handlersRef.current.fileConfig))
+            .setDOMContent(buildTooltip(current.el, handlersRef.current.fileConfig, handlersRef.current.typeLabels[current.el.type]))
             .addTo(map);
         });
         node.addEventListener("mouseleave", () => {

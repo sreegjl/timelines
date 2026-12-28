@@ -67,6 +67,7 @@
       "description": "",
       "label": ""
     },
+    "defaultValueSuffix": "",
     "eventFontSize": {
       "description": "Bepaal de tekstgrootte in gebeurtenisvakken ({{size}}px{{suffix}}).",
       "label": "Lettergrootte van gebeurtenissen"

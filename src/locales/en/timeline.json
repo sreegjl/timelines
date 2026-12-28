@@ -71,6 +71,11 @@
     "focusHint": "Shift-click a span to do this without the menu",
     "focusSpan": "Focus Span & Children"
   },
+  "defaultElementTitle": {
+    "era": "New Era",
+    "event": "New Event",
+    "span": "New Span"
+  },
   "elementTypes": {
     "era": "Era",
     "event": "Event",
@@ -316,6 +321,10 @@
     "noMatchingSpans": "No matching spans",
     "noMatchingTimes": "No matching times",
     "noSelection": "No Selection",
+    "note": {
+      "add": "Add Existing Note",
+      "create": "Create Note"
+    },
     "pasteImageUrl": "Paste image URL",
     "propertyGroups": {
       "appearance": "Appearance",

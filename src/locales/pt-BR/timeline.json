@@ -71,6 +71,11 @@
     "focusHint": "Clique em um período com Shift para fazer isso sem usar o menu",
     "focusSpan": "Focar no período e seus elementos filhos"
   },
+  "defaultElementTitle": {
+    "era": "Nova Era",
+    "event": "Novo Período",
+    "span": "Novo Evento"
+  },
   "elementTypes": {
     "era": "Era",
     "event": "Evento",
@@ -319,6 +324,10 @@
     "noMatchingSpans": "Nenhum período correspondente",
     "noMatchingTimes": "Nenhum horário correspondente",
     "noSelection": "Nenhuma seleção",
+    "note": {
+      "add": "Vincular existente",
+      "create": "Criar nova"
+    },
     "pasteImageUrl": "Cole a URL da imagem",
     "propertyGroups": {
       "appearance": "Aparência",

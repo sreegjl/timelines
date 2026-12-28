@@ -65,7 +65,6 @@ export function buildMarkerSvg(color, selected, markerType = "pin") {
 }
 
 export const DEFAULT_COLOR = "#6b7280";
-export const TYPE_LABEL = { event: "Event", span: "Span", era: "Era" };
 export const DEFAULT_MARKER_TYPE = "pin";
 export const DEFAULT_MARKER_TYPES = {
   event: "pin",

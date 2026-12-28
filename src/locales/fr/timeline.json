@@ -71,6 +71,11 @@
     "focusHint": "Maj+clic sur un intervalle pour le faire sans le menu",
     "focusSpan": "Cibler l'intervalle et ses enfants"
   },
+  "defaultElementTitle": {
+    "era": "",
+    "event": "",
+    "span": ""
+  },
   "elementTypes": {
     "era": "Ère",
     "event": "Événement",
@@ -319,6 +324,10 @@
     "noMatchingSpans": "Aucun intervalle correspondant",
     "noMatchingTimes": "Aucune heure correspondante",
     "noSelection": "Aucune sélection",
+    "note": {
+      "add": "",
+      "create": ""
+    },
     "pasteImageUrl": "Coller l'URL de l'image",
     "propertyGroups": {
       "appearance": "Apparence",
