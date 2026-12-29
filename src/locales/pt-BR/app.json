@@ -236,7 +236,7 @@
       "ignore": "Não importar",
       "importAs": "Importar como",
       "label": "Colunas",
-      "property": "",
+      "property": "Propriedade personalizada",
       "unnamed": "(Sem nome)"
     },
     "create": "Criar linha do tempo",
@@ -480,10 +480,10 @@
     "pngFailed": "Falha ao exportar PNG: {{error}}",
     "pngSaved": "Exportação PNG salva",
     "screenshotSaved": "Captura de tela salva",
-    "tagInProperty": "",
-    "tagInvalid": "",
-    "tagsMerged": "",
-    "tagTooLong": "",
+    "tagInProperty": "“{{tag}}” já está em {{property}}",
+    "tagInvalid": "As etiquetas não podem conter {{characters}}",
+    "tagsMerged": "Mesclada à etiqueta existente “{{tag}}”",
+    "tagTooLong": "As etiquetas devem ter no máximo {{max}} caracteres",
     "videoFailed": "Falha ao exportar vídeo: {{error}}",
     "videoSaved": "Exportação de vídeo salva"
   },

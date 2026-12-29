@@ -106,8 +106,8 @@
       "label": "Colorir eventos pela cor do período pai"
     },
     "spanLabelsOutside": {
-      "description": "",
-      "label": ""
+      "description": "Quando o nome de um período não couber dentro dele, mostre-o após o fim do período em vez de cortá-lo.",
+      "label": "Rótulos ao lado de períodos curtos"
     },
     "theme": {
       "default": "Padrão (tema do aplicativo)",
@@ -228,8 +228,8 @@
       "placeholder": "a.C."
     },
     "negativeEraPrefix": {
-      "description": "",
-      "label": ""
+      "description": "Coloca o identificador da era negativa antes do ano (por exemplo, a.C. 500).",
+      "label": "Era negativa antes do ano"
     },
     "noYearZero": {
       "description": "Conta os anos historicamente, com 1 a.C. seguido diretamente por 1 d.C., para que as durações que atravessam essa transição sejam calculadas corretamente. As datas existentes mantêm seus rótulos; tudo que está no ano 0 passa para 1 a.C.",
@@ -241,8 +241,8 @@
       "placeholder": "d.C."
     },
     "positiveEraPrefix": {
-      "description": "",
-      "label": ""
+      "description": "Coloca o identificador da era positiva antes do ano (por exemplo, d.C. 500).",
+      "label": "Era positiva antes do ano"
     },
     "scaleSections": {
       "add": "Adicionar seção",
@@ -365,8 +365,8 @@
       "triangle": "Triângulo"
     },
     "properties": {
-      "description": "",
-      "label": ""
+      "description": "Mostra itens de propriedades personalizadas que têm coordenadas, como locais.",
+      "label": "Mostrar propriedades personalizadas"
     },
     "routeArrows": {
       "description": "Exibe setas ao longo das rotas para indicar sua direção.",
