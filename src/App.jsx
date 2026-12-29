@@ -1296,7 +1296,7 @@ function App() {
     const newEvent = {
       id: eventId,
       type: "event",
-      title: "New Event",
+      title: t("timeline:defaultElementTitle.event", "New Event"),
       date: snappedYear,
       groupId: groupId || null,
       parents: [],
@@ -1341,7 +1341,7 @@ function App() {
     const newSpan = {
       id: spanId,
       type: "span",
-      title: "New Span",
+      title: t("timeline:defaultElementTitle.span", "New Span"),
       start: snappedStart,
       end,
       groupId: defaultGroupId,
@@ -1403,7 +1403,7 @@ function App() {
     const newEra = {
       id: eraId,
       type: "era",
-      title: "New Era",
+      title: t("timeline:defaultElementTitle.era", "New Era"),
       start,
       end,
       color: "#F4D05A",

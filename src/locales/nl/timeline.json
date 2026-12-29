@@ -71,6 +71,11 @@
     "focusHint": "Shift-klik op een periode om dit zonder menu te doen",
     "focusSpan": "Focus op periode en onderliggende elementen"
   },
+  "defaultElementTitle": {
+    "era": "",
+    "event": "",
+    "span": ""
+  },
   "elementTypes": {
     "era": "Tijdperk",
     "event": "Gebeurtenis",
@@ -400,6 +405,10 @@
     "noMatchingSpans": "Geen overeenkomende perioden",
     "noMatchingTimes": "Geen overeenkomende tijden",
     "noSelection": "Geen selectie",
+    "note": {
+      "add": "",
+      "create": ""
+    },
     "pasteImageUrl": "Plak afbeeldings-URL",
     "propertyGroups": {
       "appearance": "Uiterlijk",

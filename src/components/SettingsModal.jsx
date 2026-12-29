@@ -574,6 +574,9 @@ export default function SettingsModal({
 
   if (!isOpen) return null;
 
+  const eventSizeSuffix = eventWidth === 150 ? "" : t("appearance.defaultValueSuffix", " · default: {{value}}", { value: 150 });
+  const eventFontSizeSuffix = eventFontSize === 10 ? "" : t("appearance.defaultValueSuffix", " · default: {{value}}", { value: 10 });
+
   const fontNames = Array.from(
     new Set(
       (fonts || [])
@@ -1147,7 +1150,7 @@ export default function SettingsModal({
               <div className="settings-row">
                 <div className="settings-row-left">
                   <div className="settings-row-label">{t("appearance.eventSize.label", "Event Size")}</div>
-                  <div className="settings-row-description">{t("appearance.eventSize.description", "Control the size of event boxes ({{size}}px{{suffix}}).", { size: eventWidth, suffix: eventWidth === 150 ? "" : " · default: 150" })}</div>
+                  <div className="settings-row-description">{t("appearance.eventSize.description", "Control the size of event boxes ({{size}}px{{suffix}}).", { size: eventWidth, suffix: eventSizeSuffix })}</div>
                 </div>
                 <div className="settings-row-right" style={{ minWidth: 120 }}>
                   <input
@@ -1166,7 +1169,7 @@ export default function SettingsModal({
               <div className="settings-row">
                 <div className="settings-row-left">
                   <div className="settings-row-label">{t("appearance.eventFontSize.label", "Event Font Size")}</div>
-                  <div className="settings-row-description">{t("appearance.eventFontSize.description", "Control the text size inside event boxes ({{size}}px{{suffix}}).", { size: eventFontSize, suffix: eventFontSize === 10 ? "" : " · default: 10" })}</div>
+                  <div className="settings-row-description">{t("appearance.eventFontSize.description", "Control the text size inside event boxes ({{size}}px{{suffix}}).", { size: eventFontSize, suffix: eventFontSizeSuffix })}</div>
                 </div>
                 <div className="settings-row-right" style={{ minWidth: 120 }}>
                   <input

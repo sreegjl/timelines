@@ -2969,10 +2969,10 @@ export default function RightPanel({
                           <div className="note-add-dropdown-backdrop" onClick={() => setIsNoteAddOpen(false)} />
                           <div className="note-add-dropdown">
                             <button type="button" className="note-add-dropdown-item" onClick={() => { setIsNoteAddOpen(false); handleAddNote(); }}>
-                              Create Note
+                              {t("rightPanel.note.create", "Create Note")}
                             </button>
                             <button type="button" className="note-add-dropdown-item" onClick={() => { setIsNoteAddOpen(false); handleAddExistingNote(); }}>
-                              Add Existing Note
+                              {t("rightPanel.note.add", "Add Existing Note")}
                             </button>
                           </div>
                         </>

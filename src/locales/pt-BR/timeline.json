@@ -71,6 +71,11 @@
     "focusHint": "Clique em um período com Shift para fazer isso sem usar o menu",
     "focusSpan": "Focar no período e seus elementos filhos"
   },
+  "defaultElementTitle": {
+    "era": "Nova Era",
+    "event": "Novo Evento",
+    "span": "Novo Período"
+  },
   "elementTypes": {
     "era": "Era",
     "event": "Evento",
@@ -159,12 +164,12 @@
     "useAsLabel": "Usar como rótulo"
   },
   "groupPanel": {
-    "addExistingNote": "",
-    "createNote": "",
-    "elements": "",
-    "hideBand": "",
-    "showBand": "",
-    "visible": ""
+    "addExistingNote": "Adicionar nota existente",
+    "createNote": "Criar nota",
+    "elements": "Elementos",
+    "hideBand": "Ocultar faixa",
+    "showBand": "Mostrar faixa",
+    "visible": "Visível"
   },
   "iconCategories": {
     "arts": "Artes, mídia e jogos",
@@ -285,80 +290,80 @@
     "switchDirection": "Alternar direção"
   },
   "properties": {
-    "add": "",
-    "arcs": "",
-    "artifacts": "",
-    "books": "",
-    "characters": "",
-    "createCustom": "",
-    "delete": "",
-    "edit": "",
-    "editTitle": "",
-    "empty": "",
-    "factions": "",
-    "locations": "",
-    "moveTo": "",
-    "namePlaceholder": "",
-    "nameTaken": "",
-    "newTitle": "",
-    "noMatches": "",
-    "placesEvents": "",
-    "placesEventsHint": "",
+    "add": "Nova propriedade",
+    "arcs": "Arcos",
+    "artifacts": "Artefatos",
+    "books": "Livros",
+    "characters": "Personagens",
+    "createCustom": "Criar personalizada",
+    "delete": "Excluir propriedade",
+    "edit": "Editar propriedade",
+    "editTitle": "EDITAR PROPRIEDADE",
+    "empty": "Ainda não há nada aqui",
+    "factions": "Facções",
+    "locations": "Locais",
+    "moveTo": "Mover para {{name}}",
+    "namePlaceholder": "Espécies, temas...",
+    "nameTaken": "Você já tem uma propriedade com este nome.",
+    "newTitle": "NOVA PROPRIEDADE",
+    "noMatches": "Nenhum resultado",
+    "placesEvents": "Posicionar eventos no mapa",
+    "placesEventsHint": "Para eventos e períodos sem coordenadas próprias",
     "presetFields": {
-      "author": "",
-      "born": "",
-      "coordinates": "",
-      "created": "",
-      "dates": "",
-      "died": "",
-      "founded": "",
-      "leader": "",
-      "owner": "",
-      "published": "",
-      "region": "",
-      "role": "",
-      "theme": ""
+      "author": "Autor",
+      "born": "Nascimento",
+      "coordinates": "Coordenadas",
+      "created": "Criação",
+      "dates": "Datas",
+      "died": "Falecimento",
+      "founded": "Fundação",
+      "leader": "Líder",
+      "owner": "Proprietário",
+      "published": "Publicação",
+      "region": "Região",
+      "role": "Papel",
+      "theme": "Tema"
     },
-    "presets": "",
-    "thisProperty": ""
+    "presets": "Predefinições",
+    "thisProperty": "Esta propriedade"
   },
   "propertyFields": {
-    "add": "",
-    "confirmRemove_one": "",
-    "confirmRemove_many": "",
-    "confirmRemove_other": "",
+    "add": "Adicionar campo",
+    "confirmRemove_one": "Remover {{field}} de {{count}} item?",
+    "confirmRemove_many": "Remover {{field}} de {{count}} de itens?",
+    "confirmRemove_other": "Remover {{field}} de {{count}} itens?",
     "errors": {
-      "coordinates": "",
-      "date": "",
-      "link": "",
-      "number": "",
-      "range": ""
+      "coordinates": "Insira coordenadas como 51.5, -0.12.",
+      "date": "Insira um ano ou uma data.",
+      "link": "Insira um endereço da web.",
+      "number": "Insira um número.",
+      "range": "Insira anos ou datas, com o início anterior ao fim."
     },
-    "fromTimeline": "",
-    "name": "",
-    "namePlaceholder": "",
+    "fromTimeline": "Desta linha do tempo",
+    "name": "Nome do campo",
+    "namePlaceholder": "Nascimento, espécie...",
     "placeholders": {
-      "coordinates": "",
-      "date": "",
-      "end": "",
-      "link": "",
-      "number": "",
-      "start": "",
-      "text": ""
+      "coordinates": "Lat., long.",
+      "date": "Ano ou data",
+      "end": "Fim",
+      "link": "Adicionar link",
+      "number": "Adicionar número",
+      "start": "Início",
+      "text": "Adicionar texto"
     },
-    "remove": "",
-    "title": "",
-    "type": "",
-    "typeChangeWarning_one": "",
-    "typeChangeWarning_many": "",
-    "typeChangeWarning_other": "",
+    "remove": "Remover campo",
+    "title": "Campos",
+    "type": "Tipo de campo",
+    "typeChangeWarning_one": "{{count}} item tem um valor que não será exibido com este tipo. Volte ao tipo anterior para vê-lo novamente.",
+    "typeChangeWarning_many": "{{count}} de itens têm valores que não serão exibidos com este tipo. Volte ao tipo anterior para vê-los novamente.",
+    "typeChangeWarning_other": "{{count}} itens têm valores que não serão exibidos com este tipo. Volte ao tipo anterior para vê-los novamente.",
     "types": {
-      "coordinates": "",
-      "date": "",
-      "link": "",
-      "number": "",
-      "range": "",
-      "text": ""
+      "coordinates": "Coordenadas",
+      "date": "Data",
+      "link": "Link",
+      "number": "Número",
+      "range": "Início e fim",
+      "text": "Texto"
     }
   },
   "relationType": {
@@ -377,7 +382,7 @@
     },
     "branchFrom": "Criar ramificação a partir de",
     "closePanel": "Fechar painel",
-    "coordinatesFrom": "",
+    "coordinatesFrom": "De {{name}}",
     "dateOptions": {
       "aria": "Abrir opções de data",
       "title": "Escolha uma data ou insira uma data dinâmica"
@@ -405,11 +410,15 @@
     "noMatchingSpans": "Nenhum período correspondente",
     "noMatchingTimes": "Nenhum horário correspondente",
     "noSelection": "Nenhuma seleção",
+    "note": {
+      "add": "Vincular existente",
+      "create": "Criar nova"
+    },
     "pasteImageUrl": "Cole a URL da imagem",
     "propertyGroups": {
       "appearance": "Aparência",
       "connections": "Relacionados",
-      "custom": "",
+      "custom": "Personalizadas",
       "date": "Data",
       "location": "Localização",
       "visibility": "Visibilidade"
@@ -433,7 +442,7 @@
   },
   "sidebar": {
     "applyColor": "Aplicar cor aos elementos",
-    "applyColorDisabled": "",
+    "applyColorDisabled": "Defina uma cor primeiro",
     "collapse": "Recolher",
     "collapseSidebar": "Recolher barra lateral",
     "downloadJson": "Baixar .json (somente dados)",
@@ -457,7 +466,7 @@
     "search": {
       "elements": "Pesquisar períodos, eventos e eras...",
       "groups": "Pesquisar grupos...",
-      "property": "",
+      "property": "Pesquisar {{name}}...",
       "tags": "Pesquisar etiquetas..."
     },
     "sections": {
@@ -527,8 +536,8 @@
     "searchExisting": "Pesquisar existentes…"
   },
   "tagPanel": {
-    "type": "",
-    "useAsLabel": ""
+    "type": "Etiqueta",
+    "useAsLabel": "Usar como rótulo"
   },
   "thumbnailFit": {
     "fill": "Preencher",
