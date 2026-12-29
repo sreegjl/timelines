@@ -192,6 +192,7 @@
       "open": "Ouvrir la documentation"
     },
     "durationUnit": {
+      "calendarNote": "",
       "description": "Nom d'une unité de la chronologie dans les durées (p. ex. Ma sur une chronologie MYA). Utilisé tel que saisi, aucun pluriel n'est ajouté.",
       "label": "Unité de durée",
       "placeholder": "ans"

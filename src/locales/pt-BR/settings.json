@@ -192,6 +192,7 @@
       "open": "Abrir documentação"
     },
     "durationUnit": {
+      "calendarNote": "",
       "description": "Nome de uma unidade da linha do tempo nas durações (por exemplo, \"Ma\" em uma linha do tempo em milhões de anos atrás). É usado como digitado, sem plural automático.",
       "label": "Unidade de duração",
       "placeholder": "Anos"

@@ -190,6 +190,7 @@
       "open": "Open Docs"
     },
     "durationUnit": {
+      "calendarNote": "Not used while Calendar View is on, since durations are shown in years, months and days.",
       "description": "What one unit on the timeline is called in durations (e.g., Ma on an MYA timeline). Used as typed, so no plural is added.",
       "label": "Duration Unit",
       "placeholder": "yrs"

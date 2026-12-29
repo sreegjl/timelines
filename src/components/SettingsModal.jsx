@@ -1478,10 +1478,14 @@ export default function SettingsModal({
               </div>
 
               {/* Duration Unit */}
-              <div className="settings-row">
+              <div className={`settings-row${useCalendar ? " is-disabled" : ""}`}>
                 <div className="settings-row-left">
                   <div className="settings-row-label">{t("general.durationUnit.label", "Duration Unit")}</div>
-                  <div className="settings-row-description">{t("general.durationUnit.description", "What one unit on the timeline is called in durations (e.g., Ma on an MYA timeline). Used as typed, so no plural is added.")}</div>
+                  <div className="settings-row-description">
+                    {useCalendar
+                      ? t("general.durationUnit.calendarNote", "Not used while Calendar View is on, since durations are shown in years, months and days.")
+                      : t("general.durationUnit.description", "What one unit on the timeline is called in durations (e.g., Ma on an MYA timeline). Used as typed, so no plural is added.")}
+                  </div>
                 </div>
                 <div className="settings-row-right">
                   <input
@@ -1491,6 +1495,7 @@ export default function SettingsModal({
                     onChange={(e) => setDurationUnit(e.target.value)}
                     placeholder={t("general.durationUnit.placeholder", "yrs")}
                     maxLength={12}
+                    disabled={useCalendar}
                   />
                 </div>
               </div>

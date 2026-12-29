@@ -2179,6 +2179,11 @@
   border-color: var(--ui-muted);
 }
 
+.settings-row.is-disabled .settings-row-label,
+.settings-row.is-disabled .settings-input {
+  opacity: 0.4;
+}
+
 .settings-input-small {
   width: 110px;
   text-align: right;

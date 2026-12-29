@@ -195,6 +195,14 @@ test("noYearZero: 3 BCE to 3 CE lasts 5 years (issue #80)", async () => {
   assert.strictEqual(formatDuration(-3, 3), "6 yrs");
 });
 
+test("a custom duration unit doesn't rename calendar years (issue #98)", async () => {
+  const { parseTimelineInput, formatDuration } = await load();
+  const start = parseTimelineInput("03/02/2025", "DMY").value;
+  const end = parseTimelineInput("29/12/2026", "DMY").value;
+  assert.strictEqual(formatDuration(start, end, true, false, "day"), "1 yr, 10 mos, 26 days");
+  assert.strictEqual(formatDuration(0, 2.3, false, false, "Ma"), "2.3 Ma");
+});
+
 test("parseTimelineInput reads written-out dates in any order", async () => {
   const { parseTimelineInput } = await load();
   for (const raw of ["3 August 1992", "August 3, 1992", "Aug. 3rd 1992", "Monday, 3 August 1992",

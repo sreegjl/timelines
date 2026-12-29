@@ -403,7 +403,7 @@ export const formatDuration = (start, end, useCalendar = false, hideDecimals = f
 
   const parts = [];
   const years = Math.floor(months / 12);
-  if (years) parts.push(withUnit(years, unitLabel));
+  if (years) parts.push(plural(years, "yr"));
   if (months - years * 12) parts.push(plural(months - years * 12, "mo"));
   if (days) parts.push(plural(days, "day"));
   return parts.length ? parts.join(", ") : "0 days";

@@ -190,6 +190,7 @@
       "open": "Documentatie openen"
     },
     "durationUnit": {
+      "calendarNote": "",
       "description": "Hoe één eenheid op de tijdlijn wordt genoemd in duur (bijv. Ma op een MYA-tijdlijn). Wordt gebruikt zoals getypt, dus er wordt geen meervoud toegevoegd.",
       "label": "Duureenheid",
       "placeholder": "jr"
