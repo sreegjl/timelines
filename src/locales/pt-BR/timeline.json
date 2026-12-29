@@ -73,8 +73,8 @@
   },
   "defaultElementTitle": {
     "era": "Nova Era",
-    "event": "Novo Período",
-    "span": "Novo Evento"
+    "event": "Novo Evento",
+    "span": "Novo Período"
   },
   "elementTypes": {
     "era": "Era",
