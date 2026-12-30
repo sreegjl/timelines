@@ -63,6 +63,25 @@ export function getGroupPaths(groups) {
   return new Map(resolveGroups(groups ?? []).map((group) => [group.id, group.path]));
 }
 
+// Without a band there is no bar to collapse into, or to expand from
+export const isCollapsedGroup = (group) => group.collapsed === true && !group.hideBand;
+
+export function setGroupsCollapsed(groups, groupIds, isCollapsed) {
+  const ids = new Set(groupIds);
+  return groups.map((group) => {
+    if (!ids.has(group.id)) return group;
+    const { collapsed: _collapsed, ...rest } = group;
+    return isCollapsed ? { ...rest, collapsed: true } : rest;
+  });
+}
+
+// The collapsed groups to open before a group shows, or what is in it with `includeSelf`
+export function getCollapsedAncestors(groups, groupId, { includeSelf = false } = {}) {
+  const ids = new Set(getGroupAncestors(groupId, getGroupParents(groups)));
+  if (includeSelf) ids.add(groupId);
+  return groups.filter((group) => ids.has(group.id) && isCollapsedGroup(group)).map((group) => group.id);
+}
+
 export function getGroupSubtreeIds(groups, groupId) {
   const parents = getGroupParents(groups);
   return new Set(groups

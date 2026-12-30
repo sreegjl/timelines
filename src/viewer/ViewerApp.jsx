@@ -15,6 +15,7 @@ import { setViewerPackage, getPackageNote, resolvePackageAssetSrc } from "../uti
 import { ensureUniqueElementIds } from "../utils/idUtils";
 import { setActiveDateFormat, getActiveDateFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "../utils/dateUtils";
 import { parseFilterQuery } from "../utils/filterUtils";
+import { setGroupsCollapsed } from "../utils/groupUtils";
 
 const DEFAULT_GROUP_ID = "g-main";
 const SIDEBAR_WIDTH = 350;
@@ -503,6 +504,12 @@ export default function ViewerApp() {
     });
   }, []);
 
+  const handleSetGroupsCollapsed = useCallback((groupIds, isCollapsed) => {
+    setTimelineData((prev) => prev?.file?.groups
+      ? { ...prev, file: { ...prev.file, groups: setGroupsCollapsed(prev.file.groups, groupIds, isCollapsed) } }
+      : prev);
+  }, []);
+
   const handleToggleTag = useCallback((tag) => {
     setActiveTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]);
   }, []);
@@ -744,6 +751,7 @@ export default function ViewerApp() {
               onSelect={handleSelect}
               selectedGroupId={selectedGroupId}
               onSelectGroup={handleSelectGroup}
+              onSetGroupsCollapsed={handleSetGroupsCollapsed}
               selectedTag={selectedTag}
               onSelectTag={handleSelectTag}
               timelineData={filteredTimelineData}

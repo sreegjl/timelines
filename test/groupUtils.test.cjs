@@ -118,3 +118,18 @@ test("getElementsRange and countOutsideRange read events and spans", async () =>
   assert.strictEqual(countOutsideRange(elements, { start: { value: 1940 } }), 1);
   assert.strictEqual(countOutsideRange(elements, undefined), 0);
 });
+
+test("collapsing keeps other settings, and needs a band to collapse into", async () => {
+  const { getCollapsedAncestors, isCollapsedGroup, setGroupsCollapsed } = await load();
+  const groups = [
+    { id: "europe", title: "Europe" },
+    { id: "france", title: "France", parentId: "europe" },
+    { id: "paris", title: "Paris", parentId: "france" },
+  ];
+  const collapsed = setGroupsCollapsed(groups, ["europe", "paris"], true);
+  assert.deepStrictEqual(collapsed.map(isCollapsedGroup), [true, false, true]);
+  assert.deepStrictEqual(getCollapsedAncestors(collapsed, "paris"), ["europe"]);
+  assert.deepStrictEqual(getCollapsedAncestors(collapsed, "paris", { includeSelf: true }), ["europe", "paris"]);
+  assert.deepStrictEqual(setGroupsCollapsed(collapsed, ["europe", "paris"], false), groups);
+  assert.strictEqual(isCollapsedGroup({ collapsed: true, hideBand: true }), false);
+});

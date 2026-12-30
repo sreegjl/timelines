@@ -185,3 +185,17 @@ test("curved arrows into one edge keep the order of where they come from", async
   const [fromHigh, fromLow] = buildConnectionArrows([{ fromId: "high", toId: "target" }, { fromId: "low", toId: "target" }], boxes);
   assert.ok(fromHigh.tip.y < fromLow.tip.y);
 });
+
+test("redirectPairs points connections at the bar their event is collapsed into", async () => {
+  const { redirectPairs } = await load();
+  const pairs = [
+    { fromId: "a", toId: "x", reversed: false },
+    { fromId: "b", toId: "x", reversed: false },
+    { fromId: "a", toId: "b", reversed: false },
+    { fromId: "x", toId: "y", reversed: true },
+  ];
+  assert.deepStrictEqual(redirectPairs(pairs, new Map([["a", "bar"], ["b", "bar"]])), [
+    { fromId: "bar", toId: "x", reversed: false },
+    { fromId: "x", toId: "y", reversed: true },
+  ]);
+});

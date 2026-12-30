@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { PaintBucket, Plus, Square, SquareDashed, Trash2 } from "lucide-react";
-import { isFittedGroup } from "../utils/groupUtils";
+import { ChevronsDownUp, ChevronsUpDown, PaintBucket, Plus, Square, SquareDashed, Trash2 } from "lucide-react";
+import { isCollapsedGroup, isFittedGroup } from "../utils/groupUtils";
 
 export function ApplyColorMenuItem({ hasColor, onClick }) {
   const { t } = useTranslation("timeline");
@@ -17,13 +17,20 @@ export function ApplyColorMenuItem({ hasColor, onClick }) {
   );
 }
 
-export default function GroupMenuItems({ group, canDelete, onAction, onApplyColorToElements, onUpdateGroup, onDeleteGroup, onAddGroup }) {
+export default function GroupMenuItems({ group, canDelete, onAction, onApplyColorToElements, onUpdateGroup, onDeleteGroup, onAddGroup, onToggleCollapsed }) {
   const { t } = useTranslation("timeline");
   const isFitted = isFittedGroup(group);
   const showLabel = isFitted ? t("groupPanel.showOutline", "Show Outline") : t("groupPanel.showBand", "Show Band");
   const hideLabel = isFitted ? t("groupPanel.hideOutline", "Hide Outline") : t("groupPanel.hideBand", "Hide Band");
+  const isCollapsed = isCollapsedGroup(group);
   return (
     <>
+      {onToggleCollapsed && (
+        <button className="context-menu-item" onClick={() => onAction(() => onToggleCollapsed(group.id))}>
+          {isCollapsed ? <ChevronsUpDown size={16} /> : <ChevronsDownUp size={16} />}
+          <span>{isCollapsed ? t("groupPanel.expand", "Expand Group") : t("groupPanel.collapse", "Collapse Group")}</span>
+        </button>
+      )}
       <button className="context-menu-item" onClick={() => onAction(() => onAddGroup?.(group.id))}>
         <Plus size={16} />
         <span>{t("groupPanel.addInside", "Add Group Inside")}</span>

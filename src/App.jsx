@@ -55,7 +55,7 @@ import { TimelineColorsContext, collectTimelineColors } from "./hooks/useColorPa
 import { findLinkTarget, normalizeListing } from "./utils/timelineLinks";
 import { useNoteContents } from "./hooks/useNoteContents";
 import { pruneLegPaths } from "./utils/mapRoutes";
-import { GROUP_FIT, findGroupByName, getFittedLayout, getGroupAncestors, getGroupParents, moveGroup, removeGroup } from "./utils/groupUtils";
+import { GROUP_FIT, findGroupByName, getFittedLayout, getGroupAncestors, getGroupParents, moveGroup, removeGroup, setGroupsCollapsed } from "./utils/groupUtils";
 import "./styles/index.css";
 
 const DEFAULT_GROUP_ID = "g-main";
@@ -967,6 +967,18 @@ function App() {
       return updatedData;
     });
   };
+
+  const handleSetGroupsCollapsed = useCallback((groupIds, isCollapsed) => {
+    setTimelineData((prevData) => {
+      if (!prevData?.file?.groups) return prevData;
+      const updatedData = {
+        ...prevData,
+        file: { ...prevData.file, groups: setGroupsCollapsed(prevData.file.groups, groupIds, isCollapsed) },
+      };
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  }, [saveCurrentTimeline]);
 
   const handleReplaceTagItem = (item) => {
     setTimelineData((prevData) => {
@@ -3217,6 +3229,7 @@ function App() {
               onSelectTag={handleSelectTag}
               onApplyColorToElements={handleApplyColorToElements}
               onUpdateGroup={handleUpdateGroup}
+              onSetGroupsCollapsed={handleSetGroupsCollapsed}
               onAddGroup={handleAddGroup}
               onDeleteGroup={handleDeleteGroup}
               timelineData={filteredTimelineData}

@@ -18,14 +18,14 @@ import {
   getReadableTextColor,
   monthLabels,
 } from "../utils/timelineUtils";
-import { GROUP_RANGE, getHiddenGroupIds, isFittedGroup, packOutward, resolveGroups } from "../utils/groupUtils";
+import { GROUP_RANGE, getCollapsedAncestors, getGroupSubtreeIds, getHiddenGroupIds, isCollapsedGroup, isFittedGroup, packOutward, resolveGroups } from "../utils/groupUtils";
 import { getEventFontVars, getSpanFontSize, resolveElementFontSize } from "../utils/elementFont";
 import { isFontReady, watchFontLoad } from "../utils/fontGate";
 import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, fractionalYearToDate, daysInMonth, todayFractionalYear, displayDateTimeLabel, formatDuration, formatTimeSince, axisToDisplayYear } from "../utils/dateUtils";
 import GroupMenuItems from "./GroupMenuItems";
 import { withAlpha, blendColors, normalizeColor } from "../utils/colorUtils";
 import { parseFilterQuery, matchesFilter, tokenizeFilterQuery, buildFilterContext, filterUsesNotes, normalizeTag, quoteFilterValue } from "../utils/filterUtils";
-import { FileJson, Image, Video, Settings, Plus, Minus, CopyPlus, Trash2, Edit2, ListFilter, Play, Pause, Tag, Eye, EyeOff, Map as MapIcon, MapPin, GanttChartSquare, Table2, ExternalLink, HelpCircle, Maximize2, X, History, Crosshair, ArrowLeftRight, Repeat, SlidersHorizontal, RotateCw } from "lucide-react";
+import { FileJson, Image, Video, Settings, Plus, Minus, CopyPlus, Trash2, Edit2, ListFilter, Play, Pause, Tag, Eye, EyeOff, Map as MapIcon, MapPin, GanttChartSquare, Table2, ExternalLink, HelpCircle, Maximize2, X, History, Crosshair, ArrowLeftRight, Repeat, SlidersHorizontal, RotateCw, ChevronDown, ChevronRight } from "lucide-react";
 import { ICON_MAP, getPropertyIcon } from "../config/elementIcons";
 import { drawTitleWatermark, saveExportFile } from "../utils/exportUtils";
 import { DETAIL_MIN, DETAIL_MAX, clamp } from "../utils/sliderUtils";
@@ -35,7 +35,7 @@ import { setLegPath } from "../utils/mapRoutes";
 import { getPlaces, getPropertyMarkers, withPlaceCoords } from "../utils/propertyMarkers";
 import { getExtraParents } from "../utils/spanLinks";
 import { getTagProperties } from "../utils/tagDetails";
-import { ARROW_HEAD_LENGTH, buildConnectionArrows, buildConnectionPairs, fitDashLength } from "../utils/connections";
+import { ARROW_HEAD_LENGTH, buildConnectionArrows, buildConnectionPairs, fitDashLength, redirectPairs } from "../utils/connections";
 
 const FILTER_HISTORY_KEY = "timelines-filter-query-history";
 const PLAYBACK_PREFS_KEY = "timelines-playback-prefs";
@@ -507,6 +507,9 @@ function creepProgress(from, to, stage, report) {
 const splitTrim = (spanHeight) => Math.floor((spanHeight - 1) / 2);
 
 const BAND_OUTLINE_REACH_PX = 5;
+// Both borders, which are drawn outside a band's size; must match --timeline-line-thickness
+const BAND_BORDERS_PX = 6;
+const isInRect = (rect, x, y, reach = 0) => x >= rect.left - reach && x <= rect.right + reach && y >= rect.top - reach && y <= rect.bottom + reach;
 const SELECTION_SLIDE_MS = 500;
 
 const TimelineView = forwardRef(function TimelineView({
@@ -516,6 +519,7 @@ const TimelineView = forwardRef(function TimelineView({
   onSelectGroup,
   onApplyColorToElements,
   onUpdateGroup,
+  onSetGroupsCollapsed,
   onDeleteGroup,
   onAddGroup,
   timelineData,
@@ -593,6 +597,7 @@ const TimelineView = forwardRef(function TimelineView({
   const prevCalculatedHeightRef = useRef(null);
   const isPanningRef = useRef(false);
   const canvasPressRef = useRef(null);
+  const toggledGroupRef = useRef(null);
   const groupSlideRafRef = useRef(null);
   const lastPanPositionRef = useRef({ x: 0, y: 0 });
   // Live Alt+Scroll detail level, committed to the file once scrolling stops
@@ -776,6 +781,7 @@ const TimelineView = forwardRef(function TimelineView({
     spanMergePlacement,
     finalSpans,
     finalEvents,
+    collapsedItems,
     finalEras,
     PX_PER_YEAR,
     timelineWidth,
@@ -1026,6 +1032,7 @@ const TimelineView = forwardRef(function TimelineView({
         spanMergePlacement: {},
         finalSpans: [],
         finalEvents: [],
+        collapsedItems: [],
         finalEras: [],
         PX_PER_YEAR,
         timelineWidth,
@@ -1128,6 +1135,8 @@ const TimelineView = forwardRef(function TimelineView({
     const GROUP_FIT_TITLE_HEIGHT = 20;
     const GROUP_FIT_TITLE_MAX_SCALE = 1.3;
     const GROUP_FIT_TITLE_MAX_WIDTH = 220;
+    const COLLAPSED_GROUP_HEIGHT = 24;
+    const GROUP_TOGGLE_WIDTH = 13;
     const EMPTY_GROUP_HEIGHT = EVENT_MIN_HEIGHT;
     // wide enough for the tick labels below the line
     const GROUP_LINE_CLEARANCE = 34;
@@ -1215,7 +1224,7 @@ const TimelineView = forwardRef(function TimelineView({
     };
     const measureGroupTitle = (title) => {
       spanLabelCtx.font = `600 10px ${resolvedFont}`;
-      return Math.min(GROUP_FIT_TITLE_MAX_WIDTH, (spanLabelCtx.measureText(title).width + 14) * GROUP_FIT_TITLE_MAX_SCALE + 6);
+      return Math.min(GROUP_FIT_TITLE_MAX_WIDTH, (spanLabelCtx.measureText(title).width + 14 + GROUP_TOGGLE_WIDTH) * GROUP_FIT_TITLE_MAX_SCALE + 6);
     };
 
     const lineOutward = (a, b) => (a.belowLine
@@ -1234,6 +1243,7 @@ const TimelineView = forwardRef(function TimelineView({
           right: Math.max(span.left + span.width, span.labelRight),
           top: span.top,
           bottom: span.top + (span.spanHeight ?? 20),
+          item: span,
           isDrawn: span.width > 0,
         })),
         ...tempEvents.map((event) => ({
@@ -1241,6 +1251,7 @@ const TimelineView = forwardRef(function TimelineView({
           right: event._x + event._boxWidth / 2,
           top: event.top,
           bottom: event.top + (event._boxHeight || 29),
+          item: event,
           isDrawn: event._x >= drawnStartPx && event._x <= drawnEndPx,
         })),
       ].filter((item) => item.isDrawn || !isFitted);
@@ -1271,6 +1282,11 @@ const TimelineView = forwardRef(function TimelineView({
         ...placedChildren.map((child) => ({ left: child.left, right: child.right, top: child.bandTop, bottom: child.bandTop + child.contentHeight })),
       ];
       const hasItems = contents.length > 0;
+      const isCollapsed = isCollapsedGroup(group);
+      const allItems = [
+        ...itemBoxes.filter((box) => box.isDrawn).map((box) => box.item),
+        ...placedChildren.flatMap((child) => child.allItems),
+      ];
       const isTitleShown = isFitted && !group.hideBand && Boolean(group.title);
       const titleHeight = isTitleShown ? GROUP_FIT_TITLE_HEIGHT : 0;
       let contentHeight = EMPTY_GROUP_HEIGHT + titleHeight;
@@ -1296,7 +1312,8 @@ const TimelineView = forwardRef(function TimelineView({
         left = hasItems ? Math.min(left, rangeEdges.left) : rangeEdges.left;
         right = hasItems ? Math.max(right, rangeEdges.right) : rangeEdges.right;
       }
-      if (isTitleShown) right = Math.max(right, left + measureGroupTitle(group.title));
+      if (isTitleShown) right = Math.max(right, left + measureGroupTitle(isCollapsed ? `${group.title} ${allItems.length}` : group.title));
+      if (isCollapsed) contentHeight = COLLAPSED_GROUP_HEIGHT;
 
       return {
         id: group.id,
@@ -1309,9 +1326,12 @@ const TimelineView = forwardRef(function TimelineView({
         visible: group.visible !== false,
         belowLine: isBelowLine,
         isFitted,
-        tempSpans,
-        tempEvents,
-        children: placedChildren,
+        isCollapsed,
+        canCollapse: isCollapsed || hasItems,
+        allItems,
+        tempSpans: isCollapsed ? [] : tempSpans,
+        tempEvents: isCollapsed ? [] : tempEvents,
+        children: isCollapsed ? [] : placedChildren,
         // Without items or a range, a fitted group has no dates to sit at
         isShown: hasItems || ((!isFitted || rangeEdges !== null) && file?.autoHideEmptyGroups !== true),
         contentHeight,
@@ -1405,14 +1425,20 @@ const TimelineView = forwardRef(function TimelineView({
     [...aboveLineLayouts, ...belowLineLayouts].forEach((group) => finishGroup(group, BASE_LINE_Y - TEMP_BASE_LINE_Y));
     groupLayouts.sort((a, b) => a.depth - b.depth || (a.order ?? 0) - (b.order ?? 0));
 
-    const spanChildPlacement = globalSpanChildPlacement;
-    const spanMergePlacement = globalSpanMergePlacement;
     const finalSpans = [];
     const finalEvents = [];
+    const collapsedItems = [];
     groupLayouts.forEach((group) => {
       finalSpans.push(...group.finalSpans);
       finalEvents.push(...group.finalEvents);
+      if (group.isCollapsed) collapsedItems.push(...group.allItems.map((item) => ({ item, barId: group.id })));
     });
+    // Without its parent drawn, an extending span is drawn as a plain one
+    const collapsedIds = new Set(collapsedItems.map(({ item }) => item.id));
+    const spanChildPlacement = Object.fromEntries(
+      Object.entries(globalSpanChildPlacement).filter(([, placement]) => !collapsedIds.has(placement.parentId))
+    );
+    const spanMergePlacement = globalSpanMergePlacement;
 
     const tlStartPx = file.start != null ? yearToPx(file.start) : null;
     const tlEndPx = file.end != null ? yearToPx(file.end) : null;
@@ -1470,6 +1496,7 @@ const TimelineView = forwardRef(function TimelineView({
       spanMergePlacement,
       finalSpans,
       finalEvents,
+      collapsedItems,
       finalEras,
       PX_PER_YEAR,
       timelineWidth,
@@ -1700,7 +1727,15 @@ const TimelineView = forwardRef(function TimelineView({
 
     return tops;
   }, [finalSpans, spanChildPlacement, finalSpanById]);
-  const connectionPairs = useMemo(() => buildConnectionPairs([...finalSpans, ...finalEvents]), [finalSpans, finalEvents]);
+  const collapsedBarByItemId = useMemo(() => new Map(collapsedItems.map(({ item, barId }) => [item.id, barId])), [collapsedItems]);
+  const spanColorById = useMemo(
+    () => new Map([...finalSpans, ...collapsedItems.map(({ item }) => item)].map((item) => [item.id, item.color])),
+    [finalSpans, collapsedItems]
+  );
+  const connectionPairs = useMemo(
+    () => redirectPairs(buildConnectionPairs([...finalSpans, ...finalEvents, ...collapsedItems.map(({ item }) => item)]), collapsedBarByItemId),
+    [finalSpans, finalEvents, collapsedItems, collapsedBarByItemId]
+  );
   // A parent that ended before the child starts gets a line across the gap instead of a branch connector
   const { branchLinks, gapRelationPairs } = useMemo(() => {
     const links = [];
@@ -1795,7 +1830,14 @@ const TimelineView = forwardRef(function TimelineView({
       if (!drawn) continue;
       const stem = groupLayoutById.get(event.groupId)?.belowLine ? "top" : "bottom";
       boxes.set(event.id, { left: event._x - drawn.width / 2, width: drawn.width, top: event.top, height: drawn.height, stem });
-      colors.set(event.id, event.color || finalSpanById.get(event.parents?.[0])?.color);
+      colors.set(event.id, event.color || spanColorById.get(event.parents?.[0]));
+    }
+    for (const group of groupLayouts) {
+      if (!group.isCollapsed) continue;
+      const left = Math.max(0, group.left);
+      boxes.set(group.id, { left, width: Math.min(timelineWidth, group.right + BAND_BORDERS_PX) - left, top: group.extentTop, height: group.contentHeight + BAND_BORDERS_PX });
+      // group colors are often too pale for a thin line
+      colors.set(group.id, group.allItems.find((item) => item.color)?.color || group.bgColor);
     }
     return buildConnectionArrows([...connectionPairs, ...gapRelationPairs], boxes, { curved: file?.curvedConnections === true }).map((arrow) => ({
       ...arrow,
@@ -1803,7 +1845,7 @@ const TimelineView = forwardRef(function TimelineView({
       // like branch connectors, a relation line takes the child's color
       color: colors.get(arrow.plain ? arrow.toId : arrow.fromId) || "var(--secondary-text)",
     }));
-  }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById, file?.curvedConnections]);
+  }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, spanColorById, groupLayouts, groupLayoutById, timelineWidth, file?.curvedConnections]);
   // Parents come before their children, so the innermost match for a point is the last one
   const groupBandBoxes = useMemo(() => groupLayouts.map((group) => ({
     groupId: group.id,
@@ -1894,6 +1936,18 @@ const TimelineView = forwardRef(function TimelineView({
     prevCalculatedHeightRef.current = calculatedHeight;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calculatedHeight]);
+
+  // A toggled group keeps its title under the pointer
+  useLayoutEffect(() => {
+    const anchor = toggledGroupRef.current;
+    if (!anchor) return;
+    const box = groupBandBoxes.find((item) => item.groupId === anchor.groupId);
+    if (!box || groupLayoutById.get(anchor.groupId)?.isCollapsed !== anchor.isCollapsed) return;
+    toggledGroupRef.current = null;
+    translateRef.current.y = anchor.screenY - box.top * scaleRef.current;
+    applyTransform();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupBandBoxes, groupLayoutById]);
 
   // Re-anchor horizontal pan after a detail level change rescales time spacing
   useLayoutEffect(() => {
@@ -2917,6 +2971,21 @@ const TimelineView = forwardRef(function TimelineView({
     };
   }, [onZoomChange, timelineWidth, isPlaying]);
 
+  // Selecting something inside a collapsed group opens it, once per selection so the group can be collapsed again
+  const revealedSelectionRef = useRef(null);
+  useEffect(() => {
+    const selectionKey = selectedId ?? selectedGroupId;
+    if (!selectionKey) revealedSelectionRef.current = null;
+    if (!selectionKey || showMap || revealedSelectionRef.current === selectionKey) return;
+    const item = [...finalSpans, ...finalEvents, ...collapsedItems.map((entry) => entry.item)].find(({ id }) => id === selectedId);
+    // A new element can be selected before it is laid out
+    if (selectedId && !item) return;
+    revealedSelectionRef.current = selectionKey;
+    const collapsedIds = getCollapsedAncestors(file?.groups ?? [], item?.groupId ?? selectedGroupId, { includeSelf: Boolean(item) });
+    if (collapsedIds.length > 0) onSetGroupsCollapsed(collapsedIds, false);
+  }, [selectedId, selectedGroupId, showMap, file, finalSpans, finalEvents, collapsedItems, onSetGroupsCollapsed]);
+  const isSelectionCollapsed = collapsedBarByItemId.has(selectedId);
+
   // Pan to selected item with smooth animation
   useLayoutEffect(() => {
     if (showMap || !selectedId) return;
@@ -2998,7 +3067,7 @@ const TimelineView = forwardRef(function TimelineView({
 
     let rafId = requestAnimationFrame(animate);
     return () => { if (rafId) cancelAnimationFrame(rafId); };
-  }, [selectedId, showMap, isRightPanelOpen, isLeftPanelOpen]);
+  }, [selectedId, isSelectionCollapsed, showMap, isRightPanelOpen, isLeftPanelOpen]);
 
   // Scrollbar position to selected element's year in map view
   useEffect(() => {
@@ -3557,8 +3626,9 @@ const TimelineView = forwardRef(function TimelineView({
   // Bands sit below the eras layer and never receive clicks, so hit-test their outline and title
   const groupIdAtBandHandle = (x, y) => {
     for (const band of [...(groupBandsRef.current?.children ?? [])].reverse()) {
+      if (band.classList.contains("is-collapsed") && isInRect(band.getBoundingClientRect(), x, y)) return band.dataset.groupId;
       const label = band.querySelector(".group-band-label")?.getBoundingClientRect();
-      if (label && x >= label.left && x <= label.right && y >= label.top && y <= label.bottom) return band.dataset.groupId;
+      if (label && isInRect(label, x, y)) return band.dataset.groupId;
       const box = band.getBoundingClientRect();
       const reach = Math.min(BAND_OUTLINE_REACH_PX, box.height / 4);
       const isNear = x >= box.left - reach && x <= box.right + reach && y >= box.top - reach && y <= box.bottom + reach;
@@ -3566,6 +3636,26 @@ const TimelineView = forwardRef(function TimelineView({
       if (isNear && !isInside) return band.dataset.groupId;
     }
     return null;
+  };
+
+  const groupIdAtToggle = (x, y) => {
+    const toggle = [...(groupBandsRef.current?.querySelectorAll(".group-band-toggle") ?? [])]
+      .findLast((node) => isInRect(node.getBoundingClientRect(), x, y, 3));
+    return toggle?.closest(".group-bg-band").dataset.groupId ?? null;
+  };
+
+  const toggleGroupCollapsed = (groupId) => {
+    const box = groupBandBoxes.find((item) => item.groupId === groupId);
+    if (!box) return;
+    const isCollapsed = !groupLayoutById.get(groupId).isCollapsed;
+    if (isCollapsed) {
+      const insideIds = getGroupSubtreeIds(file?.groups ?? [], groupId);
+      const selectedItem = finalSpanById.get(selectedId) ?? finalEvents.find((event) => event.id === selectedId);
+      const isSelectionInside = selectedItem ? insideIds.has(selectedItem.groupId) : selectedGroupId !== groupId && insideIds.has(selectedGroupId);
+      if (isSelectionInside) handleSelect(null);
+    }
+    toggledGroupRef.current = { groupId, isCollapsed, screenY: translateRef.current.y + box.top * scaleRef.current };
+    onSetGroupsCollapsed([groupId], isCollapsed);
   };
 
   const isCanvasTarget = (e) => e.target === e.currentTarget || Boolean(e.target.closest(".timeline, .grid-year-labels-overlay"));
@@ -3580,6 +3670,12 @@ const TimelineView = forwardRef(function TimelineView({
     if (!isCanvasTarget(e)) return;
     const press = canvasPressRef.current;
     const wasDragged = press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4;
+    const toggledId = wasDragged ? null : groupIdAtToggle(e.clientX, e.clientY);
+    if (toggledId) {
+      stopPlayback();
+      toggleGroupCollapsed(toggledId);
+      return;
+    }
     const groupId = onSelectGroup && !wasDragged ? groupIdAtBandHandle(e.clientX, e.clientY) : null;
     if (groupId) {
       stopPlayback();
@@ -3756,6 +3852,59 @@ const TimelineView = forwardRef(function TimelineView({
     }
   }, [downloadPngTrigger]);
 
+  const scrollToGroupId = (groupId) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const box = groupBandBoxes.find((b) => b.groupId === groupId);
+    if (!box) {
+      const collapsedIds = getCollapsedAncestors(file?.groups ?? [], groupId);
+      if (collapsedIds.length === 0) return;
+      pendingGroupScrollRef.current = groupId;
+      onSetGroupsCollapsed(collapsedIds, false);
+      return;
+    }
+    const scale = scaleRef.current;
+    const centerY = box.top + box.height / 2;
+    const startX = translateRef.current.x;
+    const startY = translateRef.current.y;
+    const { minX, maxX, range } = getPanBounds(container);
+    const targetX = box.isFitted
+      ? Math.min(maxX, Math.max(minX, container.clientWidth / 2 + sliderOffset / 2 - ((box.left + box.right) / 2) * scale))
+      : startX;
+    const targetY = container.clientHeight / 2 - centerY * scale;
+    const startTime = performance.now();
+    let lastX = startX;
+    let lastY = startY;
+    cancelAnimationFrame(groupSlideRafRef.current);
+    cancelAnimationFrame(panMomentumRafRef.current);
+    panMomentumRafRef.current = null;
+    const animate = (now) => {
+      // Something else moved the view, so let it win
+      if (translateRef.current.x !== lastX || translateRef.current.y !== lastY || scaleRef.current !== scale) return;
+      const progress = Math.min(Math.max(0, now - startTime) / SELECTION_SLIDE_MS, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      lastX = startX + (targetX - startX) * eased;
+      lastY = startY + (targetY - startY) * eased;
+      translateRef.current.x = lastX;
+      translateRef.current.y = lastY;
+      applyTransform();
+      if (range > 0) queueSliderValue(Math.min(100, Math.max(0, ((maxX - lastX) / range) * 100)));
+      if (progress < 1) groupSlideRafRef.current = requestAnimationFrame(animate);
+    };
+    groupSlideRafRef.current = requestAnimationFrame(animate);
+  };
+  const scrollToGroupRef = useRef(scrollToGroupId);
+  scrollToGroupRef.current = scrollToGroupId;
+
+  // Opening the groups around it rebuilds the layout, so scroll once it has rendered
+  const pendingGroupScrollRef = useRef(null);
+  useEffect(() => {
+    const groupId = pendingGroupScrollRef.current;
+    if (!groupId || !groupBandBoxes.some((box) => box.groupId === groupId)) return;
+    pendingGroupScrollRef.current = null;
+    scrollToGroupRef.current(groupId);
+  }, [groupBandBoxes]);
+
   useImperativeHandle(ref, () => ({
     captureCardSnapshot: (options) => {
       const timelineEl = timelineRef.current;
@@ -3848,42 +3997,8 @@ const TimelineView = forwardRef(function TimelineView({
     },
     scrollToElement: (elementId) => scrollToElementRef.current(elementId),
 
-    scrollToGroup: (groupId) => {
-      const container = containerRef.current;
-      if (!container) return;
-      const box = groupBandBoxes.find((b) => b.groupId === groupId);
-      if (!box) return;
-      const scale = scaleRef.current;
-      const centerY = box.top + box.height / 2;
-      const startX = translateRef.current.x;
-      const startY = translateRef.current.y;
-      const { minX, maxX, range } = getPanBounds(container);
-      const targetX = box.isFitted
-        ? Math.min(maxX, Math.max(minX, container.clientWidth / 2 + sliderOffset / 2 - ((box.left + box.right) / 2) * scale))
-        : startX;
-      const targetY = container.clientHeight / 2 - centerY * scale;
-      const startTime = performance.now();
-      let lastX = startX;
-      let lastY = startY;
-      cancelAnimationFrame(groupSlideRafRef.current);
-      cancelAnimationFrame(panMomentumRafRef.current);
-      panMomentumRafRef.current = null;
-      const animate = (now) => {
-        // Something else moved the view, so let it win
-        if (translateRef.current.x !== lastX || translateRef.current.y !== lastY || scaleRef.current !== scale) return;
-        const progress = Math.min(Math.max(0, now - startTime) / SELECTION_SLIDE_MS, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        lastX = startX + (targetX - startX) * eased;
-        lastY = startY + (targetY - startY) * eased;
-        translateRef.current.x = lastX;
-        translateRef.current.y = lastY;
-        applyTransform();
-        if (range > 0) queueSliderValue(Math.min(100, Math.max(0, ((maxX - lastX) / range) * 100)));
-        if (progress < 1) groupSlideRafRef.current = requestAnimationFrame(animate);
-      };
-      groupSlideRafRef.current = requestAnimationFrame(animate);
-    },
-  }), [exportTop, exportBottom, yearToPx, timelineWidth, file, TIMELINE_PADDING, PX_PER_YEAR, compressedMin, compressedMax, decompressYear, groupBandBoxes, sliderOffset]);
+    scrollToGroup: (groupId) => scrollToGroupRef.current(groupId),
+  }), [exportTop, exportBottom, yearToPx, timelineWidth, file, TIMELINE_PADDING, PX_PER_YEAR, compressedMin, compressedMax, decompressYear]);
 
   // Reapply transform when timeline DOM is recreated after switching back from map view
   useLayoutEffect(() => {
@@ -4563,11 +4678,13 @@ const TimelineView = forwardRef(function TimelineView({
               const bandBorderColor = withAlpha(group.bgColor || resolvedActiveBg, 0.86);
               const bandBorder = `var(--timeline-line-thickness) solid ${bandBorderColor}`;
               const bandLabelTextColor = getReadableTextColor(normalizeColor(group.bgColor || resolvedActiveBg));
+              const canToggle = group.canCollapse && !drawAllForExport;
+              const GroupToggleIcon = group.isCollapsed ? ChevronRight : ChevronDown;
               return (
                 <div
                   key={`group-bg-${group.id}`}
                   data-group-id={group.id}
-                  className={`group-bg-band${group.isFitted ? " is-fitted" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
+                  className={`group-bg-band${group.isFitted ? " is-fitted" : ""}${group.isCollapsed ? " is-collapsed" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
                   style={{
                     ...(group.isFitted && { left: `${box.left}px`, width: `${box.right - box.left}px`, right: "auto" }),
                     top: `${box.top}px`,
@@ -4581,7 +4698,9 @@ const TimelineView = forwardRef(function TimelineView({
                       className="group-band-label"
                       style={{ backgroundColor: bandBorderColor, color: bandLabelTextColor }}
                     >
-                      {group.title}
+                      {canToggle && <GroupToggleIcon className="group-band-toggle" size={11} strokeWidth={2.5} />}
+                      <span className="group-band-title">{group.title}</span>
+                      {group.isCollapsed && <span className="group-band-count">{group.allItems.length}</span>}
                     </span>
                   )}
                 </div>
@@ -4728,8 +4847,7 @@ const TimelineView = forwardRef(function TimelineView({
                     if ((file.start != null && event.date < file.start) || (file.end != null && event.date > file.end)) return null;
                     if (!isEventDrawn(event)) return null;
                     const parentId = event.parents?.[0];
-                    const parentSpan = parentId ? finalSpanById.get(parentId) : null;
-                    const parentColor = parentSpan?.color;
+                    const parentColor = parentId ? spanColorById.get(parentId) : null;
                     const groupColor = groupLayoutById.get(event.groupId)?.bgColor;
                     const isSelected = selectedId === event.id;
                     const eventBorderStyle = event.eventBorderStyle || "solid";
@@ -4928,7 +5046,7 @@ const TimelineView = forwardRef(function TimelineView({
               ? finalSpanById.get(parentId)
               : null;
 
-            if (parentSpan && parentSpan.groupId !== event.groupId) return null;
+            if (collapsedBarByItemId.has(parentId) || (parentSpan && parentSpan.groupId !== event.groupId)) return null;
 
             const groupLayout = groupLayoutById.get(event.groupId);
             const isBelowLine = groupLayout?.belowLine === true;
@@ -5245,6 +5363,7 @@ const TimelineView = forwardRef(function TimelineView({
                 onUpdateGroup={onUpdateGroup}
                 onDeleteGroup={onDeleteGroup}
                 onAddGroup={onAddGroup}
+                onToggleCollapsed={groupLayoutById.get(contextMenu.bandGroup.id)?.canCollapse ? toggleGroupCollapsed : undefined}
               />
               <div className="context-menu-separator" />
             </>

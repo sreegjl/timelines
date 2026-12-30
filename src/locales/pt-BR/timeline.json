@@ -166,9 +166,11 @@
   "groupPanel": {
     "addExistingNote": "Adicionar nota existente",
     "addInside": "",
+    "collapse": "",
     "createNote": "Criar nota",
     "customRange": "",
     "elements": "Elementos",
+    "expand": "",
     "fitToEvents": "",
     "fullTimeline": "",
     "hideBand": "Ocultar faixa",

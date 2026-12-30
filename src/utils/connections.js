@@ -41,6 +41,19 @@ export function buildConnectionPairs(elements) {
   return pairs;
 }
 
+// Points pairs at the box standing in for each element, dropping those with nothing left to connect
+export function redirectPairs(pairs, standInOf) {
+  const seen = new Set();
+  return pairs.flatMap((pair) => {
+    const fromId = standInOf.get(pair.fromId) ?? pair.fromId;
+    const toId = standInOf.get(pair.toId) ?? pair.toId;
+    const key = `${fromId}\n${toId}\n${pair.reversed}`;
+    if (fromId === toId || seen.has(key)) return [];
+    seen.add(key);
+    return [{ ...pair, fromId, toId }];
+  });
+}
+
 export const ARROW_HEAD_LENGTH = 7;
 const TIP_GAP = 1;
 // Shortest straight run at each end of a line, when there is room for it

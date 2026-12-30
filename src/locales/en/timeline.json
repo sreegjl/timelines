@@ -164,9 +164,11 @@
   "groupPanel": {
     "addExistingNote": "Add Existing Note",
     "addInside": "Add Group Inside",
+    "collapse": "Collapse Group",
     "createNote": "Create Note",
     "customRange": "Custom range",
     "elements": "Elements",
+    "expand": "Expand Group",
     "fitToEvents": "Fit to events",
     "fullTimeline": "Full timeline",
     "hideBand": "Hide Band",
