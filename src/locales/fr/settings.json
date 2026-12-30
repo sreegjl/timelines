@@ -210,6 +210,10 @@
       "label": "Langue",
       "systemDefault": "Défaut du système"
     },
+    "largeViewSwitcher": {
+      "description": "",
+      "label": ""
+    },
     "length": {
       "description": "",
       "label": "Longueur de la chronologie"

@@ -1691,7 +1691,7 @@ const ALLOWED_SETTINGS_KEYS = new Set([
   'timelineStorageDir', 'storageDir', 'notesStorageDir',
   'themeKey',
   'theme', 'notesSubfolder', 'notesSubfolderEnabled',
-  'appFontFamily', 'appFontSize', 'keybinds', 'hardwareAcceleration', 'startMaximized', 'disableThumbnails', 'assetsStorageDir', 'homeSortMode', 'homeViewMode', 'homeSidebarWidth',
+  'appFontFamily', 'appFontSize', 'keybinds', 'hardwareAcceleration', 'startMaximized', 'disableThumbnails', 'zoomStretchesTime', 'largeViewSwitcher', 'assetsStorageDir', 'homeSortMode', 'homeViewMode', 'homeSidebarWidth',
   'gitSyncAutoSync', 'gitSyncIntervalMinutes', 'gitSyncMachineLabel',
   'language', 'favoriteColors', 'storageLocationChosen',
 ]);

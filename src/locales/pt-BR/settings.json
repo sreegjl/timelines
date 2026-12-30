@@ -210,6 +210,10 @@
       "label": "Idioma",
       "systemDefault": "Padrão do sistema"
     },
+    "largeViewSwitcher": {
+      "description": "",
+      "label": ""
+    },
     "length": {
       "description": "Valores maiores permitem incluir mais eventos com menos sobreposição. {{alt}}+rolagem na linha do tempo também altera isso, e em Configurações do aplicativo > Atalhos você pode passar isso para {{mod}}+rolagem.",
       "label": "Comprimento da linha do tempo"

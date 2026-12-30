@@ -208,6 +208,10 @@
       "label": "Language",
       "systemDefault": "System default"
     },
+    "largeViewSwitcher": {
+      "description": "Make the view switcher in the title bar bigger.",
+      "label": "Large View Switcher"
+    },
     "length": {
       "description": "Higher values can fit more events with less overlap. {{alt}}+Scroll on the timeline changes it too, and App Settings > Hotkeys can move that to {{mod}}+Scroll.",
       "label": "Timeline Length"

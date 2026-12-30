@@ -164,6 +164,20 @@
   white-space: nowrap;
 }
 
+.title-bar-views-large .title-bar-view {
+  min-width: 40px;
+  height: 24px;
+}
+
+.title-bar-views-large svg {
+  width: 20px;
+  height: 20px;
+}
+
+.title-bar-views-large .title-bar-view-name {
+  font-size: var(--text-sm);
+}
+
 .title-bar-view-active,
 .title-bar-view-active:hover {
   background: var(--surface-active);

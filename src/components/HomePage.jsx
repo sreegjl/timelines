@@ -308,6 +308,8 @@ export default function HomePage({
   onDisableThumbnailsChange,
   zoomStretchesTime = false,
   onZoomStretchesTimeChange,
+  largeViewSwitcher = false,
+  onLargeViewSwitcherChange,
   onRefreshThemes,
   openSettingsSignal = 0,
   onAppSettingsClosed,
@@ -2401,6 +2403,27 @@ export default function HomePage({
                             </button>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    )}
+
+                    {window.electron && (
+                    <div className="settings-row">
+                      <div className="settings-row-left">
+                        <div className="settings-row-label">{t("general.largeViewSwitcher.label", "Large View Switcher")}</div>
+                        <div className="settings-row-description">
+                          {t("general.largeViewSwitcher.description", "Make the view switcher in the title bar bigger.")}
+                        </div>
+                      </div>
+                      <div className="settings-row-right">
+                        <label className="settings-toggle">
+                          <input
+                            type="checkbox"
+                            checked={largeViewSwitcher}
+                            onChange={(e) => onLargeViewSwitcherChange?.(e.target.checked)}
+                          />
+                          <span className="settings-toggle-slider"></span>
+                        </label>
                       </div>
                     </div>
                     )}

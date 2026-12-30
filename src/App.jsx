@@ -306,6 +306,7 @@ function App() {
   const [startMaximized, setStartMaximized] = useState(false);
   const [disableThumbnails, setDisableThumbnails] = useState(false);
   const [zoomStretchesTime, setZoomStretchesTime] = useState(false);
+  const [largeViewSwitcher, setLargeViewSwitcher] = useState(false);
   const [keybinds, setKeybinds] = useState(() => cloneDefaultKeybinds());
   const [availableFonts, setAvailableFonts] = useState([]);
   const [activeTags, setActiveTags] = useState([]);
@@ -2325,6 +2326,7 @@ function App() {
       setDisableThumbnails(settings?.disableThumbnails === true);
       disableThumbnailsRef.current = settings?.disableThumbnails === true;
       setZoomStretchesTime(settings?.zoomStretchesTime === true);
+      setLargeViewSwitcher(settings?.largeViewSwitcher === true);
       setKeybinds(savedKeybinds);
     };
 
@@ -2565,6 +2567,11 @@ function App() {
   const handleZoomStretchesTimeChange = async (next) => {
     setZoomStretchesTime(next);
     await saveAppSettings({ zoomStretchesTime: next });
+  };
+
+  const handleLargeViewSwitcherChange = async (next) => {
+    setLargeViewSwitcher(next);
+    await saveAppSettings({ largeViewSwitcher: next });
   };
 
   // Timelines left in the old folder would seem to vanish, so offer to move them
@@ -3000,6 +3007,8 @@ function App() {
             onDisableThumbnailsChange={handleDisableThumbnailsChange}
             zoomStretchesTime={zoomStretchesTime}
             onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
+            largeViewSwitcher={largeViewSwitcher}
+            onLargeViewSwitcherChange={handleLargeViewSwitcherChange}
             onRefreshThemes={refreshUserThemes}
             openSettingsSignal={homeSettingsSignal}
             onAppSettingsClosed={handleAppSettingsClosedFromHome}
@@ -3055,6 +3064,7 @@ function App() {
         views={availableViews}
         viewMode={viewMode}
         onChangeView={setViewMode}
+        largeViewSwitcher={largeViewSwitcher}
         keybinds={keybinds}
       />
       <div className={`app-shell ${isElectron ? 'with-title-bar' : ''}`}>
@@ -3339,6 +3349,8 @@ function App() {
           onDisableThumbnailsChange={handleDisableThumbnailsChange}
           zoomStretchesTime={zoomStretchesTime}
           onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
+          largeViewSwitcher={largeViewSwitcher}
+          onLargeViewSwitcherChange={handleLargeViewSwitcherChange}
           onRefreshThemes={refreshUserThemes}
           openSettingsSignal={homeSettingsSignal}
           onAppSettingsClosed={handleAppSettingsClosedFromHome}

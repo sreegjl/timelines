@@ -16,6 +16,7 @@ export default function TopBar({
   views,
   viewMode,
   onChangeView,
+  largeViewSwitcher,
   keybinds,
 }) {
   const { t } = useTranslation("app");
@@ -63,7 +64,7 @@ export default function TopBar({
         </span>
       </div>
       {views?.length > 1 && (
-        <div className="title-bar-views">
+        <div className={`title-bar-views${largeViewSwitcher ? " title-bar-views-large" : ""}`}>
           <ViewSwitcher viewMode={viewMode} views={views} onChange={onChangeView} keybinds={keybinds} buttonClass="title-bar-view" showActiveName />
         </div>
       )}

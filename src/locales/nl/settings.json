@@ -208,6 +208,10 @@
       "label": "Taal",
       "systemDefault": "Systeemstandaard"
     },
+    "largeViewSwitcher": {
+      "description": "",
+      "label": ""
+    },
     "length": {
       "description": "Hogere waarden bieden ruimte voor meer gebeurtenissen met minder overlap. {{alt}}+scrollen op de tijdlijn past dit ook aan, en via App-instellingen > Sneltoetsen kun je dat naar {{mod}}+scrollen verplaatsen.",
       "label": "Tijdlijnlengte"
