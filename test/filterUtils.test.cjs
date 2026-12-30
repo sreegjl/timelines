@@ -192,3 +192,20 @@ test("filterUsesNotes is true only when a contains: term is present", async () =
     assert.strictEqual(usesNotes(query), false, query);
   }
 });
+
+test("date filters agree with the stored value of every day", async () => {
+  const { daysInMonth, parseTimelineInput } = await import("../src/utils/dateUtils.js");
+  for (const year of [2023, 2024]) {
+    for (let month = 1; month <= 12; month += 1) {
+      for (let day = 1; day <= daysInMonth(year, month); day += 1) {
+        const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const element = { id: "e", type: "event", title: "E", date: parseTimelineInput(iso).value };
+        const matching = [];
+        for (const op of [">=", "<=", ">", "<"]) {
+          if ((await run(`${op}${iso}`, [element])).length > 0) matching.push(op);
+        }
+        assert.deepStrictEqual(matching, [">=", "<="], iso);
+      }
+    }
+  }
+});

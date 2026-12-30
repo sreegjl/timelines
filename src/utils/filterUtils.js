@@ -1,3 +1,4 @@
+import { daysInMonth } from "./dateUtils.js";
 import { getElementPlace, getPlaces } from "./propertyMarkers.js";
 import { getMergeParents, getSpanParents } from "./spanLinks.js";
 
@@ -164,7 +165,8 @@ function parseDateValue(val) {
     const year = parseInt(full[1], 10);
     const month = parseInt(full[2], 10);
     const day = parseInt(full[3], 10);
-    return year + (month - 1) / 12 + (day - 1) / 365;
+    // Same formula as buildCalendarDate, so a day equals its stored value
+    return year + (month - 1) / 12 + (day - 1) / (daysInMonth(year, month) * 12);
   }
   const n = parseFloat(val);
   return isNaN(n) ? null : n;
