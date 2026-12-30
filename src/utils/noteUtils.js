@@ -181,7 +181,31 @@ const wikiLinkExtension = {
     return `<span class="note-wikilink" title="${escapeHtml(token.target)}">${escapeHtml(token.alias || token.target)}</span>`;
   },
 };
-const noteMarked = new Marked({ extensions: [wikiLinkExtension] });
+
+// __underline__ and ==highlight==; marked extensions so code is left alone
+const wrapExtension = (name, marker, tag) => ({
+  name,
+  level: "inline",
+  start(src) {
+    const i = src.indexOf(marker);
+    return i < 0 ? undefined : i;
+  },
+  tokenizer(src) {
+    const match = new RegExp(`^${marker}((?:\`[^\`\\n]*\`|.)+?)${marker}(?!${marker[0]})`).exec(src);
+    if (!match) return undefined;
+    return { type: name, raw: match[0], tokens: this.lexer.inlineTokens(match[1]) };
+  },
+  renderer(token) {
+    return `<${tag}>${this.parser.parseInline(token.tokens)}</${tag}>`;
+  },
+});
+const noteMarked = new Marked({
+  extensions: [
+    wikiLinkExtension,
+    wrapExtension("underline", "__", "u"),
+    wrapExtension("highlight", "==", "mark"),
+  ],
+});
 
 export function renderNoteMarkdown(content, isLoading, baseUrl = "", basePath = "", assetsBasePath = "", assetsTimelineDir = "", resolveLocalSrc = null) {
   const raw = isLoading ? "_Loading note..._" : content || "";
@@ -201,9 +225,6 @@ export function renderNoteMarkdown(content, isLoading, baseUrl = "", basePath = 
     }).filter(Boolean).join("");
     if (rows) frontmatterHtml = `<div class="frontmatter"><div class="fm-header">Properties</div>${rows}</div>`;
   }
-
-  const withUnderline = body.replace(/__(.+?)__/g, "<u>$1</u>");
-  const withHighlight = withUnderline.replace(/==(.+?)==/g, "<mark>$1</mark>");
 
   const extractYouTubeId = (url) => {
     try {
@@ -236,6 +257,6 @@ export function renderNoteMarkdown(content, isLoading, baseUrl = "", basePath = 
     return originalImage(href, title, text);
   };
 
-  const html = noteMarked.parse(withHighlight, { renderer });
+  const html = noteMarked.parse(body, { renderer });
   return sanitizeNoteHtml(frontmatterHtml + html, baseUrl, basePath, assetsBasePath, assetsTimelineDir, resolveLocalSrc);
 }
