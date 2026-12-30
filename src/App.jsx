@@ -55,6 +55,7 @@ import { TimelineColorsContext, collectTimelineColors } from "./hooks/useColorPa
 import { findLinkTarget, normalizeListing } from "./utils/timelineLinks";
 import { useNoteContents } from "./hooks/useNoteContents";
 import { pruneLegPaths } from "./utils/mapRoutes";
+import { version as APP_VERSION } from "../package.json";
 import { GROUP_FIT, findGroupByName, getFittedLayout, getGroupAncestors, getGroupParents, moveGroup, removeGroup, setGroupsCollapsed } from "./utils/groupUtils";
 import "./styles/index.css";
 
@@ -2152,7 +2153,7 @@ function App() {
           uid: generateStorageUid(timelineId),
           type: "timeline",
         title: timelineConfig.title,
-        appVersion: "0.9.0-alpha.2",
+        appVersion: APP_VERSION,
         start: timelineConfig.start,
         end: timelineConfig.end,
           detailLevel: timelineConfig.detailLevel,
@@ -2960,7 +2961,7 @@ function App() {
   if (!timelineData) {
     return (
       <>
-        <TopBar title="Timelines" version="v0.9.0-alpha.2" />
+        <TopBar title="Timelines" version={`v${APP_VERSION}`} />
         <div className={`app-shell ${isElectron ? 'with-title-bar' : ''}`}>
           <HomePage
             onSelectTimeline={handleLoadTimeline}

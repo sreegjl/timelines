@@ -6,6 +6,7 @@ import { getAppSettings, saveAppSettings } from "../utils/appSettings.js";
 import { useTranslation, Trans } from "react-i18next";
 import { changeLocale, reloadExternalTranslations } from "../i18n";
 import { getAvailableLocales } from "../i18n/config";
+import { version as APP_VERSION } from "../../package.json";
 
 function MovePicker({ folders, currentFolder, onConfirm, onCancel }) {
   const { t } = useTranslation(["app", "common"]);
@@ -245,7 +246,6 @@ import { DEFAULT_KEYBINDS, cloneDefaultKeybinds, modifierKeyNames, saveKeybinds 
 import MarketplaceModal from "./MarketplaceModal";
 import useEscapeKey from "../hooks/useEscapeKey";
 
-const APP_VERSION = "0.9.0-alpha.2";
 const RECENT_TIMELINES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 // Sidebar resize bounds mirror the timeline-view left panel (App.jsx)
 const HOME_SIDEBAR_MIN = 220;
