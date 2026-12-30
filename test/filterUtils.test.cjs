@@ -181,3 +181,14 @@ test("contains: still parses with a space before its value", async () => {
     { t: "LEAF", kind: "contains", value: "siege" },
   ]);
 });
+
+test("filterUsesNotes is true only when a contains: term is present", async () => {
+  const { parseFilterQuery, filterUsesNotes } = await import("../src/utils/filterUtils.js");
+  const usesNotes = (query) => filterUsesNotes(parseFilterQuery(query));
+  for (const query of ["contains:war", 'contains: "two words"', "~contains:war", "#tag (is:event | contains:war)"]) {
+    assert.strictEqual(usesNotes(query), true, query);
+  }
+  for (const query of ["", "war", "contains:", '"contains:war"', "#tag ~is:span <1900"]) {
+    assert.strictEqual(usesNotes(query), false, query);
+  }
+});

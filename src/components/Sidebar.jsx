@@ -188,6 +188,7 @@ export default function Sidebar({
   allElements,
   chipFilter = null,
   noteContents,
+  onNoteSearchChange,
   chipQuery = "",
   activeTags = [],
   hiddenTags = [],
@@ -853,7 +854,8 @@ export default function Sidebar({
   );
 
   const hasChipFilter = !!chipFilter;
-  const searchActive = searchQuery.trim().length > 0 || hasChipFilter;
+  const hasSearchText = searchQuery.trim().length > 0;
+  const searchActive = hasSearchText || hasChipFilter;
   const q = searchQuery.trim().toLowerCase();
   const matchesSearch = (value) => (value || "").toLowerCase().includes(q);
   const queryTags = useMemo(
@@ -863,6 +865,10 @@ export default function Sidebar({
     [chipQuery]
   );
   const parsedFilter = useMemo(() => parseFilterQuery(searchQuery), [searchQuery]);
+  useEffect(() => {
+    onNoteSearchChange?.(hasSearchText);
+    return () => onNoteSearchChange?.(false);
+  }, [hasSearchText, onNoteSearchChange]);
   const filterContext = useMemo(
     () => buildFilterContext(allElements ?? timelineData?.elements ?? [], timelineData?.file),
     [allElements, timelineData?.elements, timelineData?.file]

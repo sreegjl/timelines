@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { parseTimelineInput, formatDateForInput, formatYearForInput } from "../utils/dateUtils";
 import { formatYear } from "../utils/timelineUtils";
-import { parseFilterQuery, matchesFilter, buildFilterContext } from "../utils/filterUtils";
+import { parseFilterQuery, matchesFilter, buildFilterContext, filterUsesNotes } from "../utils/filterUtils";
 import { applyFieldValue } from "../utils/elementFields";
 import { findGroupByName, getGroupPaths } from "../utils/groupUtils";
 import { ICON_MAP } from "../config/elementIcons";
@@ -37,6 +37,7 @@ const isModClick = (e) => e.shiftKey || e.metaKey || e.ctrlKey;
 export default function SpreadsheetView({
   timelineData,
   noteContents,
+  onNoteSearchChange,
   selectedId,
   onSelect,
   onUpdate,
@@ -222,6 +223,12 @@ export default function SpreadsheetView({
   const getMergeIntoTitle = useCallback((el) => {
     return getMergeParents(el).map((id) => elementById[id]?.title ?? "").filter(Boolean).join(", ");
   }, [elementById]);
+
+  const searchUsesNotes = filterUsesNotes(parseFilterQuery(search));
+  useEffect(() => {
+    onNoteSearchChange?.(searchUsesNotes);
+    return () => onNoteSearchChange?.(false);
+  }, [searchUsesNotes, onNoteSearchChange]);
 
   const searchedElements = useMemo(() => {
     if (!search.trim()) return elements;

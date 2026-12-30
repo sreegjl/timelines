@@ -24,7 +24,7 @@ import { isFontReady, watchFontLoad } from "../utils/fontGate";
 import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, fractionalYearToDate, daysInMonth, todayFractionalYear, displayDateTimeLabel, formatDuration, formatTimeSince, axisToDisplayYear } from "../utils/dateUtils";
 import GroupMenuItems from "./GroupMenuItems";
 import { withAlpha, blendColors, normalizeColor } from "../utils/colorUtils";
-import { parseFilterQuery, matchesFilter, tokenizeFilterQuery, buildFilterContext, normalizeTag, quoteFilterValue } from "../utils/filterUtils";
+import { parseFilterQuery, matchesFilter, tokenizeFilterQuery, buildFilterContext, filterUsesNotes, normalizeTag, quoteFilterValue } from "../utils/filterUtils";
 import { FileJson, Image, Video, Settings, Plus, Minus, CopyPlus, Trash2, Edit2, ListFilter, Play, Pause, Tag, Eye, EyeOff, Map as MapIcon, MapPin, GanttChartSquare, Table2, ExternalLink, HelpCircle, Maximize2, X, History, Crosshair, ArrowLeftRight, Repeat, SlidersHorizontal, RotateCw } from "lucide-react";
 import { ICON_MAP, getPropertyIcon } from "../config/elementIcons";
 import { drawTitleWatermark, saveExportFile } from "../utils/exportUtils";
@@ -624,6 +624,8 @@ const TimelineView = forwardRef(function TimelineView({
 
   const chipsQuery = useMemo(() => buildChipQuery(filterChips), [filterChips]);
   const parsedChipQuery = useMemo(() => parseFilterQuery(chipsQuery), [chipsQuery]);
+  // Null unless the filter reads notes, so notes loading for a search doesn't redo the layout
+  const filterNotes = filterUsesNotes(parsedChipQuery) ? noteContents : null;
   const tagProperties = useMemo(() => getTagProperties(timelineData?.file), [timelineData?.file]);
   const filterContext = useMemo(
     () => buildFilterContext(timelineData?.elements ?? [], timelineData?.file),
@@ -642,9 +644,9 @@ const TimelineView = forwardRef(function TimelineView({
   const shownElementCount = useMemo(() => {
     const elements = timelineData?.elements ?? [];
     return parsedChipQuery
-      ? elements.filter((el) => matchesFilter(el, parsedChipQuery, getElementNoteContent(noteContents, el), filterContext)).length
+      ? elements.filter((el) => matchesFilter(el, parsedChipQuery, getElementNoteContent(filterNotes, el), filterContext)).length
       : elements.length;
-  }, [timelineData?.elements, parsedChipQuery, filterContext, noteContents]);
+  }, [timelineData?.elements, parsedChipQuery, filterContext, filterNotes]);
   const hasAnyFilter = filterChips.length > 0 || activeTags.length > 0 || hiddenTags.length > 0;
   // map is a real view now when the parent drives it; the web viewer can still keep it to itself
   const [internalShowMap, setInternalShowMap] = useState(false);
@@ -727,10 +729,10 @@ const TimelineView = forwardRef(function TimelineView({
     const hiddenGroupIds = getHiddenGroupIds(timelineData?.file?.groups);
     const shown = (timelineData?.elements ?? []).filter(
       (el) => (!el.groupId || !hiddenGroupIds.has(el.groupId)) &&
-        (!parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(noteContents, el), filterContext))
+        (!parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(filterNotes, el), filterContext))
     );
     return withPlaceCoords(shown, getPlaces(timelineData?.file));
-  }, [showMap, timelineData?.file, timelineData?.elements, parsedChipQuery, filterContext, noteContents]);
+  }, [showMap, timelineData?.file, timelineData?.elements, parsedChipQuery, filterContext, filterNotes]);
 
   const propertyMarkers = useMemo(
     () => (showMap && timelineData?.file?.mapShowProperties === true
@@ -791,7 +793,7 @@ const TimelineView = forwardRef(function TimelineView({
     evHeight,
   } = useMemo(() => {
     const file = timelineData.file;
-    const passesQuery = (el) => !parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(noteContents, el), filterContext);
+    const passesQuery = (el) => !parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(filterNotes, el), filterContext);
     const events = timelineData.elements.filter(e => e.type === "event" && passesQuery(e));
     const spans = timelineData.elements.filter(e => e.type === "span" && passesQuery(e));
     const eras = timelineData.elements.filter(e => e.type === "era" && passesQuery(e));
@@ -1484,7 +1486,7 @@ const TimelineView = forwardRef(function TimelineView({
       evFontSize,
       evHeight,
     };
-  }, [timelineData, pinnedTags, tagProperties, showMap, parsedChipQuery, filterContext, resolvedFont, fontReady, detailOverride, noteContents]);
+  }, [timelineData, pinnedTags, tagProperties, showMap, parsedChipQuery, filterContext, resolvedFont, fontReady, detailOverride, filterNotes]);
 
   const ticks = useMemo(() => {
     const minYear = file?.start;

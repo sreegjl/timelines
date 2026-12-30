@@ -49,7 +49,7 @@ import { getAppSettings, saveAppSettings } from "./utils/appSettings";
 import { cloneDefaultKeybinds, loadKeybinds, matchesKeybind } from "./utils/keybinds";
 import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, daysInMonth, fractionalYearToDate, setActiveDateFormat, getActiveDateFormat, setActiveTimeFormat, getActiveTimeFormat, setActiveNoYearZero, getActiveNoYearZero, setActiveEraPrefix, normalizeLegacyDateLabel } from "./utils/dateUtils";
 import { migrateElementYears, migrateFileYears } from "./utils/yearNumbering";
-import { parseFilterQuery } from "./utils/filterUtils";
+import { parseFilterQuery, filterUsesNotes } from "./utils/filterUtils";
 import useEscapeKey from "./hooks/useEscapeKey";
 import { TimelineColorsContext, collectTimelineColors } from "./hooks/useColorPalette";
 import { findLinkTarget, normalizeListing } from "./utils/timelineLinks";
@@ -341,8 +341,7 @@ function App() {
   // breadcrumbs for link hopping so u can always find ur way back home
   const [linkBackStack, setLinkBackStack] = useState([]);
   const [pendingLinkSelect, setPendingLinkSelect] = useState(null);
-  const [noteSearchRefresh, setNoteSearchRefresh] = useState(0);
-  // notes get re-read every time search opens so fresh edits show up. no stale gossip here
+  const [isPanelSearchingNotes, setIsPanelSearchingNotes] = useState(false);
   const noteOwners = useMemo(
     () => [...(timelineData?.elements ?? []), ...(timelineData?.file?.groups ?? []), ...(timelineData?.file?.tagDetails ?? [])],
     [timelineData?.elements, timelineData?.file?.groups, timelineData?.file?.tagDetails]
@@ -350,12 +349,10 @@ function App() {
   const noteContents = useNoteContents({
     timelineFile: timelineData?.file,
     elements: noteOwners,
-    enabled: Boolean(timelineData),
-    refreshKey: noteSearchRefresh,
+    enabled: Boolean(timelineData) && (isSearchOpen || isPanelSearchingNotes || filterUsesNotes(parsedChipQuery)),
+    // notes get re-read every time search opens so fresh edits show up. no stale gossip here
+    refreshKey: isSearchOpen,
   });
-  useEffect(() => {
-    if (isSearchOpen) setNoteSearchRefresh((n) => n + 1);
-  }, [isSearchOpen]);
 
   useEscapeKey(!!importConflict, () => setImportConflict(null));
   useEscapeKey(!!skippedFilesNotice, () => setSkippedFilesNotice(null));
@@ -3075,6 +3072,7 @@ function App() {
               chipFilter={parsedChipQuery}
               chipQuery={chipQuery}
               noteContents={noteContents}
+              onNoteSearchChange={setIsPanelSearchingNotes}
               activeTags={activeTags}
               hiddenTags={hiddenTags}
               onToggleTag={handleToggleTag}
@@ -3161,6 +3159,7 @@ function App() {
               <SpreadsheetView
                 timelineData={filteredTimelineData}
                 noteContents={noteContents}
+                onNoteSearchChange={setIsPanelSearchingNotes}
                 selectedId={selectedId}
                 onSelect={handleSelect}
                 onUpdate={handleUpdate}

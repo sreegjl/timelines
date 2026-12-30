@@ -316,6 +316,12 @@ export function parseFilterQuery(query) {
   return parse(tokens);
 }
 
+export function filterUsesNotes(node) {
+  if (!node) return false;
+  if (node.t === 'LEAF') return node.kind === 'contains';
+  return filterUsesNotes(node.left) || filterUsesNotes(node.right) || filterUsesNotes(node.operand);
+}
+
 // Without a context from buildFilterContext(), family: and parent: never match
 export function matchesFilter(el, parsedQuery, noteContent = null, context = null) {
   if (!parsedQuery) return true;
