@@ -35,11 +35,22 @@ export function migrateElementYears(el, toNoYearZero) {
   return next;
 }
 
+const migrateDate = (date, toNoYearZero) => {
+  const next = { ...date };
+  migrateField(next, "value", "label", toNoYearZero);
+  return next;
+};
+
+const migrateGroupRange = (group, toNoYearZero) => (group?.range
+  ? { ...group, range: Object.fromEntries(Object.entries(group.range).map(([part, date]) => [part, migrateDate(date, toNoYearZero)])) }
+  : group);
+
 export function migrateFileYears(file, toNoYearZero) {
   const next = { ...file };
   migrateField(next, "start", "startLabel", toNoYearZero);
   migrateField(next, "end", "endLabel", toNoYearZero);
   if (Array.isArray(file.scaleSections)) next.scaleSections = migrateRanges(file.scaleSections, toNoYearZero);
+  if (Array.isArray(file.groups)) next.groups = file.groups.map((group) => migrateGroupRange(group, toNoYearZero));
   if (Array.isArray(file.breaks)) next.breaks = migrateRanges(file.breaks, toNoYearZero);
   return next;
 }

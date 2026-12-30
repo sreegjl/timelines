@@ -1,5 +1,6 @@
 import { collectTags, getTagProperties } from "./tagDetails.js";
 import { getReferencedProperty } from "./propertyFields.js";
+import { resolveGroups } from "./groupUtils.js";
 
 const ELEMENT_TYPES = ["event", "span", "era"];
 const position = (item) => item.date ?? item.start ?? 0;
@@ -13,7 +14,7 @@ export function getReferenceOptions(type, data) {
       .map((element) => ({ id: element.id, title: element.title || element.id, color: element.color || file?.tagColors?.[element.tags?.[0]], element }));
   }
   if (type === "group") {
-    return (file?.groups ?? []).map((group) => ({ id: group.id, title: group.title || group.id, color: group.bgColor }));
+    return resolveGroups(file?.groups ?? []).map((group) => ({ id: group.id, title: group.path, color: group.bgColor }));
   }
   const tagProperties = getTagProperties(file);
   const propertyId = getReferencedProperty(type);

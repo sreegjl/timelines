@@ -3,6 +3,7 @@ import { normalizeTagValue, wikiTitleForUnnamed } from "./validation.js";
 import { parseCoordinates } from "./coordinates.js";
 import { ICON_MAP } from "../config/elementIcons.js";
 import { getMergeParents, getSpanParents, withMergeParents, withSpanParents } from "./spanLinks.js";
+import { findGroupByName } from "./groupUtils.js";
 
 // Comma-separated span titles to ids, or null if one doesn't match
 function findSpanIds(el, val, elements) {
@@ -56,7 +57,7 @@ export function applyFieldValue(el, field, val, { elements = [], groups = [], da
     } else delete updated.wikiUrl;
   } else if (field === "group") {
     const v = val.trim();
-    if (v) { const match = groups.find((g) => g.title.toLowerCase() === v.toLowerCase()); if (match) updated.groupId = match.id; else return null; }
+    if (v) { const match = findGroupByName(groups, v); if (match) updated.groupId = match.id; else return null; }
     else delete updated.groupId;
   } else if (field === "parent") {
     if (el.type === "span") {

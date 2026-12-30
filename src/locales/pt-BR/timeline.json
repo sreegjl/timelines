@@ -165,11 +165,22 @@
   },
   "groupPanel": {
     "addExistingNote": "Adicionar nota existente",
+    "addInside": "",
     "createNote": "Criar nota",
+    "customRange": "",
     "elements": "Elementos",
+    "fitToEvents": "",
+    "fullTimeline": "",
     "hideBand": "Ocultar faixa",
+    "hideOutline": "",
+    "outsideRange_one": "",
+    "outsideRange_many": "",
+    "outsideRange_other": "",
+    "range": "",
     "showBand": "Mostrar faixa",
-    "visible": "Visível"
+    "showOutline": "",
+    "visible": "Visível",
+    "width": ""
   },
   "iconCategories": {
     "arts": "Artes, mídia e jogos",
@@ -273,7 +284,8 @@
   },
   "openSource": "Abrir fonte",
   "options": {
-    "inherit": "Herdar"
+    "inherit": "Herdar",
+    "none": ""
   },
   "playback": {
     "direction": "Direção",
@@ -457,7 +469,8 @@
       "all": "Todos os grupos",
       "color": "Cor do grupo",
       "noMatches": "Nenhum grupo correspondente",
-      "none": "Nenhum grupo encontrado"
+      "none": "Nenhum grupo encontrado",
+      "toggle": ""
     },
     "newTimeline": "Nova linha do tempo",
     "noTimelines": "Nenhuma linha do tempo encontrada",

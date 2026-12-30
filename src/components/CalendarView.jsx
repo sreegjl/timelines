@@ -13,6 +13,7 @@ import {
   fromDayNumber,
 } from "../utils/calendarUtils";
 import { withAlpha } from "../utils/colorUtils";
+import { getHiddenGroupIds } from "../utils/groupUtils";
 import { ICON_MAP } from "../config/elementIcons";
 import { getReadableTextColor } from "../utils/timelineUtils";
 
@@ -65,7 +66,7 @@ export default function CalendarView({ timelineData, selectedId, onSelect, onAdd
   const file = timelineData?.file;
   const elements = timelineData?.elements;
   const groupsHidden = useMemo(
-    () => new Set((file?.groups ?? []).filter((g) => g.visible === false).map((g) => g.id)),
+    () => getHiddenGroupIds(file?.groups),
     [file?.groups]
   );
 

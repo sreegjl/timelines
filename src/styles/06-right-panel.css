@@ -2396,6 +2396,12 @@
   text-align: right;
 }
 
+.group-range-note {
+  font-size: 12px;
+  text-align: right;
+  color: var(--ui-muted);
+}
+
 .view-link-list .parent-link {
   transform: none;
 }

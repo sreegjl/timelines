@@ -163,11 +163,21 @@
   },
   "groupPanel": {
     "addExistingNote": "Add Existing Note",
+    "addInside": "Add Group Inside",
     "createNote": "Create Note",
+    "customRange": "Custom range",
     "elements": "Elements",
+    "fitToEvents": "Fit to events",
+    "fullTimeline": "Full timeline",
     "hideBand": "Hide Band",
+    "hideOutline": "Hide Outline",
+    "outsideRange_one": "{{count}} element outside this range",
+    "outsideRange_other": "{{count}} elements outside this range",
+    "range": "Range",
     "showBand": "Show Band",
-    "visible": "Visible"
+    "showOutline": "Show Outline",
+    "visible": "Visible",
+    "width": "Width"
   },
   "iconCategories": {
     "arts": "Arts, Media & Gaming",
@@ -270,7 +280,8 @@
   },
   "openSource": "Open source",
   "options": {
-    "inherit": "Inherit"
+    "inherit": "Inherit",
+    "none": "None"
   },
   "playback": {
     "direction": "Direction",
@@ -452,7 +463,8 @@
       "all": "All Groups",
       "color": "Group color",
       "noMatches": "No matching groups",
-      "none": "No groups found"
+      "none": "No groups found",
+      "toggle": "Show or hide groups inside"
     },
     "newTimeline": "New Timeline",
     "noTimelines": "No timelines found",

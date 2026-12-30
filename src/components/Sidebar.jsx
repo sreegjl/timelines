@@ -5,6 +5,7 @@ import { PanelLeft, PanelRight, ChevronDown, FilePlus, File, Copy, FileJson, Ima
 import { formatYear, withApproxLabel, formatApproxRange, formatElementDate, groupByKey } from "../utils/timelineUtils";
 import { displayDateTimeLabel } from "../utils/dateUtils";
 import { buildParentMap } from "../utils/spanLinks";
+import { getGroupAncestors, getGroupParents, getGroupSubtreeIds, moveGroup, moveGroupAcrossLine, resolveGroups } from "../utils/groupUtils";
 import { ICON_MAP as iconMap, getPropertyIcon } from "../config/elementIcons";
 import GroupMenuItems, { ApplyColorMenuItem } from "./GroupMenuItems";
 import ColorPicker from "./ColorPicker";
@@ -286,6 +287,7 @@ export default function Sidebar({
   const [rowMenu, setRowMenu] = useState(null);
   const [timelineFiles, setTimelineFiles] = useState([]);
   const [submenuPosition, setSubmenuPosition] = useState(null);
+  const [openGroups, setOpenGroups] = useState({});
   const [draggedGroupId, setDraggedGroupId] = useState(null);
   const [dragOverPlacement, setDragOverPlacement] = useState(null);
   const [dividerDragOver, setDividerDragOver] = useState(false);
@@ -538,48 +540,41 @@ export default function Sidebar({
     return [...raw].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }, [file]);
 
-  const displayGroups = useMemo(
-    () => [...groups].sort((a, b) => {
-      const aBelow = a.belowLine ? 1 : 0;
-      const bBelow = b.belowLine ? 1 : 0;
-      if (aBelow !== bBelow) return aBelow - bBelow;
-      const stackDiff = (b.stack ?? 0) - (a.stack ?? 0); // top to bottom within zone
-      if (stackDiff !== 0) return stackDiff;
-      return (a.order ?? 0) - (b.order ?? 0);
-    }),
-    [groups]
+  const displayGroups = useMemo(() => resolveGroups(groups), [groups]);
+  const groupParents = useMemo(() => getGroupParents(groups), [groups]);
+  const draggedSubtreeIds = useMemo(
+    () => (draggedGroupId ? getGroupSubtreeIds(groups, draggedGroupId) : new Set()),
+    [groups, draggedGroupId]
   );
 
-  const commitDisplayGroupOrder = (nextDisplayGroups, dividerIndex) => {
-    if (!Array.isArray(nextDisplayGroups) || nextDisplayGroups.length === 0) return;
-    const total = nextDisplayGroups.length;
-    const divIdx = dividerIndex ?? total;
-    const patchedById = new Map(
-      nextDisplayGroups.map((group, index) => [
-        group.id,
-        {
-          stack: total - index - 1,
-          order: index,
-          belowLine: index >= divIdx,
-        },
-      ])
-    );
+  const endGroupDrag = () => {
+    setDraggedGroupId(null);
+    setDragOverPlacement(null);
+    setDividerDragOver(false);
+  };
 
-    const nextGroups = groups.map((group) => (
-      patchedById.has(group.id)
-        ? { ...group, ...patchedById.get(group.id) }
-        : group
-    ));
+  const getGroupDropPosition = (e, group) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const y = (e.clientY - rect.top) / rect.height;
+    if (y < 0.3) return "before";
+    // Below an open parent is where its first child goes
+    return y > 0.7 && !(group.hasChildren && isGroupOpen(group.id)) ? "after" : "inside";
+  };
 
-    if (typeof onUpdateGroups === "function") {
-      onUpdateGroups(nextGroups);
-      return;
-    }
-    nextGroups.forEach((group) => onUpdateGroup?.(group.id, {
-      stack: group.stack,
-      order: group.order,
-      belowLine: group.belowLine,
-    }));
+  const handleDividerDrop = (e) => {
+    e.preventDefault();
+    const sourceId = draggedGroupId || e.dataTransfer.getData("text/plain");
+    endGroupDrag();
+    if (groups.some((group) => group.id === sourceId)) onUpdateGroups?.(moveGroupAcrossLine(groups, sourceId));
+  };
+
+  const handleGroupDrop = (e, target) => {
+    e.preventDefault();
+    const sourceId = draggedGroupId || e.dataTransfer.getData("text/plain");
+    const position = getGroupDropPosition(e, target);
+    endGroupDrag();
+    const nextGroups = moveGroup(groups, sourceId, target.id, position);
+    if (nextGroups !== groups) onUpdateGroups?.(nextGroups);
   };
 
   const updateGroupPatch = (groupId, updates) => {
@@ -600,10 +595,10 @@ export default function Sidebar({
       if (element.type !== "event" && element.type !== "span") return;
       const groupId = element.groupId;
       if (!groupId) return;
-      counts.set(groupId, (counts.get(groupId) || 0) + 1);
+      for (const id of [groupId, ...getGroupAncestors(groupId, groupParents)]) counts.set(id, (counts.get(id) || 0) + 1);
     });
     return counts;
-  }, [allElements]);
+  }, [allElements, groupParents]);
 
   const { allTags, tagCounts } = useMemo(() => {
     const counts = new Map();
@@ -1014,7 +1009,9 @@ export default function Sidebar({
       return diff !== 0 ? dir * diff : a.localeCompare(b);
     });
   })();
+  const isGroupOpen = (groupId) => searchActive || openGroups[groupId] !== false;
   const visibleDisplayGroups = displayGroups
+    .filter((group) => getGroupAncestors(group.id, groupParents).every(isGroupOpen))
     .map((group) => {
       const groupMatches = matchesSearch(group.title || group.id) || matchesSearch(getElementNoteContent(noteContents, group));
       const visibleCount = groupMatches
@@ -1837,7 +1834,7 @@ export default function Sidebar({
                 <div className="sb-group-list-meta">
                   <span className="sb-group-list-title">{t("sidebar.groups.all", "All Groups")}</span>
                   <span className="sb-group-list-separator">·</span>
-                  <span className="sb-group-list-count">{visibleDisplayGroups.length}</span>
+                  <span className="sb-group-list-count">{searchActive ? visibleDisplayGroups.length : displayGroups.length}</span>
                 </div>
                 {!readOnly && (
                   <button
@@ -1872,24 +1869,7 @@ export default function Sidebar({
                     onDragLeave={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget)) setDividerDragOver(false);
                     }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const sourceId = draggedGroupId || e.dataTransfer.getData("text/plain");
-                      setDividerDragOver(false);
-                      setDraggedGroupId(null);
-                      setDragOverPlacement(null);
-                      if (!sourceId) return;
-                      const fromIndex = displayGroups.findIndex((item) => item.id === sourceId);
-                      if (fromIndex < 0) return;
-                      const origDivider = displayGroups.filter((g) => !g.belowLine).length;
-                      const sourceWasBelow = displayGroups[fromIndex]?.belowLine;
-                      const reordered = [...displayGroups];
-                      const [moved] = reordered.splice(fromIndex, 1);
-                      const insertAt = sourceWasBelow ? origDivider : origDivider - 1;
-                      reordered.splice(Math.max(0, insertAt), 0, moved);
-                      const newDivider = sourceWasBelow ? origDivider + 1 : origDivider - 1;
-                      commitDisplayGroupOrder(reordered, Math.max(0, newDivider));
-                    }}
+                    onDrop={handleDividerDrop}
                   >
                     <div className="sb-timeline-line-divider-line" />
                     <span className="sb-timeline-line-divider-label">{t("sidebar.timelineDivider", "Timeline")}</span>
@@ -1900,7 +1880,8 @@ export default function Sidebar({
                   <Fragment key={group.id}>
                     {isFirstBelowLine && dividerEl}
                     <div
-                      className={`sb-group-item${draggedGroupId === group.id ? " is-dragging" : ""}${dragOverPlacement?.id === group.id ? ` is-drag-over-${dragOverPlacement.position}` : ""}`}
+                      style={{ "--sb-group-depth": group.depth }}
+                      className={`sb-group-item${group.isParentHidden ? " is-parent-hidden" : ""}${draggedGroupId === group.id ? " is-dragging" : ""}${dragOverPlacement?.id === group.id ? ` is-drag-over-${dragOverPlacement.position}` : ""}`}
                       draggable={!readOnly}
                       onDragStart={(e) => {
                         setDraggedGroupId(group.id);
@@ -1909,10 +1890,8 @@ export default function Sidebar({
                       }}
                       onDragOver={(e) => {
                         e.preventDefault();
-                        if (draggedGroupId && draggedGroupId !== group.id) {
-                          const rect = e.currentTarget.getBoundingClientRect();
-                          const position = e.clientY < rect.top + rect.height / 2 ? "top" : "bottom";
-                          setDragOverPlacement({ id: group.id, position });
+                        if (draggedGroupId && !draggedSubtreeIds.has(group.id)) {
+                          setDragOverPlacement({ id: group.id, position: getGroupDropPosition(e, group) });
                           setDividerDragOver(false);
                           e.dataTransfer.dropEffect = "move";
                         }
@@ -1922,51 +1901,26 @@ export default function Sidebar({
                           setDragOverPlacement((prev) => (prev?.id === group.id ? null : prev));
                         }
                       }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        const sourceId = draggedGroupId || e.dataTransfer.getData("text/plain");
-                        const targetId = group.id;
-                        const position = dragOverPlacement?.id === group.id ? dragOverPlacement.position : "top";
-                        if (!sourceId || sourceId === targetId) {
-                          setDraggedGroupId(null);
-                          setDragOverPlacement(null);
-                          return;
-                        }
-                        const fromIndex = displayGroups.findIndex((item) => item.id === sourceId);
-                        const toIndex = displayGroups.findIndex((item) => item.id === targetId);
-                        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
-                          setDraggedGroupId(null);
-                          setDragOverPlacement(null);
-                          return;
-                        }
-                        const reordered = [...displayGroups];
-                        const [moved] = reordered.splice(fromIndex, 1);
-                        let insertIndex = toIndex + (position === "bottom" ? 1 : 0);
-                        if (fromIndex < insertIndex) insertIndex -= 1;
-                        reordered.splice(insertIndex, 0, moved);
-                        const origDivider = displayGroups.filter((g) => !g.belowLine).length;
-                        const sourceWasBelow = displayGroups[fromIndex]?.belowLine;
-                        const targetIsBelow = group.belowLine;
-                        let newDivider = origDivider;
-                        if (sourceWasBelow !== targetIsBelow) {
-                          newDivider = sourceWasBelow ? origDivider + 1 : origDivider - 1;
-                        }
-                        commitDisplayGroupOrder(reordered, Math.max(0, newDivider));
-                        setDraggedGroupId(null);
-                        setDragOverPlacement(null);
-                      }}
-                      onDragEnd={() => {
-                        setDraggedGroupId(null);
-                        setDragOverPlacement(null);
-                        setDividerDragOver(false);
-                      }}
+                      onDrop={(e) => handleGroupDrop(e, group)}
+                      onDragEnd={endGroupDrag}
                     >
                     <div
-                      className={`sb-group-header${selectedGroupId === group.id ? " is-selected" : ""}`}
+                      className={`sb-group-header${groupParents.size > 0 && !group.hasChildren ? " has-toggle-gap" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
                       onClick={() => { onSelectGroup?.(group.id); onCenterGroup?.(group.id); }}
                       onContextMenu={(e) => openRowMenu(e, { group })}
                       style={{ cursor: "pointer" }}
                     >
+                      {group.hasChildren && (
+                        <button
+                          type="button"
+                          className="sb-era-toggle"
+                          aria-expanded={isGroupOpen(group.id)}
+                          aria-label={t("sidebar.groups.toggle", "Show or hide groups inside")}
+                          onClick={(e) => { e.stopPropagation(); setOpenGroups((prev) => ({ ...prev, [group.id]: !isGroupOpen(group.id) })); }}
+                        >
+                          <ChevronDown className={`sb-caret ${isGroupOpen(group.id) ? "open" : ""}`} size={11} strokeWidth={2.5} />
+                        </button>
+                      )}
                       {readOnly ? (
                         <span className="sb-group-swatch" style={{ background: groupTint }} />
                       ) : (
@@ -2010,20 +1964,7 @@ export default function Sidebar({
                   onDragLeave={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget)) setDividerDragOver(false);
                   }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const sourceId = draggedGroupId || e.dataTransfer.getData("text/plain");
-                    setDividerDragOver(false);
-                    setDraggedGroupId(null);
-                    setDragOverPlacement(null);
-                    if (!sourceId) return;
-                    const fromIndex = displayGroups.findIndex((item) => item.id === sourceId);
-                    if (fromIndex < 0) return;
-                    const reordered = [...displayGroups];
-                    const [moved] = reordered.splice(fromIndex, 1);
-                    reordered.push(moved);
-                    commitDisplayGroupOrder(reordered, reordered.length - 1);
-                  }}
+                  onDrop={handleDividerDrop}
                 >
                   <div className="sb-timeline-line-divider-line" />
                   <span className="sb-timeline-line-divider-label">{t("sidebar.timelineDivider", "Timeline")}</span>
@@ -2135,6 +2076,7 @@ export default function Sidebar({
               onApplyColorToElements={onApplyColorToElements}
               onUpdateGroup={onUpdateGroup}
               onDeleteGroup={onDeleteGroup}
+              onAddGroup={onAddGroup}
             />
           )}
         </div>

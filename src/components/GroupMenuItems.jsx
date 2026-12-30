@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { PaintBucket, Square, SquareDashed, Trash2 } from "lucide-react";
+import { PaintBucket, Plus, Square, SquareDashed, Trash2 } from "lucide-react";
+import { isFittedGroup } from "../utils/groupUtils";
 
 export function ApplyColorMenuItem({ hasColor, onClick }) {
   const { t } = useTranslation("timeline");
@@ -16,10 +17,17 @@ export function ApplyColorMenuItem({ hasColor, onClick }) {
   );
 }
 
-export default function GroupMenuItems({ group, canDelete, onAction, onApplyColorToElements, onUpdateGroup, onDeleteGroup }) {
+export default function GroupMenuItems({ group, canDelete, onAction, onApplyColorToElements, onUpdateGroup, onDeleteGroup, onAddGroup }) {
   const { t } = useTranslation("timeline");
+  const isFitted = isFittedGroup(group);
+  const showLabel = isFitted ? t("groupPanel.showOutline", "Show Outline") : t("groupPanel.showBand", "Show Band");
+  const hideLabel = isFitted ? t("groupPanel.hideOutline", "Hide Outline") : t("groupPanel.hideBand", "Hide Band");
   return (
     <>
+      <button className="context-menu-item" onClick={() => onAction(() => onAddGroup?.(group.id))}>
+        <Plus size={16} />
+        <span>{t("groupPanel.addInside", "Add Group Inside")}</span>
+      </button>
       <ApplyColorMenuItem
         hasColor={Boolean(group.bgColor)}
         onClick={() => onAction(() => onApplyColorToElements?.({ groupId: group.id }))}
@@ -29,7 +37,7 @@ export default function GroupMenuItems({ group, canDelete, onAction, onApplyColo
         onClick={() => onAction(() => onUpdateGroup?.(group.id, { hideBand: !group.hideBand }))}
       >
         {group.hideBand ? <Square size={16} /> : <SquareDashed size={16} />}
-        <span>{group.hideBand ? t("groupPanel.showBand", "Show Band") : t("groupPanel.hideBand", "Hide Band")}</span>
+        <span>{group.hideBand ? showLabel : hideLabel}</span>
       </button>
       <button
         className="context-menu-item context-menu-item-danger"

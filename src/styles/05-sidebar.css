@@ -572,15 +572,21 @@
   flex-direction: column;
 }
 
-.sb-group-item.is-dragging {
+.sb-group-item.is-dragging,
+.sb-group-item.is-parent-hidden {
   opacity: 0.5;
 }
 
-.sb-group-item.is-drag-over-top {
+.sb-group-item.is-drag-over-inside .sb-group-header {
+  outline: 2px solid var(--accent-color, #6366f1);
+  outline-offset: -2px;
+}
+
+.sb-group-item.is-drag-over-before {
   box-shadow: inset 0 2px 0 0 var(--accent-color, #6366f1);
 }
 
-.sb-group-item.is-drag-over-bottom {
+.sb-group-item.is-drag-over-after {
   box-shadow: inset 0 -2px 0 0 var(--accent-color, #6366f1);
 }
 
@@ -643,9 +649,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 4px 9px;
+  padding: 4px 8px 4px calc(9px + var(--sb-group-depth, 0) * 16px);
   border-radius: 6px;
   user-select: none;
+}
+
+/* Lines up with the rows that have a toggle: its 11px plus the 8px gap */
+.sb-group-header.has-toggle-gap > .sb-group-swatch {
+  margin-left: 19px;
 }
 
 .sb-group-header:hover {

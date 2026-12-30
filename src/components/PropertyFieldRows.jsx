@@ -95,7 +95,7 @@ export function FieldViewRows({ fields, item, timelineData, onOpen }) {
   });
 }
 
-function FieldEditRow({ field, item, timelineData, onCommit }) {
+export function FieldEditRow({ field, item, timelineData, onCommit, canBeApproximate = true }) {
   const { t } = useTranslation("timeline");
   const inputsRef = useRef(null);
   const [isInvalid, setIsInvalid] = useState(false);
@@ -169,7 +169,7 @@ function FieldEditRow({ field, item, timelineData, onCommit }) {
                   if (e.key === "Escape" || e.key === "Enter") e.currentTarget.blur();
                 }}
               />
-              {dates[i] && (
+              {canBeApproximate && dates[i] && (
                 <ApproxToggle
                   label={approximateLabels[i]}
                   approxID={timelineData.file.approxID}

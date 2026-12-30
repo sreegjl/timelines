@@ -163,11 +163,21 @@
   },
   "groupPanel": {
     "addExistingNote": "",
+    "addInside": "",
     "createNote": "",
+    "customRange": "",
     "elements": "",
+    "fitToEvents": "",
+    "fullTimeline": "",
     "hideBand": "",
+    "hideOutline": "",
+    "outsideRange_one": "",
+    "outsideRange_other": "",
+    "range": "",
     "showBand": "",
-    "visible": ""
+    "showOutline": "",
+    "visible": "",
+    "width": ""
   },
   "iconCategories": {
     "arts": "Kunst, media en games",
@@ -270,7 +280,8 @@
   },
   "openSource": "Bron openen",
   "options": {
-    "inherit": "Overnemen"
+    "inherit": "Overnemen",
+    "none": ""
   },
   "playback": {
     "direction": "Richting",
@@ -452,7 +463,8 @@
       "all": "Alle groepen",
       "color": "Groepskleur",
       "noMatches": "Geen overeenkomende groepen",
-      "none": "Geen groepen gevonden"
+      "none": "Geen groepen gevonden",
+      "toggle": ""
     },
     "newTimeline": "Nieuwe tijdlijn",
     "noTimelines": "Geen tijdlijnen gevonden",

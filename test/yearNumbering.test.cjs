@@ -33,3 +33,11 @@ test("a moved value drops its calendar label, an unmoved one keeps it", async ()
   const kept = migrateElementYears({ type: "event", date: 2020.25, dateLabel: "2020-04" }, false);
   assert.strictEqual(kept.dateLabel, "2020-04");
 });
+
+test("a group's custom range moves with the file's years", async () => {
+  const { migrateFileYears } = await load("yearNumbering.js");
+  const file = { groups: [{ id: "a", range: { start: { value: -500 }, end: { value: 20, label: "0020-01" } } }, { id: "b" }] };
+  const moved = migrateFileYears(file, true);
+  assert.deepStrictEqual(moved.groups[0].range, { start: { value: -499 }, end: { value: 20, label: "0020-01" } });
+  assert.deepStrictEqual(migrateFileYears(moved, false), file);
+});

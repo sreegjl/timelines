@@ -586,6 +586,7 @@ export function layoutSpans({
       lane,
       spanHeight,
       labelOutside: labelOverflowById[span.id] != null,
+      labelRight: occupiedRight,
     });
 
     const children = [];

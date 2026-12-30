@@ -55,6 +55,7 @@ import { TimelineColorsContext, collectTimelineColors } from "./hooks/useColorPa
 import { findLinkTarget, normalizeListing } from "./utils/timelineLinks";
 import { useNoteContents } from "./hooks/useNoteContents";
 import { pruneLegPaths } from "./utils/mapRoutes";
+import { GROUP_FIT, findGroupByName, getFittedLayout, getGroupAncestors, getGroupParents, moveGroup, removeGroup } from "./utils/groupUtils";
 import "./styles/index.css";
 
 const DEFAULT_GROUP_ID = "g-main";
@@ -878,7 +879,7 @@ function App() {
   };
 
   // Random ids: note files are named after them, so a reused id would adopt a deleted group's note
-  const handleAddGroup = () => {
+  const handleAddGroup = (parentId = null) => {
     const nextId = generateUniqueRandomElementId(timelineData?.file?.groups, "group");
     setTimelineData((prevData) => {
       const existing = Array.isArray(prevData.file?.groups) ? prevData.file.groups : [];
@@ -894,13 +895,15 @@ function App() {
         visible: true,
         locked: false,
         hideBand: false,
+        layout: GROUP_FIT,
       };
+      const groups = [...existing, nextGroup];
 
       const updatedData = {
         ...prevData,
         file: {
           ...prevData.file,
-          groups: [...existing, nextGroup],
+          groups: parentId ? moveGroup(groups, nextId, parentId, "inside") : groups,
         },
       };
 
@@ -921,6 +924,23 @@ function App() {
           ...prevData.file,
           groups: (prevData.file?.groups ?? []).map((group) => (group.id === nextGroup.id ? nextGroup : group)),
         },
+      };
+      saveCurrentTimeline(updatedData).catch(console.error);
+      return updatedData;
+    });
+  };
+
+  const handleSetGroupParent = (groupId, parentId, layout) => {
+    setTimelineData((prevData) => {
+      const groups = prevData.file?.groups ?? [];
+      const rootId = getGroupAncestors(groupId, getGroupParents(groups)).at(-1);
+      const nextGroups = parentId
+        ? moveGroup(groups, groupId, parentId, "inside")
+        : rootId ? moveGroup(groups, groupId, rootId, "after") : groups;
+      if (nextGroups === groups) return prevData;
+      const updatedData = {
+        ...prevData,
+        file: { ...prevData.file, groups: nextGroups.map((group) => (group.id === groupId ? { ...group, layout: layout ?? getFittedLayout(group) } : group)) },
       };
       saveCurrentTimeline(updatedData).catch(console.error);
       return updatedData;
@@ -1040,11 +1060,11 @@ function App() {
     const title = groupTitle.trim();
     setTimelineData((prevData) => {
       const existing = Array.isArray(prevData.file?.groups) ? prevData.file.groups : [];
-      let group = existing.find((g) => g.title.toLowerCase() === title.toLowerCase());
+      let group = findGroupByName(existing, title);
       let updatedGroups = existing;
       if (!group) {
         const nextId = generateUniqueRandomElementId(existing, "group");
-        group = { id: nextId, title, order: existing.length, stack: existing.length, visible: true, locked: false, hideBand: true };
+        group = { id: nextId, title, order: existing.length, stack: existing.length, visible: true, locked: false, hideBand: true, layout: GROUP_FIT };
         updatedGroups = [...existing, group];
       }
       const updatedElements = (prevData.elements ?? []).map((el) =>
@@ -1101,27 +1121,21 @@ function App() {
       const baseGroups = existing.length > 0 ? existing : [DEFAULT_GROUP];
       if (baseGroups.length <= 1) return prevData;
 
-      const remainingGroups = baseGroups.filter((group) => group.id !== groupId);
-      if (remainingGroups.length === 0) return prevData;
-      const fallbackGroupId = remainingGroups[0].id;
+      const { groups: remainingGroups, elementsGroupId } = removeGroup(baseGroups, groupId);
+      if (!elementsGroupId) return prevData;
 
       const nextElements = (prevData.elements || []).map((element) => {
         if ((element.type === "event" || element.type === "span") && element.groupId === groupId) {
-          return { ...element, groupId: fallbackGroupId };
+          return { ...element, groupId: elementsGroupId };
         }
         return element;
       });
-
-      const normalizedGroups = remainingGroups.map((group, index) => ({
-        ...group,
-        order: index,
-      }));
 
       const updatedData = {
         ...prevData,
         file: {
           ...prevData.file,
-          groups: normalizedGroups,
+          groups: remainingGroups,
         },
         elements: nextElements,
       };
@@ -2142,7 +2156,7 @@ function App() {
           useMaps: timelineConfig.useMaps || undefined,
           useWiki: timelineConfig.useWiki || undefined,
           useCalendar: timelineConfig.useCalendar || undefined,
-          groups: [DEFAULT_GROUP, ...(timelineConfig.groups || [])],
+          groups: [{ ...DEFAULT_GROUP, layout: GROUP_FIT }, ...(timelineConfig.groups || [])],
           ...(timelineConfig.properties?.length && { properties: timelineConfig.properties }),
           ...(timelineConfig.tagDetails?.length && { tagDetails: timelineConfig.tagDetails }),
         },
@@ -3204,6 +3218,7 @@ function App() {
               onSelectTag={handleSelectTag}
               onApplyColorToElements={handleApplyColorToElements}
               onUpdateGroup={handleUpdateGroup}
+              onAddGroup={handleAddGroup}
               onDeleteGroup={handleDeleteGroup}
               timelineData={filteredTimelineData}
               onAddEvent={handleAddEvent}
@@ -3370,6 +3385,7 @@ function App() {
                 elements={filteredTimelineData.elements}
                 timelineData={timelineData}
                 onUpdate={handleReplaceGroup}
+                onMoveGroup={handleSetGroupParent}
                 onDelete={handleDeleteGroup}
                 editRequestId={editRequestId}
                 onEditRequestHandled={handleEditRequestHandled}

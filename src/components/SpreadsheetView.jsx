@@ -10,6 +10,7 @@ import { parseTimelineInput, formatDateForInput, formatYearForInput } from "../u
 import { formatYear } from "../utils/timelineUtils";
 import { parseFilterQuery, matchesFilter, buildFilterContext } from "../utils/filterUtils";
 import { applyFieldValue } from "../utils/elementFields";
+import { findGroupByName, getGroupPaths } from "../utils/groupUtils";
 import { ICON_MAP } from "../config/elementIcons";
 import { COLUMN_WIDTHS } from "../config/spreadsheetColumns";
 import { pickAndImportImage } from "../utils/electronApi";
@@ -141,11 +142,7 @@ export default function SpreadsheetView({
 
   const groups = file.groups ?? [];
 
-  const groupById = useMemo(() => {
-    const map = {};
-    groups.forEach((g) => { map[g.id] = g.title; });
-    return map;
-  }, [groups]);
+  const groupById = useMemo(() => Object.fromEntries(getGroupPaths(groups)), [groups]);
 
   const properties = useMemo(() => getProperties(timelineData?.file), [timelineData?.file]);
   const tagProperties = useMemo(() => getTagProperties(timelineData?.file), [timelineData?.file]);
@@ -862,7 +859,7 @@ export default function SpreadsheetView({
     if (field === "group") {
       const v = editValue.trim();
       if (v) {
-        const match = groups.find((g) => g.title.toLowerCase() === v.toLowerCase());
+        const match = findGroupByName(groups, v);
         if (!match && onSetElementGroup) {
           setEditCell(null);
           onSetElementGroup(el.id, v);
@@ -1167,12 +1164,12 @@ export default function SpreadsheetView({
         >
           {!expanded
             ? (currentGroup
-                ? <span>{currentGroup.title}</span>
+                ? <span>{groupById[currentGroup.id]}</span>
                 : <span className="sheet-cell-empty">—</span>)
             : <div className="sheet-group-panel">
                 {currentGroup && (
                   <div className="sheet-group-current">
-                    <span className="sheet-group-current-name">{currentGroup.title}</span>
+                    <span className="sheet-group-current-name">{groupById[currentGroup.id]}</span>
                     <button className="sheet-source-remove" style={{ opacity: 0.5 }}
                       onMouseDown={(e) => {
                         e.stopPropagation(); e.preventDefault();
@@ -1188,7 +1185,7 @@ export default function SpreadsheetView({
                         e.stopPropagation(); e.preventDefault();
                         onUpdate({ ...el, groupId: g.id }); setEditCell(null); setNewGroupCellId(null);
                       }}>
-                      {g.title}
+                      {groupById[g.id]}
                     </button>
                   ))}
                 </div>

@@ -37,6 +37,46 @@ export function ToggleEditRow({ id, label, checked, onChange }) {
   );
 }
 
+export function SelectEditRow({ id, label, value, options, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const current = options.find((option) => option.value === value) ?? options[0];
+  return (
+    <EditRow id={id} label={label}>
+      <div className="edit-select-wrap select-menu">
+        <button
+          type="button"
+          id={id}
+          className="edit-select select-menu-btn"
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          <span className="select-menu-label">{current?.label}</span>
+        </button>
+        {isOpen && (
+          <>
+            <div className="note-add-dropdown-backdrop" onClick={() => setIsOpen(false)} />
+            <div className="span-relation-dropdown-menu select-menu-list" role="listbox">
+              {options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={value === option.value}
+                  className={`span-relation-dropdown-item select-menu-item${value === option.value ? " active" : ""}`}
+                  onClick={() => { setIsOpen(false); onChange(option.value); }}
+                >
+                  <span className="select-menu-label">{option.label}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </EditRow>
+  );
+}
+
 export function ColorEditRow({ id, color, onChange, ariaLabel }) {
   const { t } = useTranslation("timeline");
   const shownColor = normalizeColor(color || themeAccentColor());

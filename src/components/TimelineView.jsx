@@ -18,6 +18,7 @@ import {
   getReadableTextColor,
   monthLabels,
 } from "../utils/timelineUtils";
+import { GROUP_RANGE, getHiddenGroupIds, isFittedGroup, packOutward, resolveGroups } from "../utils/groupUtils";
 import { getEventFontVars, getSpanFontSize, resolveElementFontSize } from "../utils/elementFont";
 import { isFontReady, watchFontLoad } from "../utils/fontGate";
 import { parseTimelineInput, snapToMonthGrid, snapToDayGrid, fractionalYearToDate, daysInMonth, todayFractionalYear, displayDateTimeLabel, formatDuration, formatTimeSince, axisToDisplayYear } from "../utils/dateUtils";
@@ -516,6 +517,7 @@ const TimelineView = forwardRef(function TimelineView({
   onApplyColorToElements,
   onUpdateGroup,
   onDeleteGroup,
+  onAddGroup,
   timelineData,
   onZoomChange,
   onHeightChange,
@@ -722,9 +724,7 @@ const TimelineView = forwardRef(function TimelineView({
 
   const mapElements = useMemo(() => {
     if (!showMap) return [];
-    const hiddenGroupIds = new Set(
-      (timelineData?.file?.groups ?? []).filter((g) => g.visible === false).map((g) => g.id)
-    );
+    const hiddenGroupIds = getHiddenGroupIds(timelineData?.file?.groups);
     const shown = (timelineData?.elements ?? []).filter(
       (el) => (!el.groupId || !hiddenGroupIds.has(el.groupId)) &&
         (!parsedChipQuery || matchesFilter(el, parsedChipQuery, getElementNoteContent(noteContents, el), filterContext))
@@ -838,31 +838,31 @@ const TimelineView = forwardRef(function TimelineView({
       locked: false,
       belowLine: true,
     };
-    const sourceGroups = Array.isArray(file?.groups) && file.groups.length > 0 ? file.groups : [DEFAULT_GROUP];
+    const fileGroups = (Array.isArray(file?.groups) && file.groups.length > 0 ? file.groups : [DEFAULT_GROUP]).map((group, index) => ({
+      ...group,
+      id: group?.id || `g-${index}`,
+      order: Number.isFinite(group?.order) ? group.order : index,
+      stack: Number.isFinite(group?.stack) ? group.stack : index,
+    }));
+    const sourceGroups = resolveGroups(fileGroups);
     let disabledGroupIdMap = null;
     const configuredGroups = (() => {
       if (!file?.disableGroups) return sourceGroups;
       const hasBelowLineSource = sourceGroups.some((g) => g?.belowLine);
       disabledGroupIdMap = new Map(
-        sourceGroups.map((g, index) => [
-          g?.id || `g-${index}`,
-          hasBelowLineSource && g?.belowLine ? DEFAULT_BELOW_GROUP.id : DEFAULT_GROUP.id,
-        ])
+        sourceGroups.map((g) => [g.id, hasBelowLineSource && g.belowLine ? DEFAULT_BELOW_GROUP.id : DEFAULT_GROUP.id])
       );
       return hasBelowLineSource ? [DEFAULT_GROUP, DEFAULT_BELOW_GROUP] : [DEFAULT_GROUP];
     })();
-    const groups = configuredGroups.map((group, index) => ({
+    const groups = configuredGroups.map((group) => ({
       ...group,
-      id: group?.id || `g-${index}`,
-      order: Number.isFinite(group?.order) ? group.order : index,
-      stack: Number.isFinite(group?.stack) ? group.stack : index,
-      visible: group?.visible !== false,
+      visible: group.visible !== false && !group.isParentHidden,
     }));
     const visibleGroupIds = new Set(
       groups.filter((group) => group.visible !== false).map((group) => group.id)
     );
     const groupIdSet = new Set(groups.map((group) => group.id));
-    const defaultGroupId = groups[0]?.id || "g-main";
+    const defaultGroupId = disabledGroupIdMap ? groups[0].id : fileGroups[0].id;
     const getSafeGroupId = (groupId) => {
       if (disabledGroupIdMap) return disabledGroupIdMap.get(groupId) ?? defaultGroupId;
       return groupIdSet.has(groupId) ? groupId : defaultGroupId;
@@ -1118,6 +1118,14 @@ const TimelineView = forwardRef(function TimelineView({
     const TEMP_BASE_LINE_Y = 500;
     const interGroupGap = 14;
     const GROUP_BAND_PADDING_Y = 8;
+    const GROUP_FIT_PADDING_Y = 12;
+    const GROUP_FIT_PADDING_X = 16;
+    const GROUP_FIT_GAP = 20;
+    const GROUP_FIT_SIDE_GAP = 16;
+    // Leaves room for the title at the largest scale 04-timeline.css gives it
+    const GROUP_FIT_TITLE_HEIGHT = 20;
+    const GROUP_FIT_TITLE_MAX_SCALE = 1.3;
+    const GROUP_FIT_TITLE_MAX_WIDTH = 220;
     const EMPTY_GROUP_HEIGHT = EVENT_MIN_HEIGHT;
     // wide enough for the tick labels below the line
     const GROUP_LINE_CLEARANCE = 34;
@@ -1134,7 +1142,7 @@ const TimelineView = forwardRef(function TimelineView({
       pinnedTags,
       iconTags: pinnedTags.filter((tag) => tagProperties.has(tag)),
     });
-    const tempGroupLayoutsRaw = groupsByStack.map((group, index) => {
+    const layoutGroupItems = (group) => {
       const spansInGroup = spansByGroup.get(group.id) ?? [];
       const eventsInGroup = eventsByGroup.get(group.id) ?? [];
       const spanIdsInGroup = new Set(spansInGroup.map((span) => span.id));
@@ -1186,98 +1194,161 @@ const TimelineView = forwardRef(function TimelineView({
         hideDecimals: file.hideDecimals,
         belowLine: isBelowLine,
       });
-      const spanBottoms = tempSpans.map((span) => span.top + (span.spanHeight ?? 20));
-      const eventBottoms = tempEvents.map((event) => event.top + (event._boxHeight || 29));
-      const itemTops = [...tempSpans.map((span) => span.top), ...tempEvents.map((event) => event.top)];
-      const itemBottoms = [...spanBottoms, ...eventBottoms];
-      const hasItems = itemTops.length > 0 && itemBottoms.length > 0;
-      const contentTop = hasItems
-        ? Math.min(...itemTops)
+      return { tempSpans, tempEvents };
+    };
+
+    const childGroups = groupByKey(groupsByStack.filter((group) => group.parentId), (group) => group.parentId);
+    const drawnStartPx = file.start != null ? yearToPx(file.start) : -Infinity;
+    const drawnEndPx = file.end != null ? yearToPx(file.end) : Infinity;
+    // The part of a group's own range that is on the timeline
+    const getRangeEdges = ({ layout, range }) => {
+      if (layout !== GROUP_RANGE) return null;
+      const edges = [range?.start, range?.end]
+        .filter((date) => Number.isFinite(date?.value))
+        .map((date) => yearToPx(resolveDate(date.value, date.label)));
+      if (edges.length === 0) return null;
+      const left = Math.max(drawnStartPx, Math.min(...edges));
+      const right = Math.min(drawnEndPx, Math.max(...edges));
+      return left <= right ? { left, right } : null;
+    };
+    const measureGroupTitle = (title) => {
+      spanLabelCtx.font = `600 10px ${resolvedFont}`;
+      return Math.min(GROUP_FIT_TITLE_MAX_WIDTH, (spanLabelCtx.measureText(title).width + 14) * GROUP_FIT_TITLE_MAX_SCALE + 6);
+    };
+
+    const lineOutward = (a, b) => (a.belowLine
+      ? (b.stack ?? 0) - (a.stack ?? 0) || (a.order ?? 0) - (b.order ?? 0)
+      : (a.stack ?? 0) - (b.stack ?? 0) || (a.order ?? 0) - (b.order ?? 0));
+
+    // Lays out a group's own items, then its child groups around them
+    const layoutGroup = (group) => {
+      const isBelowLine = group.belowLine === true;
+      const isFitted = isFittedGroup(group);
+      const rangeEdges = getRangeEdges(group);
+      const { tempSpans, tempEvents } = layoutGroupItems(group);
+      const itemBoxes = [
+        ...tempSpans.map((span) => ({
+          left: span.left,
+          right: Math.max(span.left + span.width, span.labelRight),
+          top: span.top,
+          bottom: span.top + (span.spanHeight ?? 20),
+          isDrawn: span.width > 0,
+        })),
+        ...tempEvents.map((event) => ({
+          left: event._x - event._boxWidth / 2,
+          right: event._x + event._boxWidth / 2,
+          top: event.top,
+          bottom: event.top + (event._boxHeight || 29),
+          isDrawn: event._x >= drawnStartPx && event._x <= drawnEndPx,
+        })),
+      ].filter((item) => item.isDrawn || !isFitted);
+
+      const nearEdge = itemBoxes.length === 0
+        ? TEMP_BASE_LINE_Y
         : isBelowLine
-          ? TEMP_BASE_LINE_Y + EMPTY_GROUP_OFFSET_BELOW
-          : TEMP_BASE_LINE_Y - (EMPTY_GROUP_HEIGHT + EMPTY_GROUP_OFFSET_ABOVE);
-      const contentBottom = hasItems
-        ? Math.max(...itemBottoms)
-        : isBelowLine
-          ? TEMP_BASE_LINE_Y + EMPTY_GROUP_OFFSET_BELOW + EMPTY_GROUP_HEIGHT
-          : TEMP_BASE_LINE_Y - EMPTY_GROUP_OFFSET_ABOVE;
-      const contentHeight = hasItems
-        ? Math.max(EVENT_MIN_HEIGHT, (contentBottom - contentTop) + GROUP_BAND_PADDING_Y * 2)
-        : EMPTY_GROUP_HEIGHT;
-      // mirrors getGroupExtent so anchoring works off the rendered band box
-      const paddedHeight = (contentBottom - contentTop) + GROUP_BAND_PADDING_Y * 2;
-      const bandTop = hasItems
-        ? contentTop - GROUP_BAND_PADDING_Y - (contentHeight - paddedHeight) / 2
-        : contentTop;
+          ? Math.min(...itemBoxes.map((item) => item.top))
+          : Math.max(...itemBoxes.map((item) => item.bottom));
+      const children = (childGroups.get(group.id) ?? []).sort(lineOutward).map(layoutGroup).filter((child) => child.isShown);
+      const childDistances = packOutward(
+        children.map((child) => ({ left: child.left, right: child.right, height: child.contentHeight })),
+        {
+          gap: GROUP_FIT_GAP,
+          sideGap: GROUP_FIT_SIDE_GAP,
+          obstacles: itemBoxes.map((item) => ({ ...item, far: isBelowLine ? item.bottom - nearEdge : nearEdge - item.top })),
+        }
+      );
+      const placedChildren = children.map((child, index) => {
+        const top = isBelowLine
+          ? nearEdge + childDistances[index]
+          : nearEdge - childDistances[index] - child.contentHeight;
+        return { ...child, bandTop: top, yOffset: top - child.bandTop };
+      });
+
+      const contents = [
+        ...itemBoxes,
+        ...placedChildren.map((child) => ({ left: child.left, right: child.right, top: child.bandTop, bottom: child.bandTop + child.contentHeight })),
+      ];
+      const hasItems = contents.length > 0;
+      const isTitleShown = isFitted && !group.hideBand && Boolean(group.title);
+      const titleHeight = isTitleShown ? GROUP_FIT_TITLE_HEIGHT : 0;
+      let contentHeight = EMPTY_GROUP_HEIGHT + titleHeight;
+      let bandTop = isBelowLine
+        ? TEMP_BASE_LINE_Y + EMPTY_GROUP_OFFSET_BELOW
+        : TEMP_BASE_LINE_Y - (contentHeight + EMPTY_GROUP_OFFSET_ABOVE);
+      let left = -Infinity;
+      let right = Infinity;
+      if (hasItems) {
+        const contentTop = Math.min(...contents.map((item) => item.top));
+        const contentBottom = Math.max(...contents.map((item) => item.bottom));
+        const paddingY = isFitted ? GROUP_FIT_PADDING_Y : GROUP_BAND_PADDING_Y;
+        const paddedHeight = (contentBottom - contentTop) + paddingY * 2;
+        const minHeight = Math.max(EVENT_MIN_HEIGHT, paddedHeight);
+        contentHeight = minHeight + titleHeight;
+        bandTop = contentTop - paddingY - (minHeight - paddedHeight) / 2 - titleHeight;
+        if (isFitted) {
+          left = Math.min(...contents.map((item) => item.left)) - GROUP_FIT_PADDING_X;
+          right = Math.max(...contents.map((item) => item.right)) + GROUP_FIT_PADDING_X;
+        }
+      }
+      if (rangeEdges) {
+        left = hasItems ? Math.min(left, rangeEdges.left) : rangeEdges.left;
+        right = hasItems ? Math.max(right, rangeEdges.right) : rangeEdges.right;
+      }
+      if (isTitleShown) right = Math.max(right, left + measureGroupTitle(group.title));
 
       return {
         id: group.id,
         title: group.title || group.id,
         order: group.order,
         stack: group.stack,
+        depth: group.depth ?? 0,
         bgColor: group.bgColor,
         hideBand: Boolean(group.hideBand),
         visible: group.visible !== false,
         belowLine: isBelowLine,
-        yOffset: 0,
-        index,
+        isFitted,
         tempSpans,
         tempEvents,
-        hasItems,
-        contentTop,
-        contentBottom,
+        children: placedChildren,
+        // Without items or a range, a fitted group has no dates to sit at
+        isShown: hasItems || ((!isFitted || rangeEdges !== null) && file?.autoHideEmptyGroups !== true),
         contentHeight,
         bandTop,
+        left,
+        right,
       };
-    });
+    };
+    const rootGroupLayouts = groupsByStack
+      .filter((group) => !group.parentId)
+      .map(layoutGroup)
+      .filter((group) => group.isShown);
     measurer.dispose();
 
-    // Auto-hide empty groups: drop groups with no spans/events so they take no
-    // vertical space and render no empty band on the timeline.
-    const visibleGroupLayoutsRaw = file?.autoHideEmptyGroups === true
-      ? tempGroupLayoutsRaw.filter((g) => g.hasItems)
-      : tempGroupLayoutsRaw;
-
-    // below the line the stack runs the other way, matching the panel list
-    const belowStackSort = (a, b) => {
-      const stackDiff = (b.stack ?? 0) - (a.stack ?? 0);
-      if (stackDiff !== 0) return stackDiff;
-      return (a.order ?? 0) - (b.order ?? 0);
+    // Placed by outline edge so empty and filled groups sit the same distance from the line
+    const placeRootGroups = (roots, isBelowLine) => {
+      const distances = packOutward(
+        roots.map((group) => ({
+          left: group.left,
+          right: group.right,
+          height: group.contentHeight,
+          gap: group.isFitted ? GROUP_FIT_GAP : interGroupGap,
+        })),
+        { gap: interGroupGap, sideGap: GROUP_FIT_SIDE_GAP }
+      );
+      return roots.map((group, index) => {
+        const distance = GROUP_LINE_CLEARANCE + distances[index];
+        const top = isBelowLine
+          ? TEMP_BASE_LINE_Y + distance
+          : TEMP_BASE_LINE_Y - distance - group.contentHeight;
+        return { ...group, bandTop: top, yOffset: top - group.bandTop };
+      });
     };
-
-    const aboveLineRaw = visibleGroupLayoutsRaw.filter((g) => !g.belowLine);
-    const belowLineRaw = visibleGroupLayoutsRaw.filter((g) => g.belowLine).sort(belowStackSort);
-
-    // anchor by band edge so empty and filled groups sit the same distance from the line
-    let aboveBandCursor = GROUP_LINE_CLEARANCE;
-    const aboveLineLayouts = aboveLineRaw.map((group) => {
-      const desiredBandBottom = TEMP_BASE_LINE_Y - aboveBandCursor;
-      const next = {
-        ...group,
-        yOffset: desiredBandBottom - (group.bandTop + group.contentHeight),
-        topExtent: desiredBandBottom - group.contentHeight,
-      };
-      aboveBandCursor += group.contentHeight + interGroupGap;
-      return next;
-    });
-
-    let belowBandCursor = GROUP_LINE_CLEARANCE;
-    const belowLineLayouts = belowLineRaw.map((group) => {
-      const desiredBandTop = TEMP_BASE_LINE_Y + belowBandCursor;
-      const next = {
-        ...group,
-        yOffset: desiredBandTop - group.bandTop,
-        bottomExtent: desiredBandTop + group.contentHeight,
-      };
-      belowBandCursor += group.contentHeight + interGroupGap;
-      return next;
-    });
-
-    const tempGroupLayouts = [...aboveLineLayouts, ...belowLineLayouts]
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const aboveLineLayouts = placeRootGroups(rootGroupLayouts.filter((g) => !g.belowLine), false);
+    // below the line the stack runs the other way, matching the panel list
+    const belowLineLayouts = placeRootGroups(rootGroupLayouts.filter((g) => g.belowLine).sort(lineOutward), true);
 
     // Calculate dynamic timeline height based on temporary layout
-    const aboveLineTopExtents = aboveLineLayouts.map((g) => g.topExtent).filter(Number.isFinite);
+    const aboveLineTopExtents = aboveLineLayouts.map((g) => g.bandTop);
     const maxGroupTop = aboveLineTopExtents.length > 0
       ? Math.min(...aboveLineTopExtents)
       : TEMP_BASE_LINE_Y;
@@ -1295,7 +1366,7 @@ const TimelineView = forwardRef(function TimelineView({
         }))
       : 0;
 
-    const belowLineBottomExtents = belowLineLayouts.map((g) => g.bottomExtent).filter(Number.isFinite);
+    const belowLineBottomExtents = belowLineLayouts.map((g) => g.bandTop + g.contentHeight);
     const belowLineGroupsExtent = belowLineBottomExtents.length > 0
       ? Math.max(...belowLineBottomExtents) - TEMP_BASE_LINE_Y
       : 0;
@@ -1313,96 +1384,24 @@ const TimelineView = forwardRef(function TimelineView({
     const exportTop = Math.max(0, BASE_LINE_Y - aboveBaseline - EXPORT_PAD);
     const exportBottom = BASE_LINE_Y + belowBaseline + EXPORT_PAD;
 
-    // Tops are offsets from the line, so the final layout is the first pass moved to the real one
-    const groupLayoutsRaw = tempGroupLayouts.map(({ tempSpans, tempEvents, ...group }) => {
-      const dy = BASE_LINE_Y - TEMP_BASE_LINE_Y + group.yOffset;
+    // Tops are offsets from the line, so the final layout is the first pass moved to the real one.
+    // A child also moves with every group it is inside of.
+    const groupLayouts = [];
+    const finishGroup = ({ tempSpans, tempEvents, children, yOffset, bandTop, ...group }, parentDy) => {
+      const dy = parentDy + yOffset;
       const place = (item) => ({ ...item, groupId: group.id, top: item.top + dy });
-      return { ...group, finalSpans: tempSpans.map(place), finalEvents: tempEvents.map(place) };
-    });
-
-    const getGroupExtent = (group) => {
-      const MIN_GROUP_BAND_HEIGHT = EVENT_MIN_HEIGHT;
-      const tops = [
-        ...group.finalSpans.map((span) => span.top),
-        ...group.finalEvents.map((event) => event.top),
-      ];
-      const bottoms = [
-        ...group.finalSpans.map((span) => span.top + (span.spanHeight ?? 20)),
-        ...group.finalEvents.map((event) => event.top + (event._boxHeight || 29)),
-      ];
-      if (tops.length === 0 || bottoms.length === 0) {
-        const top = group.belowLine
-          ? BASE_LINE_Y + group.yOffset + EMPTY_GROUP_OFFSET_BELOW
-          : BASE_LINE_Y + group.yOffset - EMPTY_GROUP_OFFSET_ABOVE - MIN_GROUP_BAND_HEIGHT;
-        return { top, bottom: top + MIN_GROUP_BAND_HEIGHT };
-      }
-      const rawTop = Math.min(...tops) - GROUP_BAND_PADDING_Y;
-      const rawBottom = Math.max(...bottoms) + GROUP_BAND_PADDING_Y;
-      const rawHeight = Math.max(1, rawBottom - rawTop);
-      if (rawHeight >= MIN_GROUP_BAND_HEIGHT) {
-        return { top: rawTop, bottom: rawBottom };
-      }
-      const extra = MIN_GROUP_BAND_HEIGHT - rawHeight;
-      return {
-        top: rawTop - extra / 2,
-        bottom: rawBottom + extra / 2,
-      };
+      const extentTop = bandTop + parentDy;
+      groupLayouts.push({
+        ...group,
+        finalSpans: tempSpans.map(place),
+        finalEvents: tempEvents.map(place),
+        extentTop,
+        extentBottom: extentTop + group.contentHeight,
+      });
+      children.forEach((child) => finishGroup(child, dy));
     };
-
-    const stackSort = (a, b) => {
-      const stackDiff = (a.stack ?? 0) - (b.stack ?? 0);
-      if (stackDiff !== 0) return stackDiff;
-      return (a.order ?? 0) - (b.order ?? 0);
-    };
-    const aboveByStack = groupLayoutsRaw.filter((g) => !g.belowLine).sort(stackSort);
-    const belowByStack = groupLayoutsRaw.filter((g) => g.belowLine).sort(belowStackSort);
-
-    const extentById = new Map(
-      groupLayoutsRaw.map((group) => [group.id, getGroupExtent(group)])
-    );
-
-    const shiftGroup = (group, delta) => {
-      group.yOffset += delta;
-      group.finalSpans = group.finalSpans.map((span) => ({ ...span, top: span.top + delta }));
-      group.finalEvents = group.finalEvents.map((event) => ({ ...event, top: event.top + delta }));
-      const ext = extentById.get(group.id);
-      if (ext) extentById.set(group.id, { top: ext.top + delta, bottom: ext.bottom + delta });
-    };
-
-    // Above-line: push higher-stack groups upward to avoid overlap
-    for (let i = 1; i < aboveByStack.length; i += 1) {
-      const lowerGroup = aboveByStack[i - 1];
-      const upperGroup = aboveByStack[i];
-      const lowerExtent = extentById.get(lowerGroup.id);
-      const upperExtent = extentById.get(upperGroup.id);
-      if (!lowerExtent || !upperExtent) continue;
-      const maxUpperBottom = lowerExtent.top - interGroupGap;
-      if (upperExtent.bottom > maxUpperBottom) {
-        shiftGroup(upperGroup, -(upperExtent.bottom - maxUpperBottom));
-      }
-    }
-
-    // Below-line: push higher-index groups downward to avoid overlap
-    for (let i = 1; i < belowByStack.length; i += 1) {
-      const upperGroup = belowByStack[i - 1];
-      const lowerGroup = belowByStack[i];
-      const upperExtent = extentById.get(upperGroup.id);
-      const lowerExtent = extentById.get(lowerGroup.id);
-      if (!upperExtent || !lowerExtent) continue;
-      const minLowerTop = upperExtent.bottom + interGroupGap;
-      if (lowerExtent.top < minLowerTop) {
-        shiftGroup(lowerGroup, minLowerTop - lowerExtent.top);
-      }
-    }
-
-    const groupLayoutsByStack = [...aboveByStack, ...belowByStack];
-    groupLayoutsByStack.forEach((group) => {
-      const extent = extentById.get(group.id);
-      group.extentTop = extent?.top;
-      group.extentBottom = extent?.bottom;
-    });
-
-    const groupLayouts = [...groupLayoutsByStack].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    [...aboveLineLayouts, ...belowLineLayouts].forEach((group) => finishGroup(group, BASE_LINE_Y - TEMP_BASE_LINE_Y));
+    groupLayouts.sort((a, b) => a.depth - b.depth || (a.order ?? 0) - (b.order ?? 0));
 
     const spanChildPlacement = globalSpanChildPlacement;
     const spanMergePlacement = globalSpanMergePlacement;
@@ -1803,36 +1802,20 @@ const TimelineView = forwardRef(function TimelineView({
       color: colors.get(arrow.plain ? arrow.toId : arrow.fromId) || "var(--secondary-text)",
     }));
   }, [connectionPairs, gapRelationPairs, finalSpans, finalEvents, eventBoxSizes, spanRenderTopById, finalSpanById, groupLayoutById, file?.curvedConnections]);
-  const groupBandBoxes = useMemo(() => {
-    return groupLayouts.map((group) => {
-      if (Number.isFinite(group.extentTop) && Number.isFinite(group.extentBottom)) {
-        const top = Math.max(0, group.extentTop);
-        const height = Math.max(1, group.extentBottom - group.extentTop);
-        return {
-          groupId: group.id,
-          top,
-          height,
-        };
-      }
-
-      const fallbackHeight = 29;
-      const centerY = BASE_LINE_Y + group.yOffset - 28;
-      const top = Math.max(0, centerY - Math.round(fallbackHeight * 0.58));
-      return {
-        groupId: group.id,
-        top,
-        height: fallbackHeight,
-      };
-    });
-  }, [groupLayouts, BASE_LINE_Y]);
-  const groupBandBottomById = useMemo(() => {
-    const map = new Map();
-    groupBandBoxes.forEach((box) => {
-      if (!box?.groupId) return;
-      map.set(box.groupId, box.top + box.height);
-    });
-    return map;
-  }, [groupBandBoxes]);
+  // Parents come before their children, so the innermost match for a point is the last one
+  const groupBandBoxes = useMemo(() => groupLayouts.map((group) => ({
+    groupId: group.id,
+    top: Math.max(0, group.extentTop),
+    height: Math.max(1, group.extentBottom - group.extentTop),
+    left: group.left,
+    right: group.right,
+    isFitted: group.isFitted,
+    belowLine: group.belowLine,
+  })), [groupLayouts]);
+  const groupLineEdgeById = useMemo(
+    () => new Map(groupBandBoxes.map((box) => [box.groupId, box.belowLine ? box.top : box.top + box.height])),
+    [groupBandBoxes]
+  );
   const renderLegacyLayers = file?.debugLegacyLayers === true;
 
   useLayoutEffect(() => {
@@ -3072,11 +3055,12 @@ const TimelineView = forwardRef(function TimelineView({
       const timelineRect = timelineEl.getBoundingClientRect();
       const scale = scaleRef.current || 1;
       const clickYInTimeline = (e.clientY - timelineRect.top) / scale;
-      const matched = groupBandBoxes.find(
+      const clickXInTimeline = (e.clientX - timelineRect.left) / scale;
+      const matched = groupBandBoxes.findLast(
         (box) => clickYInTimeline >= box.top && clickYInTimeline <= box.top + box.height
+          && clickXInTimeline >= box.left && clickXInTimeline <= box.right
       );
       groupId = matched?.groupId || null;
-      const clickXInTimeline = (e.clientX - timelineRect.left) / scale;
       const compressed = (clickXInTimeline - TIMELINE_PADDING) / PX_PER_YEAR + compressedMin;
       const clamped = Math.min(Math.max(compressed, compressedMin), compressedMax);
       const rawClickYear = decompressYear(clamped);
@@ -3570,7 +3554,7 @@ const TimelineView = forwardRef(function TimelineView({
 
   // Bands sit below the eras layer and never receive clicks, so hit-test their outline and title
   const groupIdAtBandHandle = (x, y) => {
-    for (const band of groupBandsRef.current?.children ?? []) {
+    for (const band of [...(groupBandsRef.current?.children ?? [])].reverse()) {
       const label = band.querySelector(".group-band-label")?.getBoundingClientRect();
       if (label && x >= label.left && x <= label.right && y >= label.top && y <= label.bottom) return band.dataset.groupId;
       const box = band.getBoundingClientRect();
@@ -3869,25 +3853,35 @@ const TimelineView = forwardRef(function TimelineView({
       if (!box) return;
       const scale = scaleRef.current;
       const centerY = box.top + box.height / 2;
+      const startX = translateRef.current.x;
       const startY = translateRef.current.y;
+      const { minX, maxX, range } = getPanBounds(container);
+      const targetX = box.isFitted
+        ? Math.min(maxX, Math.max(minX, container.clientWidth / 2 + sliderOffset / 2 - ((box.left + box.right) / 2) * scale))
+        : startX;
       const targetY = container.clientHeight / 2 - centerY * scale;
       const startTime = performance.now();
+      let lastX = startX;
       let lastY = startY;
       cancelAnimationFrame(groupSlideRafRef.current);
       cancelAnimationFrame(panMomentumRafRef.current);
       panMomentumRafRef.current = null;
       const animate = (now) => {
         // Something else moved the view, so let it win
-        if (translateRef.current.y !== lastY || scaleRef.current !== scale) return;
+        if (translateRef.current.x !== lastX || translateRef.current.y !== lastY || scaleRef.current !== scale) return;
         const progress = Math.min(Math.max(0, now - startTime) / SELECTION_SLIDE_MS, 1);
-        lastY = startY + (targetY - startY) * (1 - Math.pow(1 - progress, 3));
+        const eased = 1 - Math.pow(1 - progress, 3);
+        lastX = startX + (targetX - startX) * eased;
+        lastY = startY + (targetY - startY) * eased;
+        translateRef.current.x = lastX;
         translateRef.current.y = lastY;
         applyTransform();
+        if (range > 0) queueSliderValue(Math.min(100, Math.max(0, ((maxX - lastX) / range) * 100)));
         if (progress < 1) groupSlideRafRef.current = requestAnimationFrame(animate);
       };
       groupSlideRafRef.current = requestAnimationFrame(animate);
     },
-  }), [exportTop, exportBottom, yearToPx, timelineWidth, file, TIMELINE_PADDING, PX_PER_YEAR, compressedMin, compressedMax, decompressYear, groupBandBoxes]);
+  }), [exportTop, exportBottom, yearToPx, timelineWidth, file, TIMELINE_PADDING, PX_PER_YEAR, compressedMin, compressedMax, decompressYear, groupBandBoxes, sliderOffset]);
 
   // Reapply transform when timeline DOM is recreated after switching back from map view
   useLayoutEffect(() => {
@@ -4571,8 +4565,9 @@ const TimelineView = forwardRef(function TimelineView({
                 <div
                   key={`group-bg-${group.id}`}
                   data-group-id={group.id}
-                  className={`group-bg-band${selectedGroupId === group.id ? " is-selected" : ""}`}
+                  className={`group-bg-band${group.isFitted ? " is-fitted" : ""}${selectedGroupId === group.id ? " is-selected" : ""}`}
                   style={{
+                    ...(group.isFitted && { left: `${box.left}px`, width: `${box.right - box.left}px`, right: "auto" }),
                     top: `${box.top}px`,
                     height: `${box.height}px`,
                     backgroundColor: bandBackground,
@@ -4938,13 +4933,13 @@ const TimelineView = forwardRef(function TimelineView({
 
             const fallbackTargetY =
               file?.eventLinesToGroupBottom === true
-                ? (groupBandBottomById.get(event.groupId) ?? BASE_LINE_Y)
+                ? (groupLineEdgeById.get(event.groupId) ?? BASE_LINE_Y)
                 : BASE_LINE_Y;
             let targetY;
             if (isBelowLine) {
               targetY = parentSpan
                 ? (spanRenderTopById.get(parentSpan.id) ?? parentSpan.top) + (parentSpan.spanHeight ?? 20)
-                : BASE_LINE_Y;
+                : fallbackTargetY;
             } else {
               targetY = parentSpan
                 ? (spanRenderTopById.get(parentSpan.id) ?? parentSpan.top)
@@ -4971,7 +4966,7 @@ const TimelineView = forwardRef(function TimelineView({
 
             if (isBelowLine) {
               const lineHeight = Math.max(0, event.top - targetY);
-              const dotYOffset = groupConnectedUnparented ? -2 : 0;
+              const dotYOffset = groupConnectedUnparented ? 2 : 0;
               return (
                 <div
                   key={`event-line-${event.id}`}
@@ -5247,6 +5242,7 @@ const TimelineView = forwardRef(function TimelineView({
                 onApplyColorToElements={onApplyColorToElements}
                 onUpdateGroup={onUpdateGroup}
                 onDeleteGroup={onDeleteGroup}
+                onAddGroup={onAddGroup}
               />
               <div className="context-menu-separator" />
             </>

@@ -71,6 +71,7 @@ import { validationMessage } from "../i18n/validationMessages";
 import { normalizeColor } from "../utils/colorUtils";
 import ColorPicker from "./ColorPicker";
 import { getExtraParents, getMergeParents, getSpanParents, withMergeParents, withSpanParents, withoutMergeParents, withoutSpanParents } from "../utils/spanLinks";
+import { getGroupPaths, resolveGroups } from "../utils/groupUtils";
 import { canConnect, getConnections, withConnections, withoutConnections } from "../utils/connections";
 
 
@@ -1585,7 +1586,7 @@ export default function RightPanel({
                 <div className="view-group">
                   <label>{t("fields.group", "Group")}</label>
                   <div className="view-separator" />
-                  <p>{group.title || group.id}</p>
+                  <p>{getGroupPaths(groups).get(group.id)}</p>
                 </div>
               ) : null;
             })()}
@@ -2094,7 +2095,7 @@ export default function RightPanel({
                       value: formData.groupId ?? "",
                       options: [
                         { value: "", label: t("options.inherit", "Inherit") },
-                        ...groups.map((g) => ({ value: g.id, label: g.title || g.id })),
+                        ...resolveGroups(groups).map((g) => ({ value: g.id, label: g.path })),
                       ],
                       onPick: (picked) => {
                         const next = { ...formData, groupId: picked || null };

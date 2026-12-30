@@ -241,6 +241,14 @@
   pointer-events: none;
 }
 
+/* Capped so the title never leaves the row the layout keeps free for it */
+.group-bg-band.is-fitted .group-band-label {
+  --fitted-label-scale: min(var(--group-label-inv-scale, 1), 1.3);
+  max-width: calc(100% / var(--fitted-label-scale));
+  box-sizing: border-box;
+  transform: scale(var(--fitted-label-scale));
+}
+
 .group-bg-band.is-selected {
   outline: 3px solid var(--selection-color);
 }
