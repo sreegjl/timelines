@@ -191,7 +191,7 @@ const wrapExtension = (name, marker, tag) => ({
     return i < 0 ? undefined : i;
   },
   tokenizer(src) {
-    const match = new RegExp(`^${marker}((?:\`[^\`\\n]*\`|.)+?)${marker}(?!${marker[0]})`).exec(src);
+    const match = new RegExp(`^${marker}((?:\`[^\`\\n]*\`|[^\`\\n]|\`(?![^\`\\n]*\`))+?)${marker}(?!${marker[0]})`).exec(src);
     if (!match) return undefined;
     return { type: name, raw: match[0], tokens: this.lexer.inlineTokens(match[1]) };
   },
