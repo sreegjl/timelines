@@ -216,6 +216,19 @@ test("parseTimelineInput reads written-out dates in any order", async () => {
   assert.strictEqual(parseTimelineInput("August 1992").precision, "month");
 });
 
+test("parseTimelineInput reads the French and Portuguese first of the month", async () => {
+  const { parseTimelineInput } = await load();
+  for (const raw of ["1er janvier 1992", "1er janv. 1992", "1º de janeiro de 1992", "1.º de janeiro de 1992",
+    "1° de janeiro de 1992"]) {
+    const parsed = parseTimelineInput(raw);
+    assert.strictEqual(parsed.label, "1992-01-01", raw);
+    assert.strictEqual(parsed.precision, "day", raw);
+  }
+  for (const raw of ["1er", "1º lugar", "1er arrondissement", "1º de maio", "1º BC", "2er janvier 1992", "21° janvier 1992"]) {
+    assert.strictEqual(parseTimelineInput(raw).value, null, raw);
+  }
+});
+
 test("parseTimelineInput reads era-marked years and rejects ambiguous written dates", async () => {
   const { parseTimelineInput } = await load();
   assert.strictEqual(parseTimelineInput("44 BC", undefined, false).value, -44);

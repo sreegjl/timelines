@@ -205,7 +205,8 @@ const parseWrittenDate = (raw) => {
     if (FILLER_WORDS.has(tok) || WEEKDAY_RE.test(tok)) continue;
     if (BCE_WORDS.has(tok)) { if (era) return null; era = -1; continue; }
     if (CE_WORDS.has(tok)) { if (era) return null; era = 1; continue; }
-    const num = /^(\d+)(st|nd|rd|th)?$/.exec(tok);
+    // French and Portuguese only use an ordinal for the first of the month
+    const num = /^(\d+)(st|nd|rd|th)?$/.exec(tok) ?? /^(1)(er|\.?[º°])$/.exec(tok);
     if (num) { nums.push({ value: Number(num[1]), ordinal: !!num[2], digits: num[1].length }); order.push("n"); continue; }
     if (months.has(tok)) { if (month !== null) return null; month = months.get(tok); order.push("m"); continue; }
     return null;
