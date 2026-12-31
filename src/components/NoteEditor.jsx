@@ -9,7 +9,7 @@ const openLink = (url) => {
 };
 
 const NoteEditor = forwardRef(function NoteEditor(
-  { initialContent, isNoteLoading, noteExists, onSave, onUnlink, onDelete, onPickLocalImage, resolveImageSrc, label, meta, subheader },
+  { initialContent, isNoteLoading, noteExists, onSave, onUnlink, onDelete, onPickLocalImage, resolveImageSrc, label, meta, subheader, stickyNoteEditorHeader = true },
   ref
 ) {
   const { t } = useTranslation("timeline");
@@ -134,55 +134,57 @@ const NoteEditor = forwardRef(function NoteEditor(
 
   return (
     <div className="note-editor">
-      <div className="rp-note-header">
-        {label}
-        <span className="note-editor-header-right">
-          {meta && <span className="rp-note-meta">{meta}</span>}
-            <div className="note-mode-toggle" role="group" aria-label={t("noteEditor.mode.label", "Editor mode")}>
-              <button
-                type="button"
-                className={`note-mode-btn${mode === "live" ? " is-active" : ""}`}
-                aria-pressed={mode === "live"}
-                title={t("noteEditor.mode.liveHint", "Formatting shown as it renders; markdown appears where you're editing")}
-                onClick={() => switchMode("live")}
-              >{t("noteEditor.mode.live", "Live")}</button>
-              <button
-                type="button"
-                className={`note-mode-btn${mode === "source" ? " is-active" : ""}`}
-                aria-pressed={mode === "source"}
-                title={t("noteEditor.mode.sourceHint", "Plain markdown")}
-                onClick={() => switchMode("source")}
-              >{t("noteEditor.mode.source", "Source")}</button>
+      <div className={`note-editor-header-wrapper${stickyNoteEditorHeader ? " sticky" : ""}`}>
+        <div className="rp-note-header">
+          {label}
+          <span className="note-editor-header-right">
+            {meta && <span className="rp-note-meta">{meta}</span>}
+              <div className="note-mode-toggle" role="group" aria-label={t("noteEditor.mode.label", "Editor mode")}>
+                <button
+                  type="button"
+                  className={`note-mode-btn${mode === "live" ? " is-active" : ""}`}
+                  aria-pressed={mode === "live"}
+                  title={t("noteEditor.mode.liveHint", "Formatting shown as it renders; markdown appears where you're editing")}
+                  onClick={() => switchMode("live")}
+                >{t("noteEditor.mode.live", "Live")}</button>
+                <button
+                  type="button"
+                  className={`note-mode-btn${mode === "source" ? " is-active" : ""}`}
+                  aria-pressed={mode === "source"}
+                  title={t("noteEditor.mode.sourceHint", "Plain markdown")}
+                  onClick={() => switchMode("source")}
+                >{t("noteEditor.mode.source", "Source")}</button>
+              </div>
+          </span>
+        </div>
+        {subheader}
+        {/* mousedown would move focus off the editor and briefly re-hide the line being edited */}
+        <div className="note-toolbar" onMouseDown={(e) => e.preventDefault()}>
+          <div className="note-toolbar-format">
+            <button type="button" onClick={run((e) => e.heading(1))} title={t("noteEditor.heading1", "Heading 1")}><Heading1 size={14} /></button>
+            <button type="button" onClick={run((e) => e.heading(2))} title={t("noteEditor.heading2", "Heading 2")}><Heading2 size={14} /></button>
+            <button type="button" onClick={run((e) => e.heading(3))} title={t("noteEditor.heading3", "Heading 3")}><Heading3 size={14} /></button>
+            <div className="note-toolbar-divider" />
+            <button type="button" onClick={run((e) => e.toggleWrap("**"))} title={t("noteEditor.bold", "Bold")}><Bold size={14} /></button>
+            <button type="button" onClick={run((e) => e.toggleWrap("*"))} title={t("noteEditor.italic", "Italic")}><Italic size={14} /></button>
+            <button type="button" onClick={run((e) => e.toggleWrap("~~"))} title={t("noteEditor.strikethrough", "Strikethrough")}><Strikethrough size={14} /></button>
+            <button type="button" onClick={run((e) => e.toggleWrap("__"))} title={t("noteEditor.underline", "Underline")}><Underline size={14} /></button>
+            <button type="button" onClick={run((e) => e.toggleWrap("=="))} title={t("noteEditor.highlight", "Highlight")}><Highlighter size={14} /></button>
+            <div className="note-toolbar-divider" />
+            <button type="button" onClick={insertLink} title={t("noteEditor.link", "Link")}><Link2 size={14} /></button>
+            <button type="button" onClick={insertImage} title={t("noteEditor.embed", "Embed image or video")}><ImagePlay size={14} /></button>
+            {onPickLocalImage && (
+              <button type="button" onClick={insertLocalImage} title={t("noteEditor.insertLocalImage", "Insert local image")}><Paperclip size={14} /></button>
+            )}
+          </div>
+          {noteExists && (
+            <div className="note-toolbar-actions">
+              <div className="note-toolbar-divider" />
+              <button type="button" onClick={onUnlink} title={t("noteEditor.unlink", "Unlink Note")}><Unlink size={14} /></button>
+              <button type="button" onClick={onDelete} title={t("noteEditor.delete", "Delete Note")}><Trash2 size={14} /></button>
             </div>
-        </span>
-      </div>
-      {subheader}
-      {/* mousedown would move focus off the editor and briefly re-hide the line being edited */}
-      <div className="note-toolbar" onMouseDown={(e) => e.preventDefault()}>
-        <div className="note-toolbar-format">
-          <button type="button" onClick={run((e) => e.heading(1))} title={t("noteEditor.heading1", "Heading 1")}><Heading1 size={14} /></button>
-          <button type="button" onClick={run((e) => e.heading(2))} title={t("noteEditor.heading2", "Heading 2")}><Heading2 size={14} /></button>
-          <button type="button" onClick={run((e) => e.heading(3))} title={t("noteEditor.heading3", "Heading 3")}><Heading3 size={14} /></button>
-          <div className="note-toolbar-divider" />
-          <button type="button" onClick={run((e) => e.toggleWrap("**"))} title={t("noteEditor.bold", "Bold")}><Bold size={14} /></button>
-          <button type="button" onClick={run((e) => e.toggleWrap("*"))} title={t("noteEditor.italic", "Italic")}><Italic size={14} /></button>
-          <button type="button" onClick={run((e) => e.toggleWrap("~~"))} title={t("noteEditor.strikethrough", "Strikethrough")}><Strikethrough size={14} /></button>
-          <button type="button" onClick={run((e) => e.toggleWrap("__"))} title={t("noteEditor.underline", "Underline")}><Underline size={14} /></button>
-          <button type="button" onClick={run((e) => e.toggleWrap("=="))} title={t("noteEditor.highlight", "Highlight")}><Highlighter size={14} /></button>
-          <div className="note-toolbar-divider" />
-          <button type="button" onClick={insertLink} title={t("noteEditor.link", "Link")}><Link2 size={14} /></button>
-          <button type="button" onClick={insertImage} title={t("noteEditor.embed", "Embed image or video")}><ImagePlay size={14} /></button>
-          {onPickLocalImage && (
-            <button type="button" onClick={insertLocalImage} title={t("noteEditor.insertLocalImage", "Insert local image")}><Paperclip size={14} /></button>
           )}
         </div>
-        {noteExists && (
-          <div className="note-toolbar-actions">
-            <div className="note-toolbar-divider" />
-            <button type="button" onClick={onUnlink} title={t("noteEditor.unlink", "Unlink Note")}><Unlink size={14} /></button>
-            <button type="button" onClick={onDelete} title={t("noteEditor.delete", "Delete Note")}><Trash2 size={14} /></button>
-          </div>
-        )}
       </div>
       <div ref={hostRef} className={`note-cm${mode ? "" : " is-loading"}`} />
     </div>

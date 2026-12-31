@@ -1813,11 +1813,21 @@
 }
 
 .note-editor {
-  margin-top: 8px;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 220px;
+}
+
+.note-editor-header-wrapper {
+  padding-top: 8px;
+  background: color-mix(in srgb, var(--accent-color), var(--surface) 75%);
+}
+
+.note-editor-header-wrapper.sticky {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
 }
 
 .note-render {

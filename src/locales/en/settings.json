@@ -272,6 +272,10 @@
       "description": "Launch the app in a maximized window.",
       "label": "Start App Maximized"
     },
+    "stickyNoteEditorHeader": {
+      "description": "Keep the note editor header visible while scrolling.",
+      "label": "Pin Note Editor Header"
+    },
     "tickDensity": {
       "description": "Control how many tick marks appear on the timeline axis.",
       "label": "Tick Density"

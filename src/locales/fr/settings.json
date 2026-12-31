@@ -274,6 +274,10 @@
       "description": "Lancer l'application dans une fenêtre agrandie.",
       "label": "Démarrer l'application agrandie"
     },
+    "stickyNoteEditorHeader": {
+      "description": "",
+      "label": ""
+    },
     "tickDensity": {
       "description": "Contrôle le nombre de graduations affichées sur l'axe de la chronologie.",
       "label": "Densité des graduations"

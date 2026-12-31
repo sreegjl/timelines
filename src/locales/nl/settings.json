@@ -272,6 +272,10 @@
       "description": "Start de app in een gemaximaliseerd venster.",
       "label": "App gemaximaliseerd starten"
     },
+    "stickyNoteEditorHeader": {
+      "description": "",
+      "label": ""
+    },
     "tickDensity": {
       "description": "Bepaal hoeveel streepjes er op de as van de tijdlijn verschijnen.",
       "label": "Streepjesdichtheid"
