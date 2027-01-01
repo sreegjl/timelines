@@ -274,6 +274,10 @@
       "description": "Abre o aplicativo em uma janela maximizada.",
       "label": "Iniciar aplicativo maximizado"
     },
+    "stickyNoteEditorHeader": {
+      "description": "Mantém o cabeçalho do editor de notas visível durante a rolagem.",
+      "label": "Fixar cabeçalho do editor de notas"
+    },
     "tickDensity": {
       "description": "Controla quantas marcações aparecem no eixo da linha do tempo.",
       "label": "Densidade de marcações"

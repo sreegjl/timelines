@@ -114,6 +114,7 @@ export default function RightPanel({
   onFollowLink,
   localLinksOnly = false,
   onNoteFileRenamed,
+  stickyNoteEditorHeader = true,
 }) {
   const { t } = useTranslation(["timeline", "common"]);
   // Listed statically so i18next-parser sees every option key.
@@ -3005,6 +3006,7 @@ export default function RightPanel({
               {formData.noteFile && (
                 <div className="note-editor-card">
                   <NoteEditor
+                    stickyNoteEditorHeader={stickyNoteEditorHeader}
                     ref={noteEditorRef}
                     key={`${selectedElement?.id}-${formData?.noteFile}`}
                     initialContent={noteInitialContent}

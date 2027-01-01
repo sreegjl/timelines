@@ -307,6 +307,7 @@ function App() {
   const [disableThumbnails, setDisableThumbnails] = useState(false);
   const [zoomStretchesTime, setZoomStretchesTime] = useState(false);
   const [largeViewSwitcher, setLargeViewSwitcher] = useState(false);
+  const [stickyNoteEditorHeader, setStickyNoteEditorHeader] = useState(true);
   const [keybinds, setKeybinds] = useState(() => cloneDefaultKeybinds());
   const [availableFonts, setAvailableFonts] = useState([]);
   const [activeTags, setActiveTags] = useState([]);
@@ -2327,6 +2328,7 @@ function App() {
       disableThumbnailsRef.current = settings?.disableThumbnails === true;
       setZoomStretchesTime(settings?.zoomStretchesTime === true);
       setLargeViewSwitcher(settings?.largeViewSwitcher === true);
+      setStickyNoteEditorHeader(settings?.stickyNoteEditorHeader !== false);
       setKeybinds(savedKeybinds);
     };
 
@@ -2572,6 +2574,11 @@ function App() {
   const handleLargeViewSwitcherChange = async (next) => {
     setLargeViewSwitcher(next);
     await saveAppSettings({ largeViewSwitcher: next });
+  };
+
+  const handleStickyNoteEditorHeaderChange = async (next) => {
+    setStickyNoteEditorHeader(next);
+    await saveAppSettings({ stickyNoteEditorHeader: next });
   };
 
   // Timelines left in the old folder would seem to vanish, so offer to move them
@@ -3009,6 +3016,8 @@ function App() {
             onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
             largeViewSwitcher={largeViewSwitcher}
             onLargeViewSwitcherChange={handleLargeViewSwitcherChange}
+            stickyNoteEditorHeader={stickyNoteEditorHeader}
+            onStickyNoteEditorHeaderChange={handleStickyNoteEditorHeaderChange}
             onRefreshThemes={refreshUserThemes}
             openSettingsSignal={homeSettingsSignal}
             onAppSettingsClosed={handleAppSettingsClosedFromHome}
@@ -3351,6 +3360,8 @@ function App() {
           onZoomStretchesTimeChange={handleZoomStretchesTimeChange}
           largeViewSwitcher={largeViewSwitcher}
           onLargeViewSwitcherChange={handleLargeViewSwitcherChange}
+          stickyNoteEditorHeader={stickyNoteEditorHeader}
+          onStickyNoteEditorHeaderChange={handleStickyNoteEditorHeaderChange}
           onRefreshThemes={refreshUserThemes}
           openSettingsSignal={homeSettingsSignal}
           onAppSettingsClosed={handleAppSettingsClosedFromHome}
@@ -3406,6 +3417,7 @@ function App() {
               <ErrorBoundary name={t("common:panels.rightPanel", "Right panel")}>
               {displayedGroup ? (
               <GroupPanel
+                stickyNoteEditorHeader={stickyNoteEditorHeader}
                 group={displayedGroup}
                 elements={filteredTimelineData.elements}
                 timelineData={timelineData}
@@ -3421,6 +3433,7 @@ function App() {
               />
               ) : displayedTag ? (
               <TagPanel
+                stickyNoteEditorHeader={stickyNoteEditorHeader}
                 tag={displayedTag}
                 elements={filteredTimelineData.elements}
                 timelineData={timelineData}
@@ -3442,6 +3455,7 @@ function App() {
               />
               ) : (
               <RightPanel
+                stickyNoteEditorHeader={stickyNoteEditorHeader}
                 onSelect={handleSelect}
                 selectedElement={displayedElement}
                 onUpdate={handleUpdate}

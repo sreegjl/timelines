@@ -310,6 +310,8 @@ export default function HomePage({
   onZoomStretchesTimeChange,
   largeViewSwitcher = false,
   onLargeViewSwitcherChange,
+  stickyNoteEditorHeader = true,
+  onStickyNoteEditorHeaderChange,
   onRefreshThemes,
   openSettingsSignal = 0,
   onAppSettingsClosed,
@@ -2427,6 +2429,21 @@ export default function HomePage({
                       </div>
                     </div>
                     )}
+
+                    <div className="settings-row">
+                      <div className="settings-row-left">
+                        <div className="settings-row-label">{t("general.stickyNoteEditorHeader.label", "Pin Note Editor Header")}</div>
+                        <div className="settings-row-description">
+                          {t("general.stickyNoteEditorHeader.description", "Keep the note editor header visible while scrolling.")}
+                        </div>
+                      </div>
+                      <div className="settings-row-right">
+                        <label className="settings-toggle">
+                          <input type="checkbox" checked={stickyNoteEditorHeader} onChange={(e) => onStickyNoteEditorHeaderChange?.(e.target.checked)} aria-label={t("general.stickyNoteEditorHeader.label", "Pin Note Editor Header")} />
+                          <span className="settings-toggle-slider"></span>
+                        </label>
+                      </div>
+                    </div>
 
                     <div className="settings-row">
                       <div className="settings-row-left">

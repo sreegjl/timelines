@@ -121,6 +121,7 @@ export default function DetailsPanel({
   editRequestId = null,
   onEditRequestHandled,
   readOnly = false,
+  stickyNoteEditorHeader = true,
 }) {
   const { t } = useTranslation("timeline");
   const [formData, setFormData] = useState(item);
@@ -438,6 +439,7 @@ export default function DetailsPanel({
               {formData.noteFile && (
                 <div className="note-editor-card">
                   <NoteEditor
+                    stickyNoteEditorHeader={stickyNoteEditorHeader}
                     ref={noteEditorRef}
                     key={`${item.id}-${formData.noteFile}`}
                     initialContent={noteInitialContent}
