@@ -1501,6 +1501,9 @@
   grid-column: 2;
   justify-self: end;
   max-width: 100%;
+  padding: 0px 5px 0px 0;
+  display: flex;
+  gap: 8px;
 }
 
 /* Swatch fills the field's full height as a flush left segment; it's 28px wide so the
@@ -1513,6 +1516,10 @@
   padding-left: 0;
   padding-top: 0;
   padding-bottom: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 /* Same text size as the dropdown values */

@@ -82,7 +82,7 @@ export function ColorEditRow({ id, color, onChange, ariaLabel }) {
   const shownColor = normalizeColor(color || themeAccentColor());
   return (
     <EditRow id={id} label={t("fields.color", "Color")}>
-      <div className="color-field-wrap">
+      <div className="color-field-wrap edit-select">
         <ColorPicker
           id={id}
           className="edit-select color-field"
