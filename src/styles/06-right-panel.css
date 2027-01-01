@@ -1515,6 +1515,11 @@
   padding-bottom: 0;
 }
 
+/* .cp-trigger zeroes the padding that keeps text clear of the end icon */
+.color-field.cp-trigger {
+  padding-right: 28px;
+}
+
 /* Same text size as the dropdown values */
 .color-field .event-color-text {
   font-size: inherit;
