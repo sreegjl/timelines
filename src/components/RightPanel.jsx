@@ -2177,7 +2177,7 @@ export default function RightPanel({
                   <div className="edit-row">
                     <label>{t("fields.colorLower", "color")}</label>
                     <div className="edit-separator" />
-                    <div className="color-field-wrap edit-select">
+                    <div className="color-field-wrap">
                       <ColorPicker
                         className="edit-select color-field"
                         style={{ background: undefined }}
@@ -2201,12 +2201,12 @@ export default function RightPanel({
                           </span>
                           {isCustom && <span className="event-color-hex">{formData.color}</span>}
                         </span>
-                        {!isCustom && <Link size={11} className="event-color-chain" aria-hidden="true" />}
+                        {!isCustom && <Link size={11} className="color-field-end event-color-chain" aria-hidden="true" />}
                       </ColorPicker>
                       {isCustom && (
                         <button
                           type="button"
-                          className="event-color-revert"
+                          className="color-field-end event-color-revert"
                           title={t("rightPanel.revertInherited", "Revert to inherited")}
                           aria-label={t("rightPanel.revertInherited", "Revert to inherited")}
                           onClick={() => {
@@ -2229,7 +2229,7 @@ export default function RightPanel({
                 <div className="edit-row">
                   <label htmlFor="color">{t("fields.color", "Color")}</label>
                   <div className="edit-separator" />
-                  <div className="color-field-wrap edit-select">
+                  <div className="color-field-wrap">
                     <ColorPicker
                       id="color"
                       className="edit-select color-field"
