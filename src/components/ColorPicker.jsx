@@ -37,6 +37,7 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
   const popRef = useRef(null);
   const areaRef = useRef(null);
   const hueRef = useRef(null);
+  const hexRef = useRef(null);
   const lastEmitted = useRef(null);
   const [pos, setPos] = useState(null);
   const [hsv, setHsv] = useState(() => hexToHsv(normalizeColor(value)));
@@ -87,6 +88,14 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
 
   useLayoutEffect(() => { place(); }, [place]);
 
+  // Hidden inputs can't take focus, so wait until the popover is placed
+  const isPlaced = pos !== null;
+  useEffect(() => {
+    if (!isPlaced) return;
+    hexRef.current?.focus({ preventScroll: true });
+    hexRef.current?.select();
+  }, [isPlaced]);
+
   useEffect(() => {
     const onScroll = () => place();
     window.addEventListener("resize", onScroll);
@@ -107,6 +116,7 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
+        anchorRef.current?.focus({ preventScroll: true });
       }
     };
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -157,6 +167,11 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
     setHsv(hexToHsv(next));
     setHexDraft(next);
     onChange(next);
+  };
+
+  // An untouched field shouldn't save a default or inherited color as custom
+  const onHexBlur = (raw) => {
+    if (raw.toLowerCase() !== normalizeColor(value).toLowerCase()) commitHex(raw);
   };
 
   // Outside clicks unmount before blur fires, so apply complete hex values as they're typed or pasted
@@ -220,6 +235,7 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
       <div className="cp-footer">
         <span className="cp-preview" style={{ background: currentHex }} />
         <input
+          ref={hexRef}
           className="cp-hex"
           type="text"
           value={hexDraft}
@@ -227,7 +243,7 @@ function ColorPopover({ anchorRef, value, onChange, onClose }) {
           spellCheck={false}
           aria-label={t("colorPicker.hex", "Hex color")}
           onChange={(e) => onHexInput(e.target.value)}
-          onBlur={(e) => commitHex(e.target.value)}
+          onBlur={(e) => onHexBlur(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") { e.preventDefault(); commitHex(e.currentTarget.value); }
           }}

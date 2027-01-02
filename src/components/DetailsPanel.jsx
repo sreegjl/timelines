@@ -141,6 +141,7 @@ export default function DetailsPanel({
     isNoteAddOpen,
     setIsNoteAddOpen,
     noteEditorRef,
+    noteFocusPendingRef,
     noteWordCount,
     noteViewCallbackRef,
     handleTaskToggle,
@@ -441,6 +442,7 @@ export default function DetailsPanel({
                   <NoteEditor
                     stickyNoteEditorHeader={stickyNoteEditorHeader}
                     ref={noteEditorRef}
+                    focusPendingRef={noteFocusPendingRef}
                     key={`${item.id}-${formData.noteFile}`}
                     initialContent={noteInitialContent}
                     isNoteLoading={isNoteLoading}

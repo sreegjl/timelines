@@ -19,6 +19,7 @@ export function useNoteManagement({ selectedElement, timelineData, formData, set
   const [assetsBasePath, setAssetsBasePath] = useState("");
   const noteEditorRef = useRef(null);
   const noteRenderRef = useRef(null);
+  const noteFocusPendingRef = useRef(false);
 
   useEffect(() => {
     if (window.electron === undefined) return;
@@ -151,6 +152,7 @@ export function useNoteManagement({ selectedElement, timelineData, formData, set
     const result = await createNote({ timelineId, title: formData.title, elementId: formData.id });
     if (!result?.success) { console.error("Failed to create note:", result?.error); return; }
     const next = { ...formData, noteFile: result.filename || `${formData.id}.md` };
+    noteFocusPendingRef.current = true;
     setFormData(next);
     onUpdate?.(next);
     setNoteInitialContent(result?.content ?? `# ${formData.title}\n\n`);
@@ -255,6 +257,7 @@ export function useNoteManagement({ selectedElement, timelineData, formData, set
     notesBaseUrl,
     notesBasePath,
     noteEditorRef,
+    noteFocusPendingRef,
     noteWordCount,
     renderedNoteHtml,
     noteViewCallbackRef,

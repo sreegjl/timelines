@@ -9,7 +9,7 @@ const openLink = (url) => {
 };
 
 const NoteEditor = forwardRef(function NoteEditor(
-  { initialContent, isNoteLoading, noteExists, onSave, onUnlink, onDelete, onPickLocalImage, resolveImageSrc, label, meta, subheader, stickyNoteEditorHeader = true },
+  { initialContent, isNoteLoading, noteExists, onSave, onUnlink, onDelete, onPickLocalImage, resolveImageSrc, label, meta, subheader, stickyNoteEditorHeader = true, focusPendingRef },
   ref
 ) {
   const { t } = useTranslation("timeline");
@@ -66,13 +66,17 @@ const NoteEditor = forwardRef(function NoteEditor(
       });
       editorRef.current = editor;
       setMode(initialMode);
+      if (focusPendingRef?.current) {
+        focusPendingRef.current = false;
+        editor.focusEnd();
+      }
     });
     return () => {
       cancelled = true;
       editor?.destroy();
       editorRef.current = null;
     };
-  }, [flushSave]);
+  }, [flushSave, focusPendingRef]);
 
   useEffect(() => {
     editorRef.current?.setPlaceholder(placeholderText);

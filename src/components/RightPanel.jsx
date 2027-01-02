@@ -79,6 +79,13 @@ import { canConnect, getConnections, withConnections, withoutConnections } from 
 // Order of the groups in the "Add property" menu
 const PROPERTY_GROUPS = ["custom", "location", "appearance", "visibility", "date", "connections"];
 
+// Custom properties and links focus their own inputs
+const ADDED_PROP_INPUT_IDS = {
+  coordinates: "lat",
+  fontSize: "fontSize",
+  elementConnections: "connections",
+};
+
 const EVENT_STROKE_STYLE_OPTIONS = [
   { value: "solid", label: "Solid" },
   { value: "dashed", label: "Dashed" },
@@ -138,6 +145,7 @@ export default function RightPanel({
   // optional properties the user added this selection, shown even while still unset
   const [addedProps, setAddedProps] = useState([]);
   const [isAddPropOpen, setIsAddPropOpen] = useState(false);
+  const pendingPropFocusRef = useRef(null);
   const [openSelectField, setOpenSelectField] = useState(null);
   const [isWikiAdding, setIsWikiAdding] = useState(false);
   const [isSourceAdding, setIsSourceAdding] = useState(false);
@@ -149,6 +157,7 @@ export default function RightPanel({
     isNoteAddOpen,
     setIsNoteAddOpen,
     noteEditorRef,
+    noteFocusPendingRef,
     noteWordCount,
     noteViewCallbackRef,
     handleTaskToggle,
@@ -617,6 +626,12 @@ export default function RightPanel({
     el.select();
   }, [isEditMode, formData?.id]);
 
+  useEffect(() => {
+    const inputId = ADDED_PROP_INPUT_IDS[pendingPropFocusRef.current];
+    pendingPropFocusRef.current = null;
+    if (inputId) panelRef.current?.querySelector(`#${inputId}`)?.focus();
+  }, [addedProps]);
+
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     if (field === "dateInput" || field === "parents") {
@@ -984,6 +999,12 @@ export default function RightPanel({
       setFormData(next);
       commitDraft(next);
     }
+  };
+
+  const commitCoord = (axis, raw) => {
+    const next = { ...formData, [axis]: raw === "" ? null : Number(raw) };
+    if (["lat", "lng"].every((key) => (next[key] ?? null) === (selectedElement[key] ?? null))) return;
+    commitDraft(next);
   };
 
   const handleConnectionBlur = () => {
@@ -2141,7 +2162,7 @@ export default function RightPanel({
                       className="edit-input"
                       value={formData.lat ?? ""}
                       onChange={(e) => handleChange("lat", e.target.value === "" ? null : Number(e.target.value))}
-                      onBlur={(e) => commitDraft({ ...formData, lat: e.target.value === "" ? null : Number(e.target.value) })}
+                      onBlur={(e) => commitCoord("lat", e.target.value)}
                       onPaste={(e) => handleCoordPaste(e, "lat")}
                       placeholder={place ? String(place.lat) : t("fields.lat", "lat")}
                       step="any"
@@ -2155,7 +2176,7 @@ export default function RightPanel({
                       className="edit-input"
                       value={formData.lng ?? ""}
                       onChange={(e) => handleChange("lng", e.target.value === "" ? null : Number(e.target.value))}
-                      onBlur={(e) => commitDraft({ ...formData, lng: e.target.value === "" ? null : Number(e.target.value) })}
+                      onBlur={(e) => commitCoord("lng", e.target.value)}
                       onPaste={(e) => handleCoordPaste(e, "lng")}
                       placeholder={place ? String(place.lng) : t("fields.lng", "lng")}
                       step="any"
@@ -2261,6 +2282,7 @@ export default function RightPanel({
                 if (size == null || size === defaultSize) delete next.fontSize;
                 else next.fontSize = size;
                 setFormData(next);
+                if (next.fontSize === selectedElement.fontSize) return;
                 commitDraft(next);
               };
               return (
@@ -2934,6 +2956,7 @@ export default function RightPanel({
                                 type="button"
                                 className="span-relation-dropdown-item add-property-item"
                                 onClick={() => {
+                                  pendingPropFocusRef.current = p.key;
                                   setAddedProps((prev) => [...prev, p.key]);
                                   setIsAddPropOpen(false);
                                 }}
@@ -3008,6 +3031,7 @@ export default function RightPanel({
                   <NoteEditor
                     stickyNoteEditorHeader={stickyNoteEditorHeader}
                     ref={noteEditorRef}
+                    focusPendingRef={noteFocusPendingRef}
                     key={`${selectedElement?.id}-${formData?.noteFile}`}
                     initialContent={noteInitialContent}
                     isNoteLoading={isNoteLoading}

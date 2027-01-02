@@ -101,6 +101,10 @@ export function createNoteEditor({ parent, doc, mode, placeholder, onChange, onB
   return {
     view,
     destroy: () => view.destroy(),
+    focusEnd: () => {
+      view.focus();
+      view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+    },
     setMode: (m) => view.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(m)) }),
     setPlaceholder: (text) => view.dispatch({ effects: placeholderCompartment.reconfigure(placeholderExt(text || "")) }),
     // For changes made outside the editor; not an undo step
