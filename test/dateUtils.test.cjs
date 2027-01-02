@@ -229,6 +229,14 @@ test("parseTimelineInput reads the French and Portuguese first of the month", as
   }
 });
 
+test("parseTimelineInput reads accented month abbreviations with a period", async () => {
+  const { parseTimelineInput } = await load();
+  assert.strictEqual(parseTimelineInput("15 févr. 1992").label, "1992-02-15");
+  assert.strictEqual(parseTimelineInput("25 déc. 1992").label, "1992-12-25");
+  assert.strictEqual(parseTimelineInput("Déc. 1992").label, "1992-12");
+  assert.strictEqual(parseTimelineInput("15 été. 1992").value, null);
+});
+
 test("parseTimelineInput reads era-marked years and rejects ambiguous written dates", async () => {
   const { parseTimelineInput } = await load();
   assert.strictEqual(parseTimelineInput("44 BC", undefined, false).value, -44);

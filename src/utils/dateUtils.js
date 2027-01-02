@@ -194,7 +194,7 @@ const parseWrittenDate = (raw) => {
     .replace(/,/g, " ")
     .split(/\s+/)
     .filter(Boolean)
-    .map((tok) => (/^[a-z]+\.$/.test(tok) ? tok.slice(0, -1) : tok));
+    .map((tok) => (/^\p{L}+\.$/u.test(tok) ? tok.slice(0, -1) : tok));
 
   let era = 0;
   const nums = [];
