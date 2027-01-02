@@ -66,6 +66,9 @@ const isValidHexColor = (color) => /^#[0-9A-Fa-f]{6}$/.test(color);
 export const normalizeColor = (color) => {
   if (!color) return "#808080";
   if (isValidHexColor(color)) return color;
+  // the # is optional, and #f00 is short for #ff0000
+  const bare = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())?.[1];
+  if (bare) return `#${bare.length === 3 ? bare.replace(/./g, "$&$&") : bare}`;
   const cleaned = color.replace(/[^0-9A-Fa-f#]/g, "");
   if (isValidHexColor(cleaned)) return cleaned;
   return "#808080";
